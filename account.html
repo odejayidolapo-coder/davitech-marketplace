@@ -215,6 +215,21 @@ body.camera-open{overflow:hidden}
 </form>
 </section>
 
+<section class="panel" id="buyerReferralPanel" hidden>
+<h2>🎁 Invite Friends to DAVIMART</h2>
+<p>Share your personal buyer referral link with friends. Referral visits and rewards will become active when secure referral tracking is connected.</p>
+<div class="feature" style="margin-top:12px">
+<strong>Your personal referral link</strong>
+<input id="buyerReferralLink" type="text" readonly aria-label="Your personal DAVIMART referral link" style="width:100%;margin:9px 0;padding:13px;border:1px solid #ccd3dd;border-radius:7px;background:#f8fafc;color:#17243a">
+<div class="actions">
+<button type="button" id="copyBuyerReferralLink">Copy Link</button>
+<button type="button" class="secondary" id="shareBuyerReferralLink">Share Link</button>
+</div>
+<p id="buyerReferralStatus" class="form-help" aria-live="polite">Preparing your personal link…</p>
+</div>
+<p class="form-help">Rewards are not activated yet. No visits, purchases or vouchers will be claimed as earned until the referral system is securely connected and verified.</p>
+</section>
+
 <section class="panel" id="accountServicesPanel">
 <h2>My Account Services</h2>
 <div class="features">
@@ -570,6 +585,48 @@ async function handlePaystackReturn(){
 }
 
 
+async function prepareBuyerReferralLink(user){
+ const input=document.getElementById("buyerReferralLink");
+ const status=document.getElementById("buyerReferralStatus");
+ try{
+  if(!window.crypto?.subtle) throw new Error("Secure link generation is unavailable in this browser. Please open DAVIMART in Chrome.");
+  const bytes=new TextEncoder().encode("DAVIMART-BUYER-REFERRAL:"+user.id);
+  const digest=await crypto.subtle.digest("SHA-256",bytes);
+  const code=Array.from(new Uint8Array(digest)).slice(0,6).map(value=>value.toString(16).padStart(2,"0")).join("").toUpperCase();
+  const link=new URL("/index.html",window.location.origin);
+  link.searchParams.set("ref","DM"+code);
+  input.value=link.toString();
+  status.textContent="Your personal link is ready to share. Referral tracking and rewards are not active yet.";
+ }catch(error){
+  input.value="";
+  status.textContent=error.message||"We could not prepare your referral link. Please refresh and try again.";
+ }
+}
+document.getElementById("copyBuyerReferralLink").onclick=async()=>{
+ const input=document.getElementById("buyerReferralLink");
+ const status=document.getElementById("buyerReferralStatus");
+ if(!input.value){status.textContent="Your referral link is not ready yet.";return;}
+ try{
+  await navigator.clipboard.writeText(input.value);
+  status.textContent="Referral link copied. You can now send it to your friends.";
+ }catch(error){
+  input.focus();input.select();
+  status.textContent="Select and copy the link above using your phone's Copy option.";
+ }
+};
+document.getElementById("shareBuyerReferralLink").onclick=async()=>{
+ const input=document.getElementById("buyerReferralLink");
+ const status=document.getElementById("buyerReferralStatus");
+ if(!input.value){status.textContent="Your referral link is not ready yet.";return;}
+ const shareData={title:"Join me on DAVIMART",text:"Shop on DAVIMART — Fast, Reliable, Affordable. Use my referral link:",url:input.value};
+ try{
+  if(navigator.share) await navigator.share(shareData);
+  else{await navigator.clipboard.writeText(input.value);status.textContent="Sharing is not available here. Your link has been copied instead.";}
+ }catch(error){
+  if(error.name!=="AbortError") status.textContent="Could not open the sharing menu. Please copy the link instead.";
+ }
+};
+
 async function loadAccount(){
  if(isPasswordRecovery){showPasswordRecovery();return;}
  const {data:{user},error} = await db.auth.getUser();
@@ -613,6 +670,10 @@ user.email || "";
  .select("full_name,role,seller_status")
  .eq("id",user.id)
  .single();
+
+ const buyerReferralPanel=document.getElementById("buyerReferralPanel");
+ buyerReferralPanel.hidden=profile?.role!=="buyer";
+ if(profile?.role==="buyer") await prepareBuyerReferralLink(user);
 
  document.getElementById("profileName").textContent =
  "Name: " + (user.user_metadata?.full_name || profile?.full_name || "DAVIMART Member");
