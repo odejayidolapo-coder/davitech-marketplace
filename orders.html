@@ -25,9 +25,14 @@ async function load(){
    const price=node("strong","",money(item.line_total));row.append(details,price);card.append(row);
   });
   const total=node("div","total","Total: "+money(order.total));card.append(total);
-  if(order.payment_status!=="success"&&order.status!=="cancelled"&&order.status!=="refunded"){
-   const note=node("p","muted","This order is awaiting payment confirmation. If you already attempted payment, check again later. Do not pay twice while its status is being checked.");
+  if(order.payment_status!=="success"&&order.status==="pending_payment"){
+   const note=node("p","muted","Payment is not confirmed yet. If you already attempted payment, check its status before paying again.");
    card.append(note);
+   const actions=node("div","actions"),resume=node("button","btn","Continue payment"),verify=node("button","btn secondary","Check payment status");
+   resume.type="button";verify.type="button";
+   resume.addEventListener("click",async()=>{resume.disabled=true;verify.disabled=true;resume.textContent="Preparing payment…";try{const {data,error}=await db.functions.invoke("paystack-resume-order",{body:{order_id:order.id,callback_url:location.origin+"/account.html"}});if(error||!data?.authorization_url)throw new Error(data?.error||error?.message||"Could not continue payment.");location.href=data.authorization_url;}catch(e){resume.disabled=false;verify.disabled=false;resume.textContent="Continue payment";alert(e.message||"Could not continue payment.");}});
+   verify.addEventListener("click",async()=>{verify.disabled=true;verify.textContent="Checking…";try{if(!order.paystack_reference)throw new Error("No payment reference is available for this order yet.");const {data,error}=await db.functions.invoke("paystack-verify",{body:{reference:order.paystack_reference}});if(error)throw new Error(data?.error||error.message||"Could not check payment.");if(data?.paid){await load();return;}verify.textContent="Not paid yet";setTimeout(()=>{verify.disabled=false;verify.textContent="Check payment status";},1800);}catch(e){verify.disabled=false;verify.textContent="Check payment status";alert(e.message||"Could not check payment.");}});
+   actions.append(resume,verify);card.append(actions);
   }else if(order.payment_status==="success"&&order.status!=="delivered"){
    card.append(node("p","muted","Your payment is confirmed. Order progress will update here as the seller processes it."));
   }
