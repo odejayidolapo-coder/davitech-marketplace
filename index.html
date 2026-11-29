@@ -3091,7 +3091,11 @@ async function showDashboard() {
     else if(t==="asin"||t==="acos"||t==="atan"){if((t==="asin"||t==="acos")&&(x< -1||x>1))throw new Error(t+" input must be between -1 and 1.");v=t==="asin"?Math.asin(x):t==="acos"?Math.acos(x):Math.atan(x);if(angleMode==="deg")v=v*180/Math.PI}
     else if(t==="log"||t==="ln"){if(x<=0)throw new Error("Logarithms require a positive number.");v=t==="log"?Math.log10(x):Math.log(x)}else if(t==="sqrt"){if(x<0)throw new Error("Square root of a negative number is not real.");v=Math.sqrt(x)}else if(t==="abs")v=Math.abs(x);else if(t==="round")v=Math.round(x);else{if(x<0||x>170||Math.floor(x)!==x)throw new Error("Factorial requires a whole number from 0 to 170.");v=1;for(let k=2;k<=x;k++)v*=k}return v;
    }throw new Error("Unknown value or function: "+t)}
-  const result=expr();if(pos!==tokens.length||!Number.isFinite(result))throw new Error("That calculation is not valid.");return result;
+  const result=expr();if(pos!==tokens.length||!Number.isFinite(result))throw new Error("That calculation is not valid.");
+  // Remove tiny floating-point noise only when the cleaner value is within two ULPs.
+  // This keeps genuine precision (for example pi * 2 and sqrt(2)) and leaves BigInt results untouched.
+  const cleaned=Number(result.toPrecision(14));
+  return Math.abs(result-cleaned)<=Number.EPSILON*Math.max(1,Math.abs(result))*2?cleaned:result;
  }
  function calcField(id,label,placeholder){return '<label style="display:block;font-weight:600;margin:8px 0 4px" for="'+id+'">'+label+'</label><input id="'+id+'" inputmode="decimal" type="number" step="any" placeholder="'+placeholder+'" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px">';}
  try{
