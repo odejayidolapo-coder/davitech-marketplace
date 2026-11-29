@@ -97,8 +97,7 @@ body.camera-open{overflow:hidden}
 </section>
 
 <main class="container">
-<section class="panel">
-<h2 id="welcomeName">Welcome to DAVIMART!</h2>
+<section class="panel"><h2 id="welcomeName">Welcome to DAVIMART!</h2>
 <p id="welcomeEmail">Manage your account in one place.</p>
 </section>
 
@@ -197,8 +196,7 @@ body.camera-open{overflow:hidden}
 <p>Complete the details below. Your documents are stored privately and are visible only to you and authorized DAVIMART verification administrators.</p>
 <form id="sellerVerificationForm">
 <div class="form-grid">
-<div class="form-field"><label for="sellerType">Seller type</label><select id="sellerType" required><option value="individual">Individual seller</option><option value="business">Registered business</option></select></div>
-<div class="form-field"><label for="sellerPhone">Phone number</label><input id="sellerPhone" type="tel" required placeholder="Active phone number"></div>
+<div class="form-field"><label for="sellerType">Seller type</label><select id="sellerType" required><option value="individual">Individual seller</option><option value="business">Registered business</option></select></div><div class="form-field"><label for="sellerPhone">Phone number</label><input id="sellerPhone" type="tel" required placeholder="Active phone number"></div>
 <div class="form-field"><label for="sellerAddress">Residential or business address</label><input id="sellerAddress" required placeholder="Full address"></div>
 <div class="form-field"><label for="identityType">Identity document</label><select id="identityType" required><option value="nin">NIN</option><option value="international_passport">International passport</option><option value="drivers_license">Driver's licence</option></select></div>
 <div class="form-field" id="businessNameField" hidden><label for="businessName">Registered business name</label><input id="businessName" placeholder="Business name"></div>
@@ -231,6 +229,7 @@ body.camera-open{overflow:hidden}
 <div class="feature" id="wishlistSection">
 <strong>❤️ My Wishlist</strong>
 <p>Keep products, services and properties you like.</p>
+<a class="notification-open-link" href="wishlist.html" aria-label="Open My Wishlist"><button type="button">Open Wishlist →</button></a>
 <div id="wishlistItems" aria-live="polite"><p>Sign in to load your saved items.</p></div>
 </div>
 <div class="feature">
@@ -297,8 +296,7 @@ const db = window.supabase.createClient(
 
 const authPanel = document.getElementById("authPanel");
 const profilePanel = document.getElementById("profilePanel");
-const authStatus = document.getElementById("authStatus");
-const passwordRecoveryPanel = document.getElementById("passwordRecoveryPanel");
+const authStatus = document.getElementById("authStatus");const passwordRecoveryPanel = document.getElementById("passwordRecoveryPanel");
 const forgotPasswordStatus = document.getElementById("forgotPasswordStatus");
 let isPasswordRecovery = false;
 
@@ -397,8 +395,7 @@ function openAccountDestination(destination){
 }
 
 async function loadNotificationCount(){
- const count=document.getElementById("unreadNotificationCount");
- const {data:{user},error:userError}=await db.auth.getUser();
+ const count=document.getElementById("unreadNotificationCount"); const {data:{user},error:userError}=await db.auth.getUser();
  if(userError||!user){count.textContent="";return;}
  const {count:unread,error}=await db.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false);
  count.textContent=error?"":"("+(unread||0)+" unread)";
@@ -497,8 +494,7 @@ function renderBuyerOrderCard(order){
   continueBtn.addEventListener("click",async()=>{
    continueBtn.disabled=true;cancelBtn.disabled=true;continueBtn.textContent="Opening Paystack…";actionStatus.textContent="Checking order and available stock…";
    const {data:{session}}=await db.auth.getSession();
-   if(!session){actionStatus.textContent="Please sign in again to continue payment.";continueBtn.disabled=false;cancelBtn.disabled=false;continueBtn.textContent="Continue Payment";return;}
-   const callbackUrl=window.location.origin+window.location.pathname+"?payment=return";
+   if(!session){actionStatus.textContent="Please sign in again to continue payment.";continueBtn.disabled=false;cancelBtn.disabled=false;continueBtn.textContent="Continue Payment";return;}   const callbackUrl=window.location.origin+window.location.pathname+"?payment=return";
    const {data,error}=await db.functions.invoke("paystack-resume-order",{body:{order_id:order.id,callback_url:callbackUrl}});
    if(error||!data?.authorization_url){actionStatus.textContent=data?.error||error?.message||"Could not continue payment. Please refresh and try again.";continueBtn.disabled=false;cancelBtn.disabled=false;continueBtn.textContent="Continue Payment";return;}
    window.location.href=data.authorization_url;
@@ -597,8 +593,7 @@ user.email || "";
   const {data:photoFiles}=await db.storage.from("profile-photos").list(user.id,{limit:20});
   const savedPhoto=(photoFiles||[]).find(file=>file.name==="avatar.jpg");
   if(savedPhoto)avatarUrl=db.storage.from("profile-photos").getPublicUrl(user.id+"/avatar.jpg").data.publicUrl+"?v="+(savedPhoto.updated_at||Date.now());
- }
- if(avatarUrl){
+ } if(avatarUrl){
   avatar.onerror=()=>{avatar.hidden=true;placeholder.hidden=false;};
   avatar.onload=()=>{avatar.hidden=false;placeholder.hidden=true;};
   avatar.src=avatarUrl;avatar.hidden=false;placeholder.hidden=true;document.getElementById("removeProfilePhoto").hidden=false;
@@ -697,8 +692,7 @@ document.getElementById("showLoginBtn").onclick = () => {
  document.getElementById("loginForm").hidden = false;
  document.getElementById("registerStatus").textContent = "";
 };
-document.getElementById("registerBtn").onclick = async function(){
- const name=document.getElementById("fullName").value.trim();
+document.getElementById("registerBtn").onclick = async function(){ const name=document.getElementById("fullName").value.trim();
  const email=document.getElementById("registerEmail").value.trim();
  const password=document.getElementById("registerPassword").value;
  const status=document.getElementById("registerStatus");
@@ -797,8 +791,7 @@ async function openCamera(kind,facing){
   document.getElementById(kind+"Preview").hidden=true;
   const capture=document.getElementById("capture"+cameraNames[kind]);
   const retake=document.getElementById("retake"+cameraNames[kind]);
-  capture.disabled=false;if(retake)retake.hidden=true;
-  box.hidden=false;box.classList.add("camera-live");document.body.classList.add("camera-open");
+  capture.disabled=false;if(retake)retake.hidden=true;  box.hidden=false;box.classList.add("camera-live");document.body.classList.add("camera-open");
   status.textContent=kind==="shop"?"Frame the shop signboard clearly, then take the photo.":"Position your face inside the circle and follow the guided instructions.";
  }catch(error){
   stopCamera(kind);
@@ -897,8 +890,7 @@ document.getElementById("saveProfilePhoto").onclick=async()=>{
   const publicUrl=db.storage.from("profile-photos").getPublicUrl(path).data.publicUrl+"?v="+Date.now();
   const {error:updateError}=await db.auth.updateUser({data:{avatar_url:publicUrl}});
   if(updateError)throw updateError;
-  document.getElementById("profileAvatar").src=publicUrl;document.getElementById("profileAvatar").hidden=false;document.getElementById("profileAvatarPlaceholder").hidden=true;
-  status.textContent="Profile picture saved successfully.";cameraCaptures.profile=null;stopCamera("profile");document.getElementById("profileCameraBox").hidden=true;
+  document.getElementById("profileAvatar").src=publicUrl;document.getElementById("profileAvatar").hidden=false;document.getElementById("profileAvatarPlaceholder").hidden=true;  status.textContent="Profile picture saved successfully.";cameraCaptures.profile=null;stopCamera("profile");document.getElementById("profileCameraBox").hidden=true;
   const headerImage=window.parent===window?document.getElementById("accountAvatar"):null;if(headerImage){headerImage.src=publicUrl;headerImage.hidden=false;document.getElementById("accountAvatarFallback").hidden=true;}
  }catch(error){status.textContent=error.message||"Could not save your profile picture. Please try again.";button.disabled=false;}
 };
@@ -997,8 +989,7 @@ verificationForm.addEventListener("submit",async function(event){
 
 
 db.auth.onAuthStateChange(function(event){
- if(event === "PASSWORD_RECOVERY"){
-  isPasswordRecovery = true;
+ if(event === "PASSWORD_RECOVERY"){  isPasswordRecovery = true;
   setTimeout(showPasswordRecovery,0);
   return;
  }
