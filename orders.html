@@ -1,8 +1,41 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071f50"><title>My Orders | DAVIMART</title><style>*{box-sizing:border-box}body{margin:0;padding-bottom:80px;background:#f4f6fa;color:#17243a;font-family:Arial,sans-serif}header{background:#071f50;color:#fff;padding:18px;font-size:21px;font-weight:800;border-bottom:3px solid #ffc400}header span{color:#ffc400}main{max-width:850px;margin:24px auto;padding:0 15px}.panel,.order{background:#fff;border:1px solid #e5eaf2;border-radius:12px;padding:20px;margin-bottom:15px;box-shadow:0 2px 10px #071f5008}h1,h2{color:#102b55;margin-top:0}p{color:#667085;line-height:1.6;font-size:14px}a{color:#102b55;font-weight:700}.status{border:1px solid #e1e5eb;background:#f9fafb;border-radius:9px;padding:15px;margin-top:18px;line-height:1.6;font-size:14px}.order-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #edf0f5;padding-bottom:12px}.pill{display:inline-block;border-radius:30px;padding:5px 10px;background:#fff5d6;color:#805400;font-size:12px;font-weight:800}.pill.paid{background:#e5f7eb;color:#18743b}.item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #f0f2f5;font-size:14px}.total{font-weight:900;color:#102b55;text-align:right;margin-top:14px}.muted{font-size:12px;color:#778399}.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#071f50;border-top:2px solid #ffc400;padding:7px 3px calc(7px + env(safe-area-inset-bottom))}.nav a{flex:1;color:#fff;text-decoration:none;text-align:center;font-size:10px;padding:5px}.nav span{display:block;font-size:20px;margin-bottom:4px}@media(min-width:701px){.nav{display:none}body{padding-bottom:0}}</style><script src="assets/davimart-ai-sitewide.js" defer></script>
 </head><body><header>DAVIMART <span>My Orders</span></header><main><section class="panel"><a href="account.html">← Back to My Account</a><h1>My Orders</h1><p>Your purchases and payment status on DAVIMART.</p><div id="orders" class="status">Loading your orders…</div></section></main><nav class="nav"><a href="index.html"><span>⌂</span>Home</a><a href="shop.html"><span>▣</span>Shop</a><a href="services-marketplace.html"><span>🛠</span>Services</a><a href="real-estate.html"><span>⌂</span>Properties</a><a href="account.html"><span>👤</span>Account</a></nav><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"),root=document.getElementById("orders"),money=n=>"₦"+Number(n||0).toLocaleString("en-NG",{maximumFractionDigits:2});
-async function load(){const {data:{user}}=await db.auth.getUser();if(!user){root.textContent="Please sign in to view your orders.";const a=document.createElement("a");a.href="account.html";a.textContent="Sign in";root.append(" ",a);return;}const {data:orders,error}=await db.from("orders").select("id,status,payment_status,total,currency,created_at,paystack_reference,order_items(id,title,quantity,unit_price,line_total,image_url)").order("created_at",{ascending:false}).limit(50);if(error){root.textContent="Could not load your orders. Please refresh the page.";return;}root.className="";root.replaceChildren();if(!orders?.length){root.className="status";root.textContent="You have no orders yet. Your paid purchases will appear here.";return;}orders.forEach(order=>{const card=document.createElement("article");card.className="order";const head=document.createElement("div");head.className="order-head";const info=document.createElement("div");const id=document.createElement("strong");id.textContent="Order "+order.id.slice(0,8).toUpperCase();const date=document.createElement("div");date.className="muted";date.textContent=new Date(order.created_at).toLocaleString("en-NG");info.append(id,date);const status=document.createElement("span");status.className="pill"+(order.payment_status==="success"?" paid":"");status.textContent=order.payment_status==="success"?(order.status==="paid"?"Paid":"Payment confirmed · "+order.status):"Payment "+order.payment_status;head.append(info,status);card.append(head);(order.order_items||[]).forEach(item=>{const row=document.createElement("div");row.className="item";const title=document.createElement("span");title.textContent=(item.title||"Product")+" × "+item.quantity;const price=document.createElement("strong");price.textContent=money(item.line_total);row.append(title,price);card.append(row)});const total=document.createElement("div");total.className="total";total.textContent="Total: "+money(order.total);card.append(total);if(order.payment_status!=="success"){const note=document.createElement("p");note.className="muted";note.textContent="If you already paid, refresh this page in a moment while Paystack confirmation is completed.";card.append(note)}root.append(card)})}
+const paymentLabels={pending:"Payment not completed",failed:"Payment failed",abandoned:"Payment abandoned",success:"Payment confirmed",reversed:"Payment reversed"};
+const orderLabels={pending_payment:"Awaiting payment",paid:"Paid",processing:"Processing",shipped:"Shipped",delivered:"Delivered",cancelled:"Cancelled",refunded:"Refunded"};
+function node(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el}
+async function load(){
+ root.className="status";root.textContent="Loading your orders…";
+ const {data:{user},error:authError}=await db.auth.getUser();
+ if(authError||!user){root.textContent="Please sign in to view your orders.";const a=node("a","","Sign in to DAVIMART");a.href="account.html";root.append(" ",a);return;}
+ const {data:orders,error}=await db.from("orders").select("id,status,payment_status,total,subtotal,delivery_fee,currency,created_at,customer_name,customer_phone,delivery_address,inventory_status,order_items(id,title,quantity,unit_price,line_total,image_url,seller_fulfillment_status)").eq("buyer_id",user.id).order("created_at",{ascending:false}).limit(50);
+ if(error){root.textContent="Could not load your orders. Please refresh the page.";return;}
+ root.className="";root.replaceChildren();
+ if(!orders||!orders.length){root.className="status";root.textContent="You have no orders yet. Orders you create will appear here, including orders awaiting payment.";return;}
+ orders.forEach(order=>{
+  const card=node("article","order"),head=node("div","order-head"),info=node("div"),id=node("strong","","Order "+order.id.slice(0,8).toUpperCase()),date=node("div","muted",new Date(order.created_at).toLocaleString("en-NG"));
+  info.append(id,date);
+  const pill=node("span","pill"+(order.payment_status==="success"?" paid":""),paymentLabels[order.payment_status]||("Payment status: "+order.payment_status));
+  head.append(info,pill);card.append(head);
+  const state=node("div","status","Order status: "+(orderLabels[order.status]||order.status));card.append(state);
+  (order.order_items||[]).forEach(item=>{
+   const row=node("div","item"),details=node("div"),title=node("strong","",item.title||"Marketplace item"),qty=node("div","muted","Quantity: "+item.quantity);
+   details.append(title,qty);
+   if(item.seller_fulfillment_status)details.append(node("div","muted","Fulfilment: "+item.seller_fulfillment_status.replaceAll("_"," ")));
+   const price=node("strong","",money(item.line_total));row.append(details,price);card.append(row);
+  });
+  const total=node("div","total","Total: "+money(order.total));card.append(total);
+  if(order.payment_status!=="success"&&order.status!=="cancelled"&&order.status!=="refunded"){
+   const note=node("p","muted","This order is awaiting payment confirmation. If you already attempted payment, check again later. Do not pay twice while its status is being checked.");
+   card.append(note);
+  }else if(order.payment_status==="success"&&order.status!=="delivered"){
+   card.append(node("p","muted","Your payment is confirmed. Order progress will update here as the seller processes it."));
+  }
+  if(order.status==="cancelled"||order.status==="refunded")card.append(node("p","muted",order.status==="cancelled"?"This order has been cancelled.":"This order has been marked as refunded."));
+  root.append(card);
+ });
+}
 load();
-</script>
+</script>>
 <script src="assets/davimart-navigation.js" defer></script>
 </body></html>
