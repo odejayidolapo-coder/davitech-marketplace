@@ -8,7 +8,7 @@ async function load(){
  root.className="status";root.textContent="Loading your orders…";
  const {data:{user},error:authError}=await db.auth.getUser();
  if(authError||!user){root.textContent="Please sign in to view your orders.";const a=node("a","","Sign in to DAVIMART");a.href="account.html";root.append(" ",a);return;}
- const {data:orders,error}=await db.from("orders").select("id,status,payment_status,total,subtotal,delivery_fee,currency,created_at,customer_name,customer_phone,delivery_address,inventory_status,order_items(id,title,quantity,unit_price,line_total,image_url,seller_fulfillment_status)").eq("buyer_id",user.id).order("created_at",{ascending:false}).limit(50);
+ const {data:orders,error}=await db.from("orders").select("id,status,payment_status,paystack_reference,total,subtotal,delivery_fee,currency,created_at,customer_name,customer_phone,delivery_address,inventory_status,order_items(id,title,quantity,unit_price,line_total,image_url,seller_fulfillment_status)").eq("buyer_id",user.id).order("created_at",{ascending:false}).limit(50);
  if(error){root.textContent="Could not load your orders. Please refresh the page.";return;}
  root.className="";root.replaceChildren();
  if(!orders||!orders.length){root.className="status";root.textContent="You have no orders yet. Orders you create will appear here, including orders awaiting payment.";return;}
