@@ -3064,6 +3064,18 @@ async function showDashboard() {
   raw=raw.replace(/\b(what is|calculate|work out|solve|equals|equal to)\b/g," ").replace(/multiplied by|times/g,"*").replace(/divided by|divided|over/g,"/").replace(/\bplus\b/g,"+").replace(/\bminus\b/g,"-").replace(/to the power of|power of/g,"^").replace(/square root of\s*/g,"sqrt(").replace(/(\d+(?:\.\d+)?)\s*percent\s+of\s+/g,"($1/100)*").replace(/(\d+(?:\.\d+)?)\s*%?\s+of\s+/g,"($1/100)*");
   raw=raw.replace(/\s+/g,"").replace(/(\d+(?:\.\d+)?)%/g,"($1/100)");
   if(!raw||raw.length>180)throw new Error("Enter a valid calculation.");
+  // Preserve every digit for whole-number arithmetic. JavaScript Number is only
+  // exact up to 2^53-1, so use BigInt for integer-only +, -, *, and ^ expressions.
+  if(/^[0-9()+*^\\-]+$/.test(raw)&&/[0-9]/.test(raw)){
+   const it=raw.match(/\\d+|[()+*^\\-]/g)||[];let ip=0;
+   const peekI=()=>it[ip],takeI=t=>{if(peekI()===t){ip++;return true}return false};
+   function integerExpression(){let v=integerTerm();while(peekI()==="+"||peekI()==="-"){const op=it[ip++],r=integerTerm();v=op==="+"?v+r:v-r}return v}
+   function integerTerm(){let v=integerUnary();while(takeI("*"))v*=integerUnary();return v}
+   function integerUnary(){if(takeI("+"))return integerUnary();if(takeI("-"))return -integerUnary();return integerPower()}
+   function integerPower(){let v=integerPrimary();if(takeI("^")){const exponent=integerUnary();if(exponent<0n||exponent>10000n)throw new Error("Whole-number exponents must be between 0 and 10,000.");v=v**exponent}return v}
+   function integerPrimary(){if(takeI("(")){const v=integerExpression();if(!takeI(")"))throw new Error("Check your brackets.");return v}const token=peekI();if(!/^\\d+$/.test(token||""))throw new Error("Complete the expression.");ip++;return BigInt(token)}
+   const exact=integerExpression();if(ip!==it.length)throw new Error("That calculation is not valid.");return exact;
+  }
   const tokens=raw.match(/(?:\d+(?:\.\d*)?|\.\d+)|[a-z]+|[()+\-*/^!,]/g)||[];
   if(tokens.join("")!==raw)throw new Error("Use numbers, pi, e, brackets and scientific functions such as sin(), cos(), tan(), log(), ln(), sqrt() or factorial (!).");
   let pos=0;const toRad=x=>angleMode==="deg"?x*Math.PI/180:x;
@@ -3086,7 +3098,7 @@ async function showDashboard() {
  const calcMode=document.getElementById("dmAiCalcMode"),calcFields=document.getElementById("dmAiCalcFields"),calcResult=document.getElementById("dmAiCalcResult");
  function renderCalcFields(){
   const mode=calcMode.value;
-  if(mode==="math")calcFields.innerHTML='<label style="display:block;font-weight:600;margin:8px 0 4px" for="dmAiAngleMode">Angle unit</label><select id="dmAiAngleMode" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><option value="deg">Degrees (DEG)</option><option value="rad">Radians (RAD)</option></select><label style="display:block;font-weight:600;margin:8px 0 4px" for="dmAiCalcExpression">Expression</label><input id="dmAiCalcExpression" type="text" inputmode="text" placeholder="e.g. sin(30) + log(100) + 5!" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><small>Functions: sin, cos, tan, asin, acos, atan, log, ln, sqrt, abs, round, factorial (!). Constants: pi, e. Operators: + − × ÷ ^ and brackets.</small>';
+  if(mode==="math")calcFields.innerHTML='<label style="display:block;font-weight:600;margin:8px 0 4px" for="dmAiAngleMode">Angle unit</label><select id="dmAiAngleMode" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><option value="deg">Degrees (DEG)</option><option value="rad">Radians (RAD)</option></select><label style="display:block;font-weight:600;margin:8px 0 4px" for="dmAiCalcExpression">Expression</label><input id="dmAiCalcExpression" type="text" inputmode="text" placeholder="e.g. sin(30) + log(100) + 5!" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><small>Functions: sin, cos, tan, asin, acos, atan, log, ln, sqrt, abs, round, factorial (!). Constants: pi, e. Operators: + − × ÷ ^ and brackets. Whole-number +, −, × and powers use exact large-integer arithmetic.</small>';
   if(mode==="discount")calcFields.innerHTML=calcField("dmAiCalcOriginal","Original price (₦)","e.g. 25000")+calcField("dmAiCalcDiscount","Discount (%)","e.g. 15");
   if(mode==="profit")calcFields.innerHTML=calcField("dmAiCalcCost","Cost price per item (₦)","e.g. 8000")+calcField("dmAiCalcSale","Selling price per item (₦)","e.g. 11000")+calcField("dmAiCalcQuantity","Quantity","e.g. 5");
   if(mode==="percent")calcFields.innerHTML=calcField("dmAiCalcAmount","Amount","e.g. 50000")+calcField("dmAiCalcRate","Percentage (%)","e.g. 7.5");
