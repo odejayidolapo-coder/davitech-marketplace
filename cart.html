@@ -41,7 +41,7 @@ const KEY="davimart_cart";
 const root=document.getElementById("cartRoot");
 const money=n=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(n)||0);
 function readCart(){try{const data=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(data)?data:[]}catch(e){return[]}}
-function saveCart(items){localStorage.setItem(KEY,JSON.stringify(items));window.dispatchEvent(new Event("davimart-cart-updated"))}
+function saveCart(items){localStorage.setItem(KEY,JSON.stringify(items))}
 function showCartError(message){
  root.replaceChildren();
  const panel=document.createElement("section");panel.className="items empty";
@@ -100,9 +100,9 @@ async function render(){
  root.replaceChildren(list,summary);
  document.getElementById("checkoutButton").addEventListener("click",()=>location.href="checkout.html");
 }
-function change(id,delta){const items=readCart();const item=items.find(x=>x.id===id);if(!item)return;const stock=Math.max(0,Math.floor(Number(item.stock_quantity??1)||0));item.quantity=Math.max(0,Math.min(stock,(Number(item.quantity)||0)+delta));saveCart(items);render()}
-function removeItem(id){saveCart(readCart().filter(x=>x.id!==id));render()}
-window.addEventListener("storage",render);window.addEventListener("davimart-cart-updated",render);render();
+function change(id,delta){const items=readCart();const item=items.find(x=>x.id===id);if(!item)return;const stock=Math.max(0,Math.floor(Number(item.stock_quantity??1)||0));item.quantity=Math.max(0,Math.min(stock,(Number(item.quantity)||0)+delta));saveCart(items);window.dispatchEvent(new Event("davimart-cart-updated"));render()}
+function removeItem(id){saveCart(readCart().filter(x=>x.id!==id));window.dispatchEvent(new Event("davimart-cart-updated"));render()}
+window.addEventListener("storage",render);render();
 </script>
 
 <script src="assets/davimart-navigation.js" defer></script>
