@@ -7,11 +7,71 @@
 <form id="checkoutForm"><div class="field"><label for="name">Full name</label><input id="name" autocomplete="name" required maxlength="100"></div><div class="field"><label for="phone">Phone number</label><input id="phone" type="tel" autocomplete="tel" required minlength="7" maxlength="30"></div><div class="field"><label for="address">Full delivery address</label><textarea id="address" autocomplete="street-address" required minlength="8" maxlength="500" placeholder="House number, street, area, city and state"></textarea></div><button id="pay" type="submit">Continue to Paystack</button><p class="muted">Payments are processed by Paystack. DAVIMART never asks for your card PIN or OTP.</p><p id="status" role="status"></p></form></section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"),KEY="davimart_cart",$=id=>document.getElementById(id),money=n=>"₦"+Number(n||0).toLocaleString("en-NG",{maximumFractionDigits:2});
-function cart(){try{return JSON.parse(localStorage.getItem(KEY)||"[]").filter(x=>x&&x.id&&Number(x.quantity)>0)}catch(e){return[]}}
-async function init(){const {data:{user}}=await db.auth.getUser();if(!user){$("status").textContent="Please sign in to continue."; $("pay").disabled=true;setTimeout(()=>location.href="account.html",1200);return;}if(user.email)$("status").textContent="Signed in as "+user.email;const items=cart();if(!items.length){$("summary").textContent="Your cart is empty."; $("pay").disabled=true;return;}let total=0;const box=$("summary");box.replaceChildren();const heading=document.createElement("strong");heading.textContent="Order summary";box.appendChild(heading);items.forEach(x=>{const line=document.createElement("div"),name=document.createElement("span"),price=document.createElement("strong");const amount=(Number(x.price)||0)*Number(x.quantity);total+=amount;name.textContent=(x.title||"Product")+" × "+x.quantity;price.textContent=money(amount);line.append(name,price);box.appendChild(line)});const t=document.createElement("div");t.className="total";const l=document.createElement("span"),v=document.createElement("strong");l.textContent="Total";v.textContent=money(total);t.append(l,v);box.appendChild(t);if(user.email)$("name").value=user.user_metadata?.full_name||"";}
-$("checkoutForm").addEventListener("submit",async e=>{e.preventDefault();const items=cart();if(!items.length){$("status").textContent="Your cart is empty.";return;}const {data:{user}}=await db.auth.getUser();if(!user){$("status").textContent="Please sign in again.";return;}const button=$("pay");button.disabled=true;button.textContent="Preparing secure payment…";$("status").textContent="";const {data,error}=await db.functions.invoke("paystack-checkout",{body:{items:items.map(x=>({id:x.id,quantity:Number(x.quantity)})),customer_name:$("name").value.trim(),customer_phone:$("phone").value.trim(),delivery_address:$("address").value.trim(),callback_url:location.origin+"/checkout.html"}});if(error||!data?.authorization_url){$("status").textContent=data?.error||error?.message||"Could not start payment. Please try again.";button.disabled=false;button.textContent="Continue to Paystack";return;}sessionStorage.setItem("davimart_pending_reference",data.reference);location.href=data.authorization_url;});
-async function verifyReturn(){const params=new URLSearchParams(location.search),ref=params.get("reference")||params.get("trxref");if(!ref)return;history.replaceState({},document.title,location.pathname);$("pay").disabled=true;$("status").textContent="Verifying your payment securely…";const {data,error}=await db.functions.invoke("paystack-verify",{body:{reference:ref}});if(data?.inventory_status==="refund_required"){ $("status").textContent="Your payment was received, but the item was no longer available. DAVIMART must arrange a refund. Please contact support and do not pay again."; const link=document.createElement("a");link.href="orders.html";link.textContent="View order status";link.style.cssText="display:block;margin-top:12px;font-weight:800;color:#102b55";$("summary").appendChild(link);return;}if(error||!data?.paid){$("status").textContent=data?.error||"Payment has not yet been confirmed. Check My Orders before trying again.";return;}localStorage.removeItem(KEY);sessionStorage.removeItem("davimart_pending_reference");$("summary").textContent="Payment successful! Your order has been recorded.";const link=document.createElement("a");link.href="orders.html";link.textContent="View your order";link.style.cssText="display:block;margin-top:18px;font-weight:800;color:#102b55";$("summary").appendChild(link);$("status").textContent="Thank you for shopping with DAVIMART.";}
-(async()=>{await init();await verifyReturn()})();
+function cart(){try{const value=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(value)?value.filter(x=>x&&x.id&&Number.isInteger(Number(x.quantity))&&Number(x.quantity)>0):[]}catch(e){return[]}}
+function saveCart(items){localStorage.setItem(KEY,JSON.stringify(items))}
+function addOrdersLink(host){if(host.querySelector("a[data-orders-link]"))return;const link=document.createElement("a");link.href="orders.html";link.dataset.ordersLink="true";link.textContent="View My Orders";link.style.cssText="display:block;margin-top:12px;font-weight:800;color:#102b55";host.appendChild(link)}
+async function init(){
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError||!user){$("status").textContent="Please sign in to continue."; $("pay").disabled=true;setTimeout(()=>location.href="account.html",1200);return;}
+ if(user.email)$("status").textContent="Signed in as "+user.email;
+ const items=cart();
+ if(!items.length){$("summary").textContent="Your cart is empty."; $("pay").disabled=true;return;}
+ const {data:listings,error:listError}=await db.from("listings").select("id,title,price,image_url,listing_type,status,listing_details").in("id",items.map(x=>x.id));
+ if(listError){$("summary").textContent="We could not verify current product prices and availability. Please return to your cart and try again."; $("pay").disabled=true;return;}
+ const byId=new Map((listings||[]).map(x=>[x.id,x]));
+ let total=0,invalid=false;
+ const box=$("summary");box.replaceChildren();
+ const heading=document.createElement("strong");heading.textContent="Order summary";box.appendChild(heading);
+ items.forEach(item=>{
+  const listing=byId.get(item.id);
+  if(!listing||listing.status!=="approved"||listing.listing_type!=="product"){invalid=true;return;}
+  const price=Number(listing.price),stock=Math.max(0,Math.floor(Number(listing.listing_details?.stock_quantity??1)||0));
+  if(!Number.isFinite(price)||price<0||stock<Number(item.quantity)){invalid=true;return;}
+  item.title=listing.title||"Product";item.price=price;item.image_url=listing.image_url||"";item.stock_quantity=stock;
+  const amount=price*Number(item.quantity);total+=amount;
+  const line=document.createElement("div"),name=document.createElement("span"),value=document.createElement("strong");
+  name.textContent=item.title+" × "+item.quantity;value.textContent=money(amount);line.append(name,value);box.appendChild(line);
+ });
+ if(invalid||items.length!==byId.size){$("status").textContent="One or more products are unavailable or no longer have enough stock. Return to your cart to update your order."; $("pay").disabled=true;saveCart(items);return;}
+ saveCart(items);
+ const totalRow=document.createElement("div");totalRow.className="total";
+ const label=document.createElement("span"),amount=document.createElement("strong");label.textContent="Total";amount.textContent=money(total);totalRow.append(label,amount);box.appendChild(totalRow);
+ if(total<100){$("status").textContent="Paystack requires a minimum order value of ₦100."; $("pay").disabled=true;return;}
+ if(user.email)$("name").value=user.user_metadata?.full_name||"";
+ $("pay").disabled=false;
+}
+$("checkoutForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const items=cart();if(!items.length){$("status").textContent="Your cart is empty.";return;}
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError||!user){$("status").textContent="Please sign in again.";return;}
+ const button=$("pay");button.disabled=true;button.textContent="Preparing secure payment…";$("status").textContent="";
+ try{
+  const {data,error}=await db.functions.invoke("paystack-checkout",{body:{items:items.map(x=>({id:x.id,quantity:Number(x.quantity)})),customer_name:$("name").value.trim(),customer_phone:$("phone").value.trim(),delivery_address:$("address").value.trim(),callback_url:location.origin+"/checkout.html"}});
+  if(error||!data?.authorization_url){$("status").textContent=data?.error||error?.message||"Could not start payment. Please try again.";button.disabled=false;button.textContent="Continue to Paystack";return;}
+  sessionStorage.setItem("davimart_pending_reference",data.reference);location.href=data.authorization_url;
+ }catch(error){
+  $("status").textContent=error?.message||"A connection error stopped checkout. Please try again.";
+  button.disabled=false;button.textContent="Continue to Paystack";
+ }
+});
+async function verifyReturn(){
+ const params=new URLSearchParams(location.search),ref=params.get("reference")||params.get("trxref");if(!ref)return;
+ history.replaceState({},document.title,location.pathname);$("pay").disabled=true;$("status").textContent="Verifying your payment securely…";
+ try{
+  const {data,error}=await db.functions.invoke("paystack-verify",{body:{reference:ref}});
+  if(data?.inventory_status==="refund_required"){
+   $("status").textContent="Your payment was received, but stock was unavailable. DAVIMART must arrange a refund. Please contact support and do not pay again.";addOrdersLink($("summary"));return;
+  }
+  if(error||!data?.paid){$("status").textContent=data?.error||"Payment is not yet confirmed. Check My Orders and do not pay again until the order status is clear.";addOrdersLink($("summary"));return;}
+  localStorage.removeItem(KEY);sessionStorage.removeItem("davimart_pending_reference");
+  $("summary").textContent="Payment successful! Your order has been recorded.";addOrdersLink($("summary"));$("status").textContent="Thank you for shopping with DAVIMART.";
+ }catch(error){
+  $("status").textContent=error?.message||"We could not confirm the payment yet. Check My Orders before trying to pay again.";
+  addOrdersLink($("summary"));
+ }
+}
+(async()=>{await init();await verifyReturn()})().catch(error=>{$("status").textContent=error?.message||"Checkout could not be loaded. Please refresh the page.";});
 </script>
 <script src="assets/davimart-navigation.js" defer></script>
 </body></html>
