@@ -42,15 +42,34 @@ const root=document.getElementById("cartRoot");
 const money=n=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(n)||0);
 function readCart(){try{const data=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(data)?data:[]}catch(e){return[]}}
 function saveCart(items){localStorage.setItem(KEY,JSON.stringify(items));window.dispatchEvent(new Event("davimart-cart-updated"))}
+function showCartError(message){
+ root.replaceChildren();
+ const panel=document.createElement("section");panel.className="items empty";
+ const heading=document.createElement("h2");heading.textContent="We couldn't verify your cart";
+ const detail=document.createElement("p");detail.className="muted";detail.textContent=message;
+ const retry=document.createElement("button");retry.type="button";retry.className="checkout";retry.textContent="Try again";retry.onclick=render;
+ panel.append(heading,detail,retry);root.appendChild(panel);
+}
 async function render(){
  const items=readCart().filter(x=>x&&x.id);
  if(items.length){
-  const result=await db.from("listings").select("id,listing_type,status,listing_details").in("id",items.map(x=>x.id));
-  if(!result.error&&Array.isArray(result.data)){
-   const byId=new Map(result.data.map(x=>[x.id,x]));
-   items.forEach(item=>{const listing=byId.get(item.id);if(!listing||listing.status!=="approved"||listing.listing_type!=="product"){item.stock_quantity=0;item.unavailable=true;}else{item.stock_quantity=Math.max(0,Math.floor(Number(listing.listing_details?.stock_quantity??1)||0));item.unavailable=false;}item.quantity=Math.min(item.stock_quantity,Math.max(0,Number(item.quantity)||0));});
-   saveCart(items);
-  }
+  const result=await db.from("listings").select("id,title,price,image_url,listing_type,status,listing_details").in("id",items.map(x=>x.id));
+  if(result.error){showCartError("Product prices and availability could not be checked. Please try again before checkout.");return;}
+  const byId=new Map((result.data||[]).map(x=>[x.id,x]));
+  items.forEach(item=>{
+   const listing=byId.get(item.id);
+   if(!listing||listing.status!=="approved"||listing.listing_type!=="product"){
+    item.stock_quantity=0;item.unavailable=true;return;
+   }
+   const currentPrice=Number(listing.price);
+   item.title=listing.title||"Product";
+   item.price=currentPrice;
+   item.image_url=listing.image_url||"";
+   item.stock_quantity=Math.max(0,Math.floor(Number(listing.listing_details?.stock_quantity??1)||0));
+   item.unavailable=!Number.isFinite(currentPrice)||currentPrice<0;
+   item.quantity=Math.min(item.stock_quantity,Math.max(0,Number(item.quantity)||0));
+  });
+  saveCart(items);
  }
  if(!items.length){root.innerHTML='<section class="items empty"><div style="font-size:44px">🛒</div><h2>Your cart is empty</h2><p class="muted">You have not added any products yet.</p><a href="index.html">Explore products</a></section>';return}
  const count=items.reduce((n,x)=>n+Math.max(0,Number(x.quantity)||0),0);
@@ -72,7 +91,7 @@ async function render(){
   qty.append(minus,number,plus);
   const remove=document.createElement("button");remove.type="button";remove.className="remove";remove.textContent="Remove";remove.onclick=()=>removeItem(item.id);
   if(stock<1){const warning=document.createElement("p");warning.textContent=item.unavailable?"This product is no longer available.":"Out of stock";warning.style.color="#b42318";details.append(title,price,warning,qty,remove);}else details.append(title,price,qty,remove);row.appendChild(details);
-  const line=document.createElement("div");line.className="line-total";line.textContent=money((Number(item.price)||0)*Math.max(1,Number(item.quantity)||1));row.appendChild(line);
+  const line=document.createElement("div");line.className="line-total";line.textContent=money((Number(item.price)||0)*Math.max(0,Number(item.quantity)||0));row.appendChild(line);
   list.appendChild(row);
  });
  const summary=document.createElement("aside");summary.className="summary";
