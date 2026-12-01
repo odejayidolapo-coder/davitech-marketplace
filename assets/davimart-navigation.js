@@ -4,6 +4,28 @@
   var HOME = new URL("index.html", window.location.href).href;
   var KEY = "davimart_navigation_trail_v1";
   var here = window.location.href;
+  // Preserve referral attribution when a visitor first lands on any marketplace page.
+  try {
+    var referralCode = new URLSearchParams(location.search).get("ref");
+    if (referralCode && /^[A-Z0-9]{6,20}$/i.test(referralCode)) {
+      referralCode = referralCode.toUpperCase();
+      if (!localStorage.getItem("davimart_referral_code")) localStorage.setItem("davimart_referral_code", referralCode);
+      var visitorKey = "davimart_referral_visitor_v1";
+      var visitorId = localStorage.getItem(visitorKey);
+      if (!visitorId) {
+        visitorId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2));
+        localStorage.setItem(visitorKey, visitorId);
+      }
+      var landingPath = location.pathname + location.search;
+      var apiScript = document.querySelector('script[src*="supabase-js"]');
+      if (apiScript && window.supabase && !sessionStorage.getItem("davimart_visit_" + referralCode)) {
+        var client = window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co", "sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
+        client.rpc("record_referral_visit", {p_code:referralCode,p_visitor_id:visitorId,p_landing_path:landingPath})
+          .then(function(){sessionStorage.setItem("davimart_visit_" + referralCode,"1");})
+          .catch(function(){});
+      }
+    }
+  } catch (_) {}
   function readTrail() {
     try {
       var value = JSON.parse(sessionStorage.getItem(KEY) || "[]");
