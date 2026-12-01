@@ -733,9 +733,8 @@ begin
   elsif (new.status='cancelled' and old.status is distinct from new.status)
      and new.payment_status<>'success'
      and v_voucher.status='reserved' and v_voucher.reserved_order_id=new.id then
+    -- Keep the cancelled order's discount snapshot for audit; only release the voucher.
     update public.referral_vouchers set status='available',reserved_order_id=null where id=v_voucher.id;
-    update public.orders set referral_voucher_id=null,voucher_discount=0,
-      total=subtotal+coalesce(delivery_fee,0),updated_at=now() where id=new.id;
   elsif (new.status='refunded' or new.payment_status='reversed')
      and (old.status is distinct from new.status or old.payment_status is distinct from new.payment_status)
      and v_voucher.status='redeemed' then
