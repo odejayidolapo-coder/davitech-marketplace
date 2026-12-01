@@ -295,6 +295,7 @@ body.camera-open{overflow:hidden}
 <a class="feature account-menu-link" href="orders.html"><strong>📦 Orders</strong><p>View and track your purchases.</p></a>
 <a class="feature account-menu-link" href="messages.html"><strong>💬 Inbox</strong><p>Messages from buyers and sellers.</p></a>
 <a class="feature account-menu-link" href="ratings-reviews.html"><strong>⭐ Ratings & Reviews</strong><p>Manage your product reviews.</p></a>
+<a class="feature account-menu-link" href="referral.html"><strong>🎁 Referral Rewards</strong><p>Share your DAVIMART link, track referrals and rewards.</p></a>
 <a class="feature account-menu-link" href="vouchers.html"><strong>🎟️ Vouchers</strong><p>View your available vouchers.</p></a>
 <a class="feature account-menu-link" href="followed-sellers.html"><strong>🏪 Followed Sellers</strong><p>Keep up with your favourite sellers.</p></a>
 <a class="feature account-menu-link" href="recently-viewed.html"><strong>🕒 Recently Viewed</strong><p>See products you recently viewed.</p></a>
@@ -749,7 +750,7 @@ document.getElementById("registerBtn").onclick = async function(){
  const {data,error}=await db.auth.signUp({
   email,
   password,
-  options:{data:{full_name:name,role:"buyer"},emailRedirectTo:window.location.origin+"/account.html"}
+  options:{data:{full_name:name,role:"buyer",referral_code:(localStorage.getItem("davimart_referral_code")||new URLSearchParams(location.search).get("ref")||"").toUpperCase()},emailRedirectTo:window.location.origin+"/account.html"}
  });
  if(error){status.textContent=error.message;return;}
  status.textContent=data.session?"Account created successfully!":"Registration submitted. Check your email for confirmation.";
