@@ -320,9 +320,9 @@ grant execute on function public.ensure_my_referral_code() to authenticated;
 create or replace function public.get_my_referral_summary()
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = ''
-as $$
+as $
 declare
   v_user uuid := (select auth.uid());
   v_code public.referral_codes%rowtype;
@@ -330,7 +330,10 @@ declare
 begin
   if v_user is null then raise exception 'Sign in required'; end if;
   select * into v_code from public.referral_codes where user_id = v_user;
-  if not found then return jsonb_build_object('code',null,'account_type',null,'visits',0,'registrations',0,'qualified_customers',0,'rewards','[]'::jsonb,'vouchers','[]'::jsonb); end if;
+  if not found then
+    return jsonb_build_object('code',null,'account_type',null,'visits',0,'registrations',0,
+      'qualified_customers',0,'customers','[]'::jsonb,'rewards','[]'::jsonb,'vouchers','[]'::jsonb);
+  end if;
   select jsonb_build_object(
     'code',v_code.code,
     'account_type',v_code.account_type,
@@ -338,15 +341,57 @@ begin
     'registrations',(select count(*) from public.referral_attributions a where a.referrer_id=v_user),
     'qualified_customers',(select count(distinct ro.referred_user_id)
       from public.referral_orders ro join public.referral_attributions a on a.id=ro.attribution_id
-      where a.referrer_id=v_user),
+      where a.referrer_id=v_user
+        and exists(select 1 from public.orders o where o.id=ro.order_id
+          and o.payment_status='success' and o.status='delivered'
+          and o.buyer_confirmed_at is not null)),
+    'customers',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'label','Referral '||c.customer_number,
+        'spend',c.spend,
+        'remaining',greatest(50000-c.spend,0),
+        'eligible',c.spend>=50000,
+        'confirmed_orders',c.confirmed_orders
+      ) order by c.customer_number)
+      from (
+        select row_number() over(order by a.created_at,a.id) as customer_number,
+          coalesce(sum(greatest(o.subtotal-coalesce(o.voucher_discount,0),0)),0) as spend,
+          count(o.id) as confirmed_orders
+        from public.referral_attributions a
+        left join public.referral_orders ro on ro.attribution_id=a.id
+        left join public.orders o on o.id=ro.order_id
+          and o.payment_status='success' and o.status='delivered'
+          and o.buyer_confirmed_at is not null
+        where a.referrer_id=v_user
+        group by a.id,a.created_at
+      ) c
+    ),'[]'::jsonb),
     'rewards',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'type',r.reward_type,'amount',r.amount,'status',r.status,'created_at',r.created_at) order by r.created_at desc)
       from public.referral_rewards r where r.referrer_id=v_user),'[]'::jsonb),
-    'vouchers',coalesce((select jsonb_agg(jsonb_build_object('id',v.id,'code',v.code,'amount',v.amount,'status',v.status,'created_at',v.created_at) order by v.created_at desc)
-      from public.referral_vouchers v where v.owner_id=v_user),'[]'::jsonb)
+    'vouchers',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id',v.id,'code',v.code,'amount',v.amount,'status',v.status,'created_at',v.created_at,
+        'referred_spend',coalesce(sp.spend,0),
+        'eligible',coalesce(sp.spend,0)>=50000,
+        'remaining',greatest(50000-coalesce(sp.spend,0),0),
+        'redemption_min',50000,'redemption_max',100000
+      ) order by v.created_at desc)
+      from public.referral_vouchers v
+      join public.referral_rewards r on r.id=v.reward_id
+      left join lateral (
+        select coalesce(sum(greatest(o.subtotal-coalesce(o.voucher_discount,0),0)),0) as spend
+        from public.referral_orders ro
+        join public.orders o on o.id=ro.order_id
+        where ro.referred_user_id=r.referred_user_id
+          and o.payment_status='success' and o.status='delivered'
+          and o.buyer_confirmed_at is not null
+      ) sp on true
+      where v.owner_id=v_user
+    ),'[]'::jsonb)
   ) into v_result;
   return v_result;
 end;
-$$;
+$;
 revoke all on function public.get_my_referral_summary() from public, anon;
 grant execute on function public.get_my_referral_summary() to authenticated;
 
@@ -506,7 +551,7 @@ begin
    where a.referrer_id=v_attribution.referrer_id;
   if v_customers >= 5 then
     insert into public.referral_rewards(referrer_id,reward_type,amount,milestone_count)
-    values (v_attribution.referrer_id,'five_customer_milestone',2500,5)
+    values (v_attribution.referrer_id,'five_customer_milestone',2500,new.buyer_id,5)
     on conflict do nothing;
   end if;
   perform private.process_pending_referral_rewards();
@@ -524,3 +569,139 @@ comment on table public.referral_attributions is 'One immutable first-referrer a
 comment on table public.referral_orders is 'Only paid, fully delivered, buyer-confirmed product orders qualify.';
 comment on table public.davimart_commission_ledger is 'Auditable retained-commission credits and referral-reward debits; never seller funds or product principal.';
 comment on table public.referral_vouchers is 'Vouchers issued only after the retained DAVIMART commission ledger can fully fund them.';
+
+
+-- Voucher reservation is performed only by the trusted checkout Edge Function.
+-- The referred customer's qualifying spend is cumulative, net of voucher discounts.
+create or replace function public.reserve_referral_voucher(
+  p_order_id uuid, p_buyer_id uuid, p_voucher_code text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_order public.orders%rowtype;
+  v_voucher public.referral_vouchers%rowtype;
+  v_reward public.referral_rewards%rowtype;
+  v_spend numeric(12,2);
+  v_discount numeric(12,2);
+  v_payable numeric(12,2);
+begin
+  if p_order_id is null or p_buyer_id is null or nullif(trim(p_voucher_code),'') is null then
+    raise exception 'A valid order, buyer and voucher code are required';
+  end if;
+  select * into v_order from public.orders
+   where id=p_order_id and buyer_id=p_buyer_id for update;
+  if not found or v_order.status<>'pending_payment' or v_order.payment_status<>'pending' then
+    raise exception 'Checkout order is not eligible for a voucher';
+  end if;
+  if v_order.referral_voucher_id is not null or coalesce(v_order.voucher_discount,0)>0 then
+    raise exception 'Only one voucher can be used per order';
+  end if;
+  if v_order.subtotal < 50000 or v_order.subtotal > 100000 then
+    raise exception 'Voucher redemption requires a product subtotal between ₦50,000 and ₦100,000';
+  end if;
+  select * into v_voucher from public.referral_vouchers
+   where code=upper(trim(p_voucher_code)) and owner_id=p_buyer_id for update;
+  if not found or v_voucher.status<>'available' then
+    raise exception 'Voucher not found or no longer available';
+  end if;
+  select * into v_reward from public.referral_rewards
+   where id=v_voucher.reward_id and status='issued' for update;
+  if not found or v_reward.referred_user_id is null then
+    raise exception 'This voucher is not eligible for redemption';
+  end if;
+  select coalesce(sum(greatest(o.subtotal-coalesce(o.voucher_discount,0),0)),0)
+    into v_spend
+    from public.referral_orders ro
+    join public.orders o on o.id=ro.order_id
+   where ro.referred_user_id=v_reward.referred_user_id
+     and o.payment_status='success' and o.status='delivered'
+     and o.buyer_confirmed_at is not null;
+  if v_spend < 50000 then
+    raise exception 'The referred customer must first complete ₦50,000 in confirmed purchases';
+  end if;
+  v_discount := least(v_voucher.amount,v_order.subtotal);
+  v_payable := round(v_order.subtotal + coalesce(v_order.delivery_fee,0) - v_discount,2);
+  if v_payable < 100 then raise exception 'The remaining Paystack payment is below ₦100'; end if;
+  update public.referral_vouchers
+     set status='reserved',reserved_order_id=p_order_id
+   where id=v_voucher.id;
+  update public.orders
+     set referral_voucher_id=v_voucher.id,voucher_discount=v_discount,total=v_payable,updated_at=now()
+   where id=p_order_id;
+  return jsonb_build_object('ok',true,'voucher_id',v_voucher.id,
+    'discount',v_discount,'payable_total',v_payable,'referred_spend',v_spend);
+end;
+$$;
+revoke all on function public.reserve_referral_voucher(uuid,uuid,text) from public, anon, authenticated;
+grant execute on function public.reserve_referral_voucher(uuid,uuid,text) to service_role;
+
+create or replace function public.release_referral_voucher(p_order_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_order public.orders%rowtype; v_voucher public.referral_vouchers%rowtype;
+begin
+  select * into v_order from public.orders where id=p_order_id for update;
+  if not found then return jsonb_build_object('released',false,'reason','order_not_found'); end if;
+  if v_order.payment_status='success' then
+    return jsonb_build_object('released',false,'reason','payment_already_successful');
+  end if;
+  if v_order.referral_voucher_id is null then return jsonb_build_object('released',false,'reason','no_voucher'); end if;
+  select * into v_voucher from public.referral_vouchers
+   where id=v_order.referral_voucher_id for update;
+  if found and v_voucher.status='reserved' and v_voucher.reserved_order_id=p_order_id then
+    update public.referral_vouchers set status='available',reserved_order_id=null where id=v_voucher.id;
+    update public.orders set referral_voucher_id=null,voucher_discount=0,
+      total=subtotal+coalesce(delivery_fee,0),updated_at=now() where id=p_order_id;
+    return jsonb_build_object('released',true);
+  end if;
+  return jsonb_build_object('released',false,'reason','voucher_not_reserved');
+end;
+$$;
+revoke all on function public.release_referral_voucher(uuid) from public, anon, authenticated;
+grant execute on function public.release_referral_voucher(uuid) to service_role;
+
+create or replace function private.sync_referral_voucher_order_state()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_voucher public.referral_vouchers%rowtype;
+begin
+  if new.referral_voucher_id is null then return new; end if;
+  select * into v_voucher from public.referral_vouchers where id=new.referral_voucher_id for update;
+  if not found then return new; end if;
+  if new.payment_status='success' and old.payment_status is distinct from new.payment_status
+     and v_voucher.status='reserved' and v_voucher.reserved_order_id=new.id then
+    update public.referral_vouchers set status='redeemed',redeemed_at=now() where id=v_voucher.id;
+    update public.referral_rewards set status='redeemed' where id=v_voucher.reward_id;
+  elsif (new.status='cancelled' and old.status is distinct from new.status)
+     and new.payment_status<>'success'
+     and v_voucher.status='reserved' and v_voucher.reserved_order_id=new.id then
+    update public.referral_vouchers set status='available',reserved_order_id=null where id=v_voucher.id;
+    update public.orders set referral_voucher_id=null,voucher_discount=0,
+      total=subtotal+coalesce(delivery_fee,0),updated_at=now() where id=new.id;
+  elsif (new.status='refunded' or new.payment_status='reversed')
+     and (old.status is distinct from new.status or old.payment_status is distinct from new.payment_status)
+     and v_voucher.status='redeemed' then
+    update public.referral_vouchers set status='void' where id=v_voucher.id;
+    update public.referral_rewards set status='cancelled' where id=v_voucher.reward_id;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.sync_referral_voucher_order_state() from public, anon, authenticated;
+drop trigger if exists sync_referral_voucher_order_state on public.orders;
+create trigger sync_referral_voucher_order_state
+after update of payment_status,status on public.orders
+for each row execute function private.sync_referral_voucher_order_state();
+
+comment on function public.reserve_referral_voucher(uuid,uuid,text) is 'Service-role-only checkout validation: verifies referred customer cumulative spend and reserves one voucher against a ₦50,000–₦100,000 product order.';
+
