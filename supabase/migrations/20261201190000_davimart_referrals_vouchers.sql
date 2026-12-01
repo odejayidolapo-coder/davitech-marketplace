@@ -740,9 +740,10 @@ begin
       (new.status='cancelled' and new.payment_status<>'success')
       or new.status='refunded'
       or new.payment_status='reversed'
+      or new.inventory_status='refund_required'
     ) and v_voucher.status in ('reserved','redeemed')
       and (v_voucher.reserved_order_id=new.id) then
-    -- Failed fulfilment/refund returns the voucher to the owner; it never destroys an earned reward.
+    -- Failed fulfilment, stock failure or refund returns the voucher to the owner; it never destroys an earned reward.
     update public.referral_vouchers
        set status='available',reserved_order_id=null,redeemed_at=null
      where id=v_voucher.id;
