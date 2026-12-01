@@ -158,6 +158,7 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare v_items integer; v_delivered integer;
 begin
   if auth.uid() is not null and auth.uid() = old.buyer_id then
     if (to_jsonb(new) - 'buyer_confirmed_at' - 'status' - 'updated_at')
@@ -165,10 +166,20 @@ begin
        (to_jsonb(old) - 'buyer_confirmed_at' - 'status' - 'updated_at') then
       raise exception 'Buyers may only confirm receipt of their own order';
     end if;
-    if new.buyer_confirmed_at is distinct from old.buyer_confirmed_at
-       and (old.buyer_confirmed_at is not null or new.buyer_confirmed_at is null
-            or new.status <> 'delivered') then
-      raise exception 'Receipt confirmation is one-time only';
+    if new.buyer_confirmed_at is distinct from old.buyer_confirmed_at then
+      if old.buyer_confirmed_at is not null or new.buyer_confirmed_at is null
+         or new.status <> 'delivered' or old.payment_status <> 'success'
+         or coalesce(old.inventory_status,'') <> 'deducted'
+         or old.status in ('cancelled','refunded') then
+        raise exception 'This order cannot be confirmed';
+      end if;
+      select count(*), count(*) filter (where seller_fulfillment_status='delivered')
+        into v_items,v_delivered from public.order_items where order_id=old.id;
+      if v_items=0 or v_items<>v_delivered then
+        raise exception 'All items must be marked delivered before receipt confirmation';
+      end if;
+    elsif new.status is distinct from old.status then
+      raise exception 'Buyers cannot change order status directly';
     end if;
   end if;
   return new;
@@ -226,6 +237,7 @@ begin
   return jsonb_build_object('ok', true, 'confirmed', true, 'eligible_for_referral_reward', v_product_count = v_item_count);
 end;
 $$;
+revoke all on function public.confirm_order_receipt(uuid) from public, anon;
 grant execute on function public.confirm_order_receipt(uuid) to authenticated;
 
 create or replace function public.ensure_my_referral_code()
@@ -249,6 +261,7 @@ begin
   return jsonb_build_object('code',v_code.code,'account_type',v_code.account_type);
 end;
 $$;
+revoke all on function public.ensure_my_referral_code() from public, anon;
 grant execute on function public.ensure_my_referral_code() to authenticated;
 
 
@@ -299,6 +312,7 @@ begin
 end;
 $$;
 revoke all on function public.apply_my_referral_code(text) from public, anon;
+revoke all on function public.apply_my_referral_code(text) from public, anon;
 grant execute on function public.apply_my_referral_code(text) to authenticated;
 revoke all on function public.ensure_my_referral_code() from public, anon;
 grant execute on function public.ensure_my_referral_code() to authenticated;
@@ -333,6 +347,7 @@ begin
   return v_result;
 end;
 $$;
+revoke all on function public.get_my_referral_summary() from public, anon;
 grant execute on function public.get_my_referral_summary() to authenticated;
 
 create or replace function private.sync_referral_code_directory()
