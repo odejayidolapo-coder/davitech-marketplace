@@ -808,3 +808,46 @@ create trigger credit_retained_commission_after_buyer_confirmation
 after update of buyer_confirmed_at on public.orders
 for each row execute function private.credit_retained_commission_after_buyer_confirmation();
 
+
+-- Move an order to delivered only after every seller-managed line is delivered.
+-- The buyer must then explicitly confirm receipt before referral qualification.
+create or replace function private.sync_order_status_from_item_fulfillment()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_total integer;
+  v_delivered integer;
+  v_shipped integer;
+  v_processing integer;
+begin
+  select count(*),
+         count(*) filter(where seller_fulfillment_status='delivered'),
+         count(*) filter(where seller_fulfillment_status='shipped'),
+         count(*) filter(where seller_fulfillment_status in ('accepted','processing'))
+    into v_total,v_delivered,v_shipped,v_processing
+    from public.order_items where order_id=new.order_id;
+  if v_total>0 and v_delivered=v_total then
+    update public.orders set status='delivered',updated_at=now()
+     where id=new.order_id and payment_status='success'
+       and status not in ('cancelled','refunded','delivered');
+  elsif v_shipped>0 then
+    update public.orders set status='shipped',updated_at=now()
+     where id=new.order_id and payment_status='success'
+       and status not in ('cancelled','refunded','delivered');
+  elsif v_processing>0 then
+    update public.orders set status='processing',updated_at=now()
+     where id=new.order_id and payment_status='success'
+       and status not in ('cancelled','refunded','delivered');
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.sync_order_status_from_item_fulfillment() from public, anon, authenticated;
+drop trigger if exists sync_order_status_from_item_fulfillment on public.order_items;
+create trigger sync_order_status_from_item_fulfillment
+after update of seller_fulfillment_status on public.order_items
+for each row execute function private.sync_order_status_from_item_fulfillment();
+
