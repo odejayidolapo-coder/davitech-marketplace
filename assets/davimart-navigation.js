@@ -18,17 +18,17 @@
       }
       var landingPath = location.pathname + location.search;
       if (!sessionStorage.getItem("davimart_visit_" + referralCode)) {
-        var recordVisit = function(attempt) {
-          if (window.supabase && typeof window.supabase.createClient === "function") {
-            var client = window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co", "sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
-            client.rpc("record_referral_visit", {p_code:referralCode,p_visitor_id:visitorId,p_landing_path:landingPath})
-              .then(function(result){if(!result.error)sessionStorage.setItem("davimart_visit_" + referralCode,"1");})
-              .catch(function(){});
-          } else if (attempt < 20) {
-            window.setTimeout(function(){recordVisit(attempt+1);},250);
-          }
-        };
-        recordVisit(0);
+        fetch("https://vaghptbqfjvfhjdhpxrz.supabase.co/rest/v1/rpc/record_referral_visit", {
+          method:"POST",
+          headers:{
+            "apikey":"sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p",
+            "Authorization":"Bearer sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p",
+            "Content-Type":"application/json"
+          },
+          body:JSON.stringify({p_code:referralCode,p_visitor_id:visitorId,p_landing_path:landingPath})
+        }).then(function(response){
+          if(response.ok)sessionStorage.setItem("davimart_visit_" + referralCode,"1");
+        }).catch(function(){});
       }
     }
   } catch (_) {}
