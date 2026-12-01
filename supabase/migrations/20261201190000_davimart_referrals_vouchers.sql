@@ -339,12 +339,17 @@ begin
     'account_type',v_code.account_type,
     'visits',(select count(*) from public.referral_clicks c where c.referral_code=v_code.code),
     'registrations',(select count(*) from public.referral_attributions a where a.referrer_id=v_user),
-    'qualified_customers',(select count(distinct ro.referred_user_id)
-      from public.referral_orders ro join public.referral_attributions a on a.id=ro.attribution_id
-      where a.referrer_id=v_user
-        and exists(select 1 from public.orders o where o.id=ro.order_id
-          and o.payment_status='success' and o.status='delivered'
-          and o.buyer_confirmed_at is not null)),
+    'qualified_customers',(select count(*) from (
+      select ro.referred_user_id
+        from public.referral_orders ro
+        join public.referral_attributions a on a.id=ro.attribution_id
+        join public.orders o on o.id=ro.order_id
+       where a.referrer_id=v_user
+         and o.payment_status='success' and o.status='delivered'
+         and o.buyer_confirmed_at is not null
+       group by ro.referred_user_id
+      having sum(greatest(o.subtotal-coalesce(o.voucher_discount,0),0))>=50000
+    ) q),
     'customers',coalesce((
       select jsonb_agg(jsonb_build_object(
         'label','Referral '||c.customer_number,
@@ -370,7 +375,7 @@ begin
       from public.referral_rewards r where r.referrer_id=v_user),'[]'::jsonb),
     'vouchers',coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id',v.id,'code',v.code,'amount',v.amount,'status',v.status,'created_at',v.created_at,
+        'id',v.id,'code',v.code,'amount',v.amount,'status',v.status,'reward_type',r.reward_type,'created_at',v.created_at,
         'referred_spend',coalesce(sp.spend,0),
         'eligible',case when r.reward_type='five_customer_milestone'
           then coalesce(sp.milestone_customers,0)>=5 else coalesce(sp.spend,0)>=50000 end,
