@@ -13,7 +13,7 @@
       var visitorKey = "davimart_referral_visitor_v1";
       var visitorId = localStorage.getItem(visitorKey);
       if (!visitorId) {
-        visitorId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2));
+        visitorId = (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16);}));
         localStorage.setItem(visitorKey, visitorId);
       }
       var landingPath = location.pathname + location.search;
