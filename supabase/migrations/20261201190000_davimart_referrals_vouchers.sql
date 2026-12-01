@@ -372,14 +372,31 @@ begin
       select jsonb_agg(jsonb_build_object(
         'id',v.id,'code',v.code,'amount',v.amount,'status',v.status,'created_at',v.created_at,
         'referred_spend',coalesce(sp.spend,0),
-        'eligible',coalesce(sp.spend,0)>=50000,
-        'remaining',greatest(50000-coalesce(sp.spend,0),0),
+        'eligible',case when r.reward_type='five_customer_milestone'
+          then coalesce(sp.milestone_customers,0)>=5 else coalesce(sp.spend,0)>=50000 end,
+        'remaining',case when r.reward_type='five_customer_milestone'
+          then greatest(5-coalesce(sp.milestone_customers,0),0)*50000
+          else greatest(50000-coalesce(sp.spend,0),0) end,
+        'qualified_customers',coalesce(sp.milestone_customers,0),
         'redemption_min',50000,'redemption_max',100000
       ) order by v.created_at desc)
       from public.referral_vouchers v
       join public.referral_rewards r on r.id=v.reward_id
       left join lateral (
-        select coalesce(sum(greatest(o.subtotal-coalesce(o.voucher_discount,0),0)),0) as spend
+        select
+          coalesce(sum(greatest(o.subtotal-coalesce(o.voucher_discount,0),0))
+            filter(where ro.referred_user_id=r.referred_user_id),0) as spend,
+          (select count(*) from (
+            select ro2.referred_user_id
+              from public.referral_orders ro2
+              join public.referral_attributions a2 on a2.id=ro2.attribution_id
+              join public.orders o2 on o2.id=ro2.order_id
+             where a2.referrer_id=v.owner_id
+               and o2.payment_status='success' and o2.status='delivered'
+               and o2.buyer_confirmed_at is not null
+             group by ro2.referred_user_id
+            having sum(greatest(o2.subtotal-coalesce(o2.voucher_discount,0),0))>=50000
+          ) q) as milestone_customers
         from public.referral_orders ro
         join public.orders o on o.id=ro.order_id
         where ro.referred_user_id=r.referred_user_id
@@ -600,6 +617,7 @@ declare
   v_voucher public.referral_vouchers%rowtype;
   v_reward public.referral_rewards%rowtype;
   v_spend numeric(12,2);
+  v_qualified_customers integer;
   v_discount numeric(12,2);
   v_payable numeric(12,2);
 begin
@@ -634,7 +652,23 @@ begin
    where ro.referred_user_id=v_reward.referred_user_id
      and o.payment_status='success' and o.status='delivered'
      and o.buyer_confirmed_at is not null;
-  if v_spend < 50000 then
+  if v_reward.reward_type='five_customer_milestone' then
+    select count(*) into v_qualified_customers
+      from (
+        select ro.referred_user_id
+          from public.referral_orders ro
+          join public.referral_attributions a on a.id=ro.attribution_id
+          join public.orders o on o.id=ro.order_id
+         where a.referrer_id=v_voucher.owner_id
+           and o.payment_status='success' and o.status='delivered'
+           and o.buyer_confirmed_at is not null
+         group by ro.referred_user_id
+        having sum(greatest(o.subtotal-coalesce(o.voucher_discount,0),0)) >= 50000
+      ) eligible_customers;
+    if v_qualified_customers < 5 then
+      raise exception 'All five referred customers must each complete ₦50,000 in confirmed purchases before the milestone voucher can be used';
+    end if;
+  elsif v_spend < 50000 then
     raise exception 'The referred customer must first complete ₦50,000 in confirmed purchases';
   end if;
   v_discount := least(v_voucher.amount,v_order.subtotal);
