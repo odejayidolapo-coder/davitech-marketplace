@@ -551,10 +551,18 @@ begin
   insert into public.referral_rewards(referrer_id,reward_type,amount,referred_user_id)
   values (v_attribution.referrer_id,'first_referred_purchase',500,new.buyer_id)
   on conflict do nothing;
-  select count(distinct ro.referred_user_id) into v_customers
-    from public.referral_orders ro
-    join public.referral_attributions a on a.id=ro.attribution_id
-   where a.referrer_id=v_attribution.referrer_id;
+  select count(*) into v_customers
+    from (
+      select a.referred_user_id
+        from public.referral_attributions a
+        join public.referral_orders ro on ro.attribution_id=a.id
+        join public.orders o on o.id=ro.order_id
+       where a.referrer_id=v_attribution.referrer_id
+         and o.payment_status='success' and o.status='delivered'
+         and o.buyer_confirmed_at is not null
+       group by a.referred_user_id
+      having sum(greatest(o.subtotal-coalesce(o.voucher_discount,0),0)) >= 50000
+    ) qualified;
   if v_customers >= 5 then
     insert into public.referral_rewards(referrer_id,reward_type,amount,referred_user_id,milestone_count)
     values (v_attribution.referrer_id,'five_customer_milestone',2500,new.buyer_id,5)
@@ -710,4 +718,60 @@ after update of payment_status,status on public.orders
 for each row execute function private.sync_referral_voucher_order_state();
 
 comment on function public.reserve_referral_voucher(uuid,uuid,text) is 'Service-role-only checkout validation: verifies referred customer cumulative spend and reserves one voucher against a ₦50,000–₦100,000 product order.';
+
+
+-- Commission credits are posted only when BOTH the seller payout is marked paid
+-- and the related order is paid, delivered and buyer-confirmed, regardless of event order.
+create or replace function private.credit_all_eligible_retained_commission()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.davimart_commission_ledger(entry_type,amount,source_payout_id,note)
+  select 'commission_credit',sp.commission_amount,sp.id,
+         'Commission retained from paid seller payout after buyer-confirmed delivery'
+    from public.seller_payouts sp
+    join public.orders o on o.id=sp.order_id
+   where sp.status='paid' and sp.paid_at is not null and sp.commission_amount>0
+     and o.payment_status='success' and o.status='delivered'
+     and o.buyer_confirmed_at is not null
+  on conflict (source_payout_id) do nothing;
+  perform private.process_pending_referral_rewards();
+end;
+$$;
+revoke all on function private.credit_all_eligible_retained_commission() from public, anon, authenticated;
+
+create or replace function private.credit_retained_commission_from_payout()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.credit_all_eligible_retained_commission();
+  return new;
+end;
+$$;
+revoke all on function private.credit_retained_commission_from_payout() from public, anon, authenticated;
+
+create or replace function private.credit_retained_commission_after_buyer_confirmation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.buyer_confirmed_at is not null and old.buyer_confirmed_at is null then
+    perform private.credit_all_eligible_retained_commission();
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.credit_retained_commission_after_buyer_confirmation() from public, anon, authenticated;
+drop trigger if exists credit_retained_commission_after_buyer_confirmation on public.orders;
+create trigger credit_retained_commission_after_buyer_confirmation
+after update of buyer_confirmed_at on public.orders
+for each row execute function private.credit_retained_commission_after_buyer_confirmation();
 
