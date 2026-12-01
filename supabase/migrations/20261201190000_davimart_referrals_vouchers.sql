@@ -495,11 +495,17 @@ security definer
 set search_path = ''
 as $$
 begin
-  if new.status='paid' and new.commission_amount > 0
+  if new.status='paid' and new.paid_at is not null and new.commission_amount > 0
+     and exists (
+       select 1 from public.orders o
+       where o.id=new.order_id and o.payment_status='success'
+         and o.status='delivered' and o.buyer_confirmed_at is not null
+     )
      and (tg_op = 'INSERT' or old.status is distinct from new.status
-          or old.commission_amount is distinct from new.commission_amount) then
+          or old.commission_amount is distinct from new.commission_amount
+          or old.paid_at is distinct from new.paid_at) then
     insert into public.davimart_commission_ledger(entry_type,amount,source_payout_id,note)
-    values ('commission_credit',new.commission_amount,new.id,'Commission retained from completed seller payout')
+    values ('commission_credit',new.commission_amount,new.id,'Commission retained from paid seller payout after buyer-confirmed delivery')
     on conflict (source_payout_id) do nothing;
     perform private.process_pending_referral_rewards();
   end if;
@@ -550,7 +556,7 @@ begin
     join public.referral_attributions a on a.id=ro.attribution_id
    where a.referrer_id=v_attribution.referrer_id;
   if v_customers >= 5 then
-    insert into public.referral_rewards(referrer_id,reward_type,amount,milestone_count)
+    insert into public.referral_rewards(referrer_id,reward_type,amount,referred_user_id,milestone_count)
     values (v_attribution.referrer_id,'five_customer_milestone',2500,new.buyer_id,5)
     on conflict do nothing;
   end if;
