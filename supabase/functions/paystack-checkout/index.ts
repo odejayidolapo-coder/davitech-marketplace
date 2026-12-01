@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
         p_order_id: order.id, p_buyer_id: user.id, p_voucher_code: voucherCode
       });
       if (voucherError || !reserved?.ok) {
-        await admin.from("orders").delete().eq("id", order.id);
+        await admin.from("orders").update({ payment_status: "failed", status: "cancelled" }).eq("id", order.id);
         return json({ error: voucherError?.message || "This voucher could not be applied." }, 400);
       }
       payableTotal = Number(reserved.payable_total);
