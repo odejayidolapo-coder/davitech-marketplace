@@ -322,7 +322,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_user uuid := (select auth.uid());
   v_code public.referral_codes%rowtype;
@@ -408,7 +408,7 @@ begin
   ) into v_result;
   return v_result;
 end;
-$;
+$$;
 revoke all on function public.get_my_referral_summary() from public, anon;
 grant execute on function public.get_my_referral_summary() to authenticated;
 
