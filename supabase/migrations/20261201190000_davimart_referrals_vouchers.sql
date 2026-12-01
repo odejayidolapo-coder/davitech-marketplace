@@ -245,7 +245,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_user uuid := (select auth.uid());
   v_type text := 'buyer';
@@ -270,7 +270,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare v_code text := upper(trim(coalesce(p_code,'')));
 begin
  if p_visitor_id is null or length(coalesce(p_landing_path,'')) > 500 then
@@ -284,7 +284,7 @@ begin
  on conflict(referral_code,visitor_id) do nothing;
  return jsonb_build_object('recorded',true);
 end;
-$;
+$$;
 revoke all on function public.record_referral_visit(text,uuid,text) from public;
 grant execute on function public.record_referral_visit(text,uuid,text) to anon, authenticated;
 
@@ -293,7 +293,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_user uuid := (select auth.uid());
   v_referrer uuid;
