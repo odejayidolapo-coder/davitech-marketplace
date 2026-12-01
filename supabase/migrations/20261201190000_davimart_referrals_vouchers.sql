@@ -12,13 +12,11 @@ create table if not exists public.referral_codes (
   created_at timestamptz not null default now()
 );
 alter table public.referral_codes enable row level security;
-grant select, insert on public.referral_codes to authenticated;
+grant select on public.referral_codes to authenticated;
 drop policy if exists "Users view their own referral code" on public.referral_codes;
 create policy "Users view their own referral code" on public.referral_codes
  for select to authenticated using (user_id = (select auth.uid()));
 drop policy if exists "Users create their own referral code" on public.referral_codes;
-create policy "Users create their own referral code" on public.referral_codes
- for insert to authenticated with check (user_id = (select auth.uid()));
 
 create table if not exists public.referral_code_directory (
   code text primary key references public.referral_codes(code) on delete cascade,
@@ -31,6 +29,8 @@ grant select on public.referral_code_directory to anon, authenticated;
 drop policy if exists "Referral codes are publicly resolvable" on public.referral_code_directory;
 create policy "Referral codes are publicly resolvable" on public.referral_code_directory
  for select to anon, authenticated using (true);
+revoke select on public.referral_code_directory from anon, authenticated;
+grant select (code, account_type) on public.referral_code_directory to anon, authenticated;
 
 create table if not exists public.referral_clicks (
   id uuid primary key default gen_random_uuid(),
@@ -42,14 +42,8 @@ create table if not exists public.referral_clicks (
 );
 create index if not exists referral_clicks_code_time_idx on public.referral_clicks(referral_code, clicked_at desc);
 alter table public.referral_clicks enable row level security;
-grant insert, select on public.referral_clicks to anon, authenticated;
+grant select on public.referral_clicks to authenticated;
 drop policy if exists "Anyone can record a referral visit" on public.referral_clicks;
-create policy "Anyone can record a referral visit" on public.referral_clicks
- for insert to anon, authenticated
- with check (
-   exists (select 1 from public.referral_code_directory d where d.code = referral_code)
-   and length(landing_path) <= 500
- );
 drop policy if exists "Referrers view visits for their own code" on public.referral_clicks;
 create policy "Referrers view visits for their own code" on public.referral_clicks
  for select to authenticated
@@ -65,22 +59,12 @@ create table if not exists public.referral_attributions (
 );
 create index if not exists referral_attributions_referrer_idx on public.referral_attributions(referrer_id, created_at);
 alter table public.referral_attributions enable row level security;
-grant select, insert on public.referral_attributions to authenticated;
+grant select on public.referral_attributions to authenticated;
 drop policy if exists "Users view their referral relationships" on public.referral_attributions;
 create policy "Users view their referral relationships" on public.referral_attributions
  for select to authenticated
  using (referrer_id = (select auth.uid()) or referred_user_id = (select auth.uid()));
 drop policy if exists "New users apply one referral code to themselves" on public.referral_attributions;
-create policy "New users apply one referral code to themselves" on public.referral_attributions
- for insert to authenticated
- with check (
-   referred_user_id = (select auth.uid())
-   and referrer_id <> (select auth.uid())
-   and exists (
-     select 1 from public.referral_code_directory d
-     where d.code = referral_code and d.referrer_id = referrer_id
-   )
- );
 
 create table if not exists public.referral_orders (
   id uuid primary key default gen_random_uuid(),
@@ -247,9 +231,9 @@ grant execute on function public.confirm_order_receipt(uuid) to authenticated;
 create or replace function public.ensure_my_referral_code()
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = ''
-as $$
+as $
 declare
   v_user uuid := (select auth.uid());
   v_type text := 'buyer';
@@ -267,12 +251,36 @@ end;
 $$;
 grant execute on function public.ensure_my_referral_code() to authenticated;
 
+
+create or replace function public.record_referral_visit(p_code text, p_visitor_id uuid, p_landing_path text default '/')
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare v_code text := upper(trim(coalesce(p_code,'')));
+begin
+ if p_visitor_id is null or length(coalesce(p_landing_path,'')) > 500 then
+   raise exception 'Invalid referral visit';
+ end if;
+ if not exists(select 1 from public.referral_code_directory d where d.code=v_code) then
+   return jsonb_build_object('recorded',false);
+ end if;
+ insert into public.referral_clicks(referral_code,visitor_id,landing_path)
+ values(v_code,p_visitor_id,left(coalesce(p_landing_path,'/'),500))
+ on conflict(referral_code,visitor_id) do nothing;
+ return jsonb_build_object('recorded',true);
+end;
+$;
+revoke all on function public.record_referral_visit(text,uuid,text) from public;
+grant execute on function public.record_referral_visit(text,uuid,text) to anon, authenticated;
+
 create or replace function public.apply_my_referral_code(p_code text)
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = ''
-as $$
+as $
 declare
   v_user uuid := (select auth.uid());
   v_referrer uuid;
@@ -290,7 +298,10 @@ begin
   return jsonb_build_object('applied',true);
 end;
 $$;
+revoke all on function public.apply_my_referral_code(text) from public, anon;
 grant execute on function public.apply_my_referral_code(text) to authenticated;
+revoke all on function public.ensure_my_referral_code() from public, anon;
+grant execute on function public.ensure_my_referral_code() to authenticated;
 
 create or replace function public.get_my_referral_summary()
 returns jsonb
