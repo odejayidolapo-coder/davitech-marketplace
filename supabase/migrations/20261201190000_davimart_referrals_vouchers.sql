@@ -731,20 +731,22 @@ begin
   if new.referral_voucher_id is null then return new; end if;
   select * into v_voucher from public.referral_vouchers where id=new.referral_voucher_id for update;
   if not found then return new; end if;
-  if new.payment_status='success' and old.payment_status is distinct from new.payment_status
+  -- Consume a voucher only when payment succeeded AND inventory was actually deducted.
+  if new.payment_status='success' and new.inventory_status='deducted'
      and v_voucher.status='reserved' and v_voucher.reserved_order_id=new.id then
     update public.referral_vouchers set status='redeemed',redeemed_at=now() where id=v_voucher.id;
     update public.referral_rewards set status='redeemed' where id=v_voucher.reward_id;
-  elsif (new.status='cancelled' and old.status is distinct from new.status)
-     and new.payment_status<>'success'
-     and v_voucher.status='reserved' and v_voucher.reserved_order_id=new.id then
-    -- Keep the cancelled order's discount snapshot for audit; only release the voucher.
-    update public.referral_vouchers set status='available',reserved_order_id=null where id=v_voucher.id;
-  elsif (new.status='refunded' or new.payment_status='reversed')
-     and (old.status is distinct from new.status or old.payment_status is distinct from new.payment_status)
-     and v_voucher.status='redeemed' then
-    update public.referral_vouchers set status='void' where id=v_voucher.id;
-    update public.referral_rewards set status='cancelled' where id=v_voucher.reward_id;
+  elsif (
+      (new.status='cancelled' and new.payment_status<>'success')
+      or new.status='refunded'
+      or new.payment_status='reversed'
+    ) and v_voucher.status in ('reserved','redeemed')
+      and (v_voucher.reserved_order_id=new.id) then
+    -- Failed fulfilment/refund returns the voucher to the owner; it never destroys an earned reward.
+    update public.referral_vouchers
+       set status='available',reserved_order_id=null,redeemed_at=null
+     where id=v_voucher.id;
+    update public.referral_rewards set status='issued' where id=v_voucher.reward_id;
   end if;
   return new;
 end;
@@ -752,7 +754,7 @@ $$;
 revoke all on function private.sync_referral_voucher_order_state() from public, anon, authenticated;
 drop trigger if exists sync_referral_voucher_order_state on public.orders;
 create trigger sync_referral_voucher_order_state
-after update of payment_status,status on public.orders
+after update of payment_status,status,inventory_status on public.orders
 for each row execute function private.sync_referral_voucher_order_state();
 
 comment on function public.reserve_referral_voucher(uuid,uuid,text) is 'Service-role-only checkout validation: verifies referred customer cumulative spend and reserves one voucher against a ₦50,000–₦100,000 product order.';
