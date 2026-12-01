@@ -512,6 +512,19 @@ function renderBuyerOrderCard(order){
  top.append(title,badge);card.appendChild(top);
  const meta=document.createElement("p");meta.className="order-meta";meta.textContent="Placed: "+new Date(order.created_at).toLocaleString()+" · Payment: "+(order.payment_status||"pending")+" · Total: "+new Intl.NumberFormat("en-NG",{style:"currency",currency:order.currency||"NGN",maximumFractionDigits:2}).format(Number(order.total||0));card.appendChild(meta);
  const items=order.items||[];
+ if(order.payment_status==="success" && order.status==="delivered" && !order.buyer_confirmed_at){
+  const confirm=document.createElement("button");confirm.type="button";confirm.className="continue-payment";confirm.textContent="Confirm I received this order";
+  const confirmNote=document.createElement("p");confirmNote.className="order-meta";confirmNote.textContent="Confirm only after every item in this order has arrived. This confirmation is required for referral rewards.";
+  confirm.addEventListener("click",async()=>{
+   if(!window.confirm("Confirm that you have received every item in this order?"))return;
+   confirm.disabled=true;confirm.textContent="Confirming receipt…";
+   const {data,error}=await db.rpc("confirm_order_receipt",{p_order_id:order.id});
+   if(error||!data?.ok){confirmNote.textContent=error?.message||"Could not confirm receipt. Please refresh and try again.";confirm.disabled=false;confirm.textContent="Confirm I received this order";return;}
+   confirmNote.textContent="Receipt confirmed. Referral progress will update where applicable.";
+   await loadBuyerOrders(order.buyer_id);
+  });
+  card.append(confirm,confirmNote);
+ }
  items.forEach(item=>{
   const row=document.createElement("div");row.className="order-item";
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title||"Ordered product";img.loading="lazy";row.appendChild(img);}
@@ -579,7 +592,7 @@ async function loadBuyerOrders(userId){
  if(!host||!status)return;
  const loadVersion=++buyerOrdersLoadVersion;
  host.replaceChildren();status.textContent="Loading your orders…";
- const {data:orders,error}=await db.from("orders").select("id,buyer_id,status,payment_status,inventory_status,paystack_transaction_id,currency,subtotal,delivery_fee,total,paystack_reference,paid_at,created_at,delivery_address,order_items(id,title,image_url,unit_price,quantity,line_total,seller_fulfillment_status,created_at)").eq("buyer_id",userId).order("created_at",{ascending:false}).limit(50);
+ const {data:orders,error}=await db.from("orders").select("id,buyer_id,status,payment_status,inventory_status,paystack_transaction_id,currency,subtotal,delivery_fee,total,paystack_reference,paid_at,buyer_confirmed_at,created_at,delivery_address,order_items(id,title,image_url,unit_price,quantity,line_total,seller_fulfillment_status,created_at)").eq("buyer_id",userId).order("created_at",{ascending:false}).limit(50);
  if(loadVersion!==buyerOrdersLoadVersion)return;
  if(error){status.textContent="We could not load your orders. Please refresh and try again. "+error.message;return;}
  const uniqueOrders=[...new Map((orders||[]).map(order=>[order.id,order])).values()];
