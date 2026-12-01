@@ -766,6 +766,7 @@ document.getElementById("registerBtn").onclick = async function(){
   options:{data:{full_name:name,role:"buyer",referral_code:(localStorage.getItem("davimart_referral_code")||new URLSearchParams(location.search).get("ref")||"").toUpperCase()},emailRedirectTo:window.location.origin+"/account.html"}
  });
  if(error){status.textContent=error.message;return;}
+ localStorage.removeItem("davimart_referral_code");
  status.textContent=data.session?"Account created successfully!":"Registration submitted. Check your email for confirmation.";
  if(data.session) await loadAccount();
 };
