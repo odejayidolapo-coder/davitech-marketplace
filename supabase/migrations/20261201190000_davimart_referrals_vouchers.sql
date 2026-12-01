@@ -450,7 +450,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if new.status='paid' and new.commission_amount > 0 then
+  if new.status='paid' and new.commission_amount > 0
+     and (tg_op = 'INSERT' or old.status is distinct from new.status) then
     insert into public.davimart_commission_ledger(entry_type,amount,source_payout_id,note)
     values ('commission_credit',new.commission_amount,new.id,'Commission retained from completed seller payout')
     on conflict (source_payout_id) do nothing;
@@ -461,7 +462,7 @@ end;
 $$;
 revoke all on function private.credit_retained_commission_from_payout() from public, anon, authenticated;
 drop trigger if exists credit_retained_commission_from_payout on public.seller_payouts;
-create trigger credit_retained_commission_from_payout after insert on public.seller_payouts
+create trigger credit_retained_commission_from_payout after insert or update of status on public.seller_payouts
 for each row execute function private.credit_retained_commission_from_payout();
 
 create or replace function private.qualify_confirmed_referral_order()
