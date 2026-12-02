@@ -47,6 +47,14 @@ button.secondary{background:#e8edf5;color:#102b55}
 .camera-box[data-camera-kind="profile"].camera-live::after,.camera-box[data-camera-kind="selfie"].camera-live::after{content:"";position:absolute;z-index:1;left:50%;top:40%;transform:translate(-50%,-50%);width:min(76vw,360px);aspect-ratio:1;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 9999px rgba(0,0,0,.48);pointer-events:none}
 .camera-box[data-camera-kind="shop"].camera-live::after{content:"";position:absolute;z-index:1;left:7%;right:7%;top:16%;bottom:23%;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.2);pointer-events:none}
 body.camera-open{overflow:hidden}
+/* Keep compact marketplace navigation tappable above the live camera view. */
+body.camera-open .bottom-nav,body.camera-open .dm-bottom-nav{z-index:2147483002;pointer-events:auto}
+body.camera-open .camera-box.camera-live{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+/* Shrink the bottom menu only during live selfie capture; keep every item tappable. */
+body.camera-open-selfie .bottom-nav{padding:3px 2px calc(3px + env(safe-area-inset-bottom));min-height:48px}
+body.camera-open-selfie .bottom-nav a{min-height:44px;padding:3px 1px;font-size:9px;gap:1px}
+body.camera-open-selfie .bottom-nav span{font-size:15px;margin-bottom:0}
+body.camera-open .camera-box.camera-live{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .camera-box.camera-live [hidden]{display:none!important}
 @media(max-width:600px){.form-grid{grid-template-columns:1fr}}
 .bottom-nav{position:fixed;bottom:0;left:0;width:100%;display:flex;background:white;border-top:2px solid #e4b449;z-index:10}
@@ -241,11 +249,18 @@ body.camera-open{overflow:hidden}
 <div class="form-field" id="businessNameField" hidden><label for="businessName">Registered business name</label><input id="businessName" placeholder="Business name"></div>
 <div class="form-field" id="cacNumberField" hidden><label for="cacNumber">CAC registration number</label><input id="cacNumber" placeholder="CAC number"></div>
 <div class="form-field"><label for="identityFile">Identity document image or PDF</label><input id="identityFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
-<div class="form-field" style="grid-column:1/-1"><label>Live selfie (front camera)</label><div class="camera-box" data-camera-kind="selfie"><video id="selfieVideo" autoplay playsinline muted hidden></video><img id="selfiePreview" alt="Captured selfie preview" hidden><canvas id="selfieCanvas" hidden></canvas><p class="camera-help">Allow camera access, position your face clearly in good lighting, then take a fresh selfie.</p><div class="camera-actions"><button type="button" id="startSelfieCamera">Start Guided Selfie</button><button type="button" id="captureSelfie" disabled hidden>Take Selfie</button><button type="button" class="secondary" id="retakeSelfie" hidden>Retake Selfie</button></div><div class="selfie-challenge" id="selfieChallenge" hidden aria-live="polite"><strong id="selfieChallengeTitle">Selfie check</strong><p id="selfieChallengePrompt">Follow the instructions on screen.</p><button type="button" id="nextSelfieChallenge">I have done this — Next</button></div><p class="camera-status" id="selfieCameraStatus" aria-live="polite">A guided live-camera selfie is required. Follow each instruction before taking your picture.</p><input id="selfieFallback" type="file" accept="image/jpeg,image/png,image/webp" capture="user" hidden></div></div>
+<div class="form-field" style="grid-column:1/-1"><label>Live selfie (front camera)</label><div class="camera-box" data-camera-kind="selfie"><video id="selfieVideo" autoplay playsinline muted hidden></video><img id="selfiePreview" alt="Captured selfie preview" hidden><canvas id="selfieCanvas" hidden></canvas><p class="camera-help">Allow camera access, position your face clearly in good lighting, then take a fresh selfie.</p><div class="camera-actions"><button type="button" id="startSelfieCamera">Start Guided Selfie</button><button type="button" id="captureSelfie" disabled hidden>Take Selfie</button><button type="button" class="secondary" id="retakeSelfie" hidden>Retake Selfie</button><button type="button" class="secondary" id="cancelSelfie">Cancel Selfie</button></div><div class="selfie-challenge" id="selfieChallenge" hidden aria-live="polite"><strong id="selfieChallengeTitle">Selfie check</strong><p id="selfieChallengePrompt">Follow the instructions on screen.</p><button type="button" id="nextSelfieChallenge">I have done this — Next</button></div><p class="camera-status" id="selfieCameraStatus" aria-live="polite">A guided live-camera selfie is required. Follow each instruction before taking your picture.</p><input id="selfieFallback" type="file" accept="image/jpeg,image/png,image/webp" capture="user" hidden></div></div>
 <div class="form-field"><label for="addressFile">Proof of address</label><input id="addressFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
 <div class="form-field" id="cacFileField" hidden><label for="cacFile">CAC certificate/document</label><input id="cacFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div><div class="form-field" id="businessShopCaptureField" style="grid-column:1/-1" hidden><label>Live shop photo (rear camera)</label><div class="camera-box" data-camera-kind="shop"><video id="shopVideo" autoplay playsinline muted hidden></video><img id="shopPreview" alt="Captured business shop preview" hidden><canvas id="shopCanvas" hidden></canvas><p class="camera-help">Photograph the real shop front. Make sure the business banner or signboard and business name are readable. Do not submit a stock image or another business\u2019s shop.</p><div class="camera-actions"><button type="button" id="startShopCamera">Open Rear Camera</button><button type="button" id="captureShop" disabled>Take Shop Photo</button><button type="button" class="secondary" id="retakeShop" hidden>Retake Shop Photo</button></div><p class="camera-status" id="shopCameraStatus" aria-live="polite">Required for registered businesses.</p><input id="shopFallback" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden></div></div>
 <div class="form-field" style="grid-column:1/-1"><label for="regulatedDetails">Do you sell regulated products or services? (Optional)</label><textarea id="regulatedDetails" placeholder="Mention category and any relevant permit or licence details, if applicable."></textarea></div>
 </div>
+<section class="feature" id="sellerCommissionAgreement" style="margin-top:14px">
+<strong>DAVIMART Seller Commission Agreement</strong>
+<p id="sellerCommissionRateText">Loading the current seller commission rate…</p>
+<p>DAVIMART's introductory commission is 5%. The current administrator-approved rate shown above applies to eligible successful sales. Commission is calculated on the order-item sale amount and deducted before the seller payout. For example, at 5%, a ₦100,000 eligible sale has ₦5,000 commission and ₦95,000 seller earnings, before any separately disclosed adjustments.</p>
+<p>DAVIMART will notify sellers before a future commission-rate change takes effect. A new rate will not be applied retroactively to orders already accepted at an earlier rate.</p>
+<label style="display:flex;gap:9px;align-items:flex-start;margin-top:12px"><input id="sellerCommissionConsent" type="checkbox" required style="width:auto;margin-top:4px"><span>I have read and agree to the DAVIMART seller commission terms and the commission rate displayed above.</span></label>
+</section>
 <section class="feature" style="margin-top:14px"><strong>DAVIMART AI Verification Assistant</strong><p id="verificationGuideText">The AI assistant checks image clarity, document visibility and whether a business signboard is readable. It cannot confirm government records, authenticate an ID/CAC certificate or approve you as a seller. Unclear cases go to a human reviewer.</p><label style="display:flex;gap:9px;align-items:flex-start;margin-top:12px"><input id="aiReviewConsent" type="checkbox" required style="width:auto;margin-top:4px"><span>I agree to let DAVIMART send the uploaded identity-document image, selfie and (if applicable) shop photo to its AI service for image-quality and visible-evidence screening. I understand this is not government identity verification and that an administrator reviews the application.</span></label></section><p class="form-help">Accepted documents: JPG, PNG, WEBP or PDF. Maximum 10 MB per file. Business applicants must provide CAC details and a live photo of their shop signboard. Individual sellers do not need CAC registration. Category-specific licences may be requested where legally required.</p>
 <div class="actions"><button id="submitSellerVerification" type="submit">Run AI Check &amp; Submit</button><button class="secondary" id="cancelSellerVerification" type="button">Cancel</button></div><section class="feature" id="aiReviewResult" hidden aria-live="polite" style="margin-top:12px"><strong id="aiReviewTitle">AI review</strong><p id="aiReviewSummary"></p><ul id="aiReviewChecks"></ul><ul id="aiReviewActions"></ul></section>
 <p class="form-message" id="sellerVerificationMessage" aria-live="polite"></p>
@@ -295,6 +310,7 @@ body.camera-open{overflow:hidden}
 <a class="feature account-menu-link" href="orders.html"><strong>📦 Orders</strong><p>View and track your purchases.</p></a>
 <a class="feature account-menu-link" href="messages.html"><strong>💬 Inbox</strong><p>Messages from buyers and sellers.</p></a>
 <a class="feature account-menu-link" href="ratings-reviews.html"><strong>⭐ Ratings & Reviews</strong><p>Manage your product reviews.</p></a>
+<a class="feature account-menu-link" href="referral.html"><strong>🎁 Referral Rewards</strong><p>Share your DAVIMART link, track referrals and rewards.</p></a>
 <a class="feature account-menu-link" href="vouchers.html"><strong>🎟️ Vouchers</strong><p>View your available vouchers.</p></a>
 <a class="feature account-menu-link" href="followed-sellers.html"><strong>🏪 Followed Sellers</strong><p>Keep up with your favourite sellers.</p></a>
 <a class="feature account-menu-link" href="recently-viewed.html"><strong>🕒 Recently Viewed</strong><p>See products you recently viewed.</p></a>
@@ -511,6 +527,19 @@ function renderBuyerOrderCard(order){
  top.append(title,badge);card.appendChild(top);
  const meta=document.createElement("p");meta.className="order-meta";meta.textContent="Placed: "+new Date(order.created_at).toLocaleString()+" · Payment: "+(order.payment_status||"pending")+" · Total: "+new Intl.NumberFormat("en-NG",{style:"currency",currency:order.currency||"NGN",maximumFractionDigits:2}).format(Number(order.total||0));card.appendChild(meta);
  const items=order.items||[];
+ if(Object.prototype.hasOwnProperty.call(order,"buyer_confirmed_at") && order.payment_status==="success" && order.status==="delivered" && !order.buyer_confirmed_at){
+  const confirm=document.createElement("button");confirm.type="button";confirm.className="continue-payment";confirm.textContent="Confirm I received this order";
+  const confirmNote=document.createElement("p");confirmNote.className="order-meta";confirmNote.textContent="Confirm only after every item in this order has arrived. This confirmation is required for referral rewards.";
+  confirm.addEventListener("click",async()=>{
+   if(!window.confirm("Confirm that you have received every item in this order?"))return;
+   confirm.disabled=true;confirm.textContent="Confirming receipt…";
+   const {data,error}=await db.rpc("confirm_order_receipt",{p_order_id:order.id});
+   if(error||!data?.ok){confirmNote.textContent=error?.message||"Could not confirm receipt. Please refresh and try again.";confirm.disabled=false;confirm.textContent="Confirm I received this order";return;}
+   confirmNote.textContent="Receipt confirmed. Referral progress will update where applicable.";
+   await loadBuyerOrders(order.buyer_id);
+  });
+  card.append(confirm,confirmNote);
+ }
  items.forEach(item=>{
   const row=document.createElement("div");row.className="order-item";
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title||"Ordered product";img.loading="lazy";row.appendChild(img);}
@@ -749,9 +778,10 @@ document.getElementById("registerBtn").onclick = async function(){
  const {data,error}=await db.auth.signUp({
   email,
   password,
-  options:{data:{full_name:name,role:"buyer"},emailRedirectTo:window.location.origin+"/account.html"}
+  options:{data:{full_name:name,role:"buyer",referral_code:(localStorage.getItem("davimart_referral_code")||new URLSearchParams(location.search).get("ref")||"").toUpperCase()},emailRedirectTo:window.location.origin+"/account.html"}
  });
  if(error){status.textContent=error.message;return;}
+ localStorage.removeItem("davimart_referral_code");
  status.textContent=data.session?"Account created successfully!":"Registration submitted. Check your email for confirmation.";
  if(data.session) await loadAccount();
 };
@@ -794,6 +824,21 @@ const verificationPanel = document.getElementById("sellerVerificationPanel");
 const verificationForm = document.getElementById("sellerVerificationForm");
 const verificationMessage = document.getElementById("sellerVerificationMessage");
 const sellerType = document.getElementById("sellerType");
+let sellerCommissionRate = 5;
+let sellerCommissionSettingsReady = false;
+async function loadSellerCommissionTerms(){
+ const rateText=document.getElementById("sellerCommissionRateText");
+ rateText.textContent="Loading the current seller commission rate…";
+ const {data,error}=await db.from("marketplace_payout_settings").select("commission_rate,is_configured").eq("id",true).maybeSingle();
+ if(error){sellerCommissionSettingsReady=false;rateText.textContent="Commission settings could not be loaded. Please try again later.";return;}
+ if(data?.is_configured && Number.isFinite(Number(data.commission_rate)) && Number(data.commission_rate)>=0 && Number(data.commission_rate)<=100){
+  sellerCommissionRate=Number(data.commission_rate);
+ }else{
+  sellerCommissionRate=5;
+ }
+ sellerCommissionSettingsReady=true;
+ rateText.textContent="Current DAVIMART seller commission: "+sellerCommissionRate+"%. This rate is shown before you apply.";
+}
 
 function updateSellerTypeFields(){
  const isBusiness = sellerType.value === "business";
@@ -810,6 +855,7 @@ updateSellerTypeFields();
 
 document.getElementById("applySellerBtn").onclick = function(){
  verificationPanel.hidden = false;
+ loadSellerCommissionTerms();
  verificationPanel.scrollIntoView({behavior:"smooth",block:"start"});
 };
 document.getElementById("cancelSellerVerification").onclick = function(){
@@ -822,7 +868,7 @@ const cameraCaptures = {profile:null,selfie:null,shop:null};
 const cameraStreams = {profile:null,selfie:null,shop:null};
 const cameraNames = {profile:"Profile",selfie:"Selfie",shop:"Shop"};
 function cameraBox(kind){return document.querySelector('[data-camera-kind="'+kind+'"]');}
-function closeCameraView(kind){const box=cameraBox(kind);if(box)box.classList.remove("camera-live");document.body.classList.remove("camera-open");if(kind==="selfie"){const challenge=document.getElementById("selfieChallenge");if(challenge)challenge.hidden=true;}}
+function closeCameraView(kind){const box=cameraBox(kind);if(box)box.classList.remove("camera-live");document.body.classList.remove("camera-open");if(kind==="selfie"){document.body.classList.remove("camera-open-selfie");const challenge=document.getElementById("selfieChallenge");if(challenge)challenge.hidden=true;}}
 function stopCamera(kind){if(cameraStreams[kind]){cameraStreams[kind].getTracks().forEach(track=>track.stop());cameraStreams[kind]=null;}const video=document.getElementById(kind+"Video");if(video)video.srcObject=null;closeCameraView(kind);}
 async function openCamera(kind,facing){
  const video=document.getElementById(kind+"Video");
@@ -837,7 +883,7 @@ async function openCamera(kind,facing){
   const capture=document.getElementById("capture"+cameraNames[kind]);
   const retake=document.getElementById("retake"+cameraNames[kind]);
   capture.disabled=false;if(retake)retake.hidden=true;
-  box.hidden=false;box.classList.add("camera-live");document.body.classList.add("camera-open");
+  box.hidden=false;box.classList.add("camera-live");document.body.classList.add("camera-open");if(kind==="selfie")document.body.classList.add("camera-open-selfie");
   status.textContent=kind==="shop"?"Frame the shop signboard clearly, then take the photo.":"Position your face inside the circle and follow the guided instructions.";
  }catch(error){
   stopCamera(kind);
@@ -867,6 +913,7 @@ function showSelfieChallengeStep(){const step=selfieChallengeSteps[selfieChallen
 async function startGuidedSelfie(){selfieChallengeIndex=0;const capture=document.getElementById("captureSelfie");capture.hidden=true;capture.disabled=true;document.getElementById("selfieChallenge").hidden=true;await openCamera("selfie","user");if(cameraStreams.selfie){document.getElementById("selfieChallenge").hidden=false;showSelfieChallengeStep();}}
 document.getElementById("nextSelfieChallenge").onclick=()=>{if(selfieChallengeIndex<selfieChallengeSteps.length-1){selfieChallengeIndex++;showSelfieChallengeStep();return;}if("speechSynthesis" in window)window.speechSynthesis.cancel();document.getElementById("selfieChallenge").hidden=true;const capture=document.getElementById("captureSelfie");capture.hidden=false;capture.disabled=false;document.getElementById("selfieCameraStatus").textContent="Instructions completed. Hold your face in the circle and take your selfie.";speakSelfiePrompt("Thank you. Face the camera and take your selfie now.");};
 document.getElementById("startSelfieCamera").onclick=startGuidedSelfie;
+document.getElementById("cancelSelfie").onclick=()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();stopCamera("selfie");cameraCaptures.selfie=null;document.getElementById("selfiePreview").hidden=true;document.getElementById("captureSelfie").hidden=true;document.getElementById("captureSelfie").disabled=true;document.getElementById("retakeSelfie").hidden=true;document.getElementById("selfieCameraStatus").textContent="Selfie cancelled. You can start the guided selfie again whenever you are ready.";};
 document.getElementById("captureSelfie").onclick=()=>captureCamera("selfie");
 document.getElementById("retakeSelfie").onclick=()=>{cameraCaptures.selfie=null;startGuidedSelfie();};
 document.getElementById("startShopCamera").onclick=()=>openCamera("shop","environment");
@@ -965,6 +1012,9 @@ verificationForm.addEventListener("submit",async function(event){
   return;
  }
  const isBusiness = sellerType.value === "business";
+ if(!sellerCommissionSettingsReady){await loadSellerCommissionTerms();}
+ if(!sellerCommissionSettingsReady){verificationMessage.textContent="We could not load the current seller commission terms. Please refresh and try again.";return;}
+ if(!document.getElementById("sellerCommissionConsent").checked){verificationMessage.textContent="Please read and accept the seller commission agreement before continuing.";return;}
  if(!document.getElementById("aiReviewConsent").checked){verificationMessage.textContent="Please read and accept the AI screening consent before continuing.";return;}
  const submitButton = document.getElementById("submitSellerVerification");
  const aiResultPanel=document.getElementById("aiReviewResult");aiResultPanel.hidden=true;
@@ -1013,7 +1063,7 @@ verificationForm.addEventListener("submit",async function(event){
    selfie_path:selfiePath,
    proof_of_address_path:addressPath,
    cac_document_path:cacPath,
-   regulated_category_details:{details:document.getElementById("regulatedDetails").value.trim(),business_shop_photo_path:shopPhotoPath,ai_screening:{decision:review.decision,summary:review.summary,checks:review.checks,required_actions:review.required_actions,screened_at:new Date().toISOString(),provider:"OpenAI"}}
+   regulated_category_details:{seller_commission_agreement:{accepted:true,commission_rate:sellerCommissionRate,accepted_at:new Date().toISOString(),version:"1.0"},details:document.getElementById("regulatedDetails").value.trim(),business_shop_photo_path:shopPhotoPath,ai_screening:{decision:review.decision,summary:review.summary,checks:review.checks,required_actions:review.required_actions,screened_at:new Date().toISOString(),provider:"OpenAI"}}
   };
   const {error:insertError} = await db.from("seller_verification_applications").insert(application);
   if(insertError) throw insertError;

@@ -1,8 +1,77 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071f50"><title>Ratings & Reviews | DAVIMART</title>
-<style>*{box-sizing:border-box}body{margin:0;padding-bottom:80px;background:#f4f6fa;color:#17243a;font-family:Arial,sans-serif}header{background:#071f50;color:white;padding:18px;font-size:21px;font-weight:800}header span{color:#ffc400}main{max-width:800px;margin:24px auto;padding:0 15px}.panel{background:white;border-radius:12px;padding:22px;margin-bottom:15px;box-shadow:0 2px 10px #071f5010}h1{color:#102b55;margin:14px 0}p{color:#667085;line-height:1.6;font-size:14px}a{color:#102b55;font-weight:700}.status{border:1px solid #e1e5eb;background:#f9fafb;border-radius:9px;padding:15px;margin-top:18px;line-height:1.6;font-size:14px}.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#071f50;border-top:2px solid #ffc400;padding:7px 3px calc(7px + env(safe-area-inset-bottom))}.nav a{flex:1;color:white;text-decoration:none;text-align:center;font-size:10px;padding:5px}.nav span{display:block;font-size:20px;margin-bottom:4px}@media(min-width:701px){.nav{display:none}body{padding-bottom:0}}</style><script src="assets/davimart-ai-sitewide.js" defer></script>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b55"><title>My Ratings & Reviews | DAVIMART</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding-bottom:82px;background:#f5f7fb;color:#17243a;font-family:Arial,sans-serif}
+header{background:#102b55;color:#fff;padding:17px 18px;font-size:21px;font-weight:800}header span{color:#e4b449}
+main{max-width:850px;margin:22px auto;padding:0 15px}.panel{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:19px;margin-bottom:15px;box-shadow:0 2px 9px #102b5509}
+h1,h2{color:#102b55;margin:0 0 10px}h1{font-size:24px}h2{font-size:18px}.muted{color:#667085;font-size:14px;line-height:1.6}
+.summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px}.stat{background:#f5f7fb;border-radius:9px;padding:13px}.stat strong{display:block;color:#102b55;font-size:22px}.stat span{font-size:12px;color:#667085}
+.review{padding:16px 0;border-bottom:1px solid #e7ebf1}.review:last-child{border-bottom:0}.review-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.review-title{font-weight:800;color:#102b55}.stars{color:#e3a008;letter-spacing:1px;white-space:nowrap}.review-date{display:block;color:#8993a4;font-size:12px;margin:5px 0 9px}.review-text{white-space:pre-wrap;line-height:1.6;color:#475467;font-size:14px;margin:0 0 11px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{display:inline-block;text-decoration:none;border:0;border-radius:8px;padding:11px 15px;background:#102b55;color:#fff;font-weight:700;font-size:13px}.btn.secondary{background:#edf1f7;color:#102b55}
+.status{padding:13px;background:#f8fafc;border:1px solid #e4e8ef;border-radius:9px;font-size:14px;line-height:1.6;color:#475467}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#102b55;border-top:2px solid #e4b449;padding:7px 3px calc(7px + env(safe-area-inset-bottom))}
+.nav a{flex:1;color:white;text-decoration:none;text-align:center;font-size:11px;padding:5px}
+@media(min-width:701px){.nav{display:none}body{padding-bottom:0}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body><header>DAVIMART <span>Ratings & Reviews</span></header><main><section class="panel"><a href="account.html">← Back to My Account</a><h1>Ratings & Reviews</h1><p>Manage the reviews you submit for products and sellers.</p><div class="status">The review system has not been connected yet. When it is ready, your submitted reviews and seller ratings will appear here.</div></section></main>
-<nav class="nav"><a href="index.html"><span>⌂</span>Home</a><a href="shop.html"><span>▣</span>Shop</a><a href="services-marketplace.html"><span>🛠</span>Services</a><a href="real-estate.html"><span>⌂</span>Properties</a><a href="account.html"><span>👤</span>Account</a></nav>
+<body>
+<header>DAVIMART <span>MY RATINGS & REVIEWS</span></header>
+<main>
+<section class="panel"><a href="account.html">← Back to My Account</a><h1>My Ratings & Reviews</h1><p class="muted">See the product reviews you have submitted and update them whenever you need.</p><div class="summary"><div class="stat"><strong id="reviewCount">—</strong><span>Reviews submitted</span></div><div class="stat"><strong id="averageRating">—</strong><span>Your average rating</span></div></div></section>
+<section class="panel"><h2>Your submitted reviews</h2><div id="reviewStatus" class="status" role="status" aria-live="polite">Loading your reviews…</div><div id="reviewList"></div></section>
+</main>
+<nav class="nav"><a href="index.html">⌂<br>Home</a><a href="shop.html">▣<br>Shop</a><a href="cart.html">🛒<br>Cart</a><a href="account.html">👤<br>Account</a></nav>
+<script>
+const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
+const $=id=>document.getElementById(id);
+const money=n=>"₦"+Number(n||0).toLocaleString("en-NG");
+function showStatus(message){$("reviewStatus").hidden=false;$("reviewStatus").textContent=message;}
+function renderReviews(reviews,listings){
+ const lookup=new Map((listings||[]).map(x=>[x.id,x]));
+ $("reviewList").replaceChildren();
+ if(!reviews.length){showStatus("You haven't submitted any product reviews yet. Open a product you've purchased or used to leave your first review.");return;}
+ $("reviewStatus").hidden=true;
+ const avg=reviews.reduce((sum,r)=>sum+Number(r.rating||0),0)/reviews.length;
+ $("reviewCount").textContent=String(reviews.length);
+ $("averageRating").textContent=avg.toFixed(1)+" / 5";
+ reviews.forEach(review=>{
+  const listing=lookup.get(review.listing_id);
+  const card=document.createElement("article");card.className="review";
+  const head=document.createElement("div");head.className="review-head";
+  const title=document.createElement("div");title.className="review-title";title.textContent=listing?.title||"DAVIMART product";
+  const stars=document.createElement("span");stars.className="stars";stars.textContent="★".repeat(Number(review.rating))+"☆".repeat(5-Number(review.rating));
+  head.append(title,stars);
+  const date=document.createElement("small");date.className="review-date";date.textContent="Submitted "+new Date(review.created_at).toLocaleDateString("en-NG",{year:"numeric",month:"short",day:"numeric"})+(review.updated_at&&review.updated_at!==review.created_at?" · Updated "+new Date(review.updated_at).toLocaleDateString("en-NG"):"");
+  const body=document.createElement("p");body.className="review-text";body.textContent=review.review_text||"";
+  const actions=document.createElement("div");actions.className="actions";
+  const edit=document.createElement("a");edit.className="btn";edit.href="product-reviews.html?id="+encodeURIComponent(review.listing_id);edit.textContent="Edit review";
+  const view=document.createElement("a");view.className="btn secondary";view.href="product.html?id="+encodeURIComponent(review.listing_id);view.textContent="View product";
+  actions.append(edit,view);card.append(head,date,body,actions);$("reviewList").append(card);
+ });
+}
+async function init(){
+ try{
+  const {data:{user},error:authError}=await db.auth.getUser();
+  if(authError)throw authError;
+  if(!user){$("reviewCount").textContent="0";$("averageRating").textContent="—";showStatus("Please sign in to view your submitted reviews.");const link=document.createElement("a");link.className="btn";link.href="account.html";link.textContent="Go to sign in";$("reviewStatus").append(" ",link);return;}
+  const {data:reviews,error}=await db.from("listing_reviews").select("id,listing_id,rating,review_text,created_at,updated_at").eq("reviewer_id",user.id).order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  $("reviewCount").textContent=String(reviews?.length||0);
+  if(!reviews?.length){$("averageRating").textContent="—";renderReviews([],[]);return;}
+  const ids=[...new Set(reviews.map(r=>r.listing_id).filter(Boolean))];
+  const {data:listings,error:listingError}=await db.from("listings").select("id,title").in("id",ids);
+  if(listingError)throw listingError;
+  renderReviews(reviews,listings||[]);
+ }catch(error){
+  console.error("Ratings & reviews load failed:",error);
+  showStatus("We couldn't load your reviews right now. Please refresh and try again.");
+ }
+}
+init();
+</script>
 <script src="assets/davimart-navigation.js" defer></script>
 </body></html>

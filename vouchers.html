@@ -2,7 +2,29 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071f50"><title>My Vouchers | DAVIMART</title>
 <style>*{box-sizing:border-box}body{margin:0;padding-bottom:80px;background:#f4f6fa;color:#17243a;font-family:Arial,sans-serif}header{background:#071f50;color:white;padding:18px;font-size:21px;font-weight:800}header span{color:#ffc400}main{max-width:800px;margin:24px auto;padding:0 15px}.panel{background:white;border-radius:12px;padding:22px;margin-bottom:15px;box-shadow:0 2px 10px #071f5010}h1{color:#102b55;margin:14px 0}p{color:#667085;line-height:1.6;font-size:14px}a{color:#102b55;font-weight:700}.status{border:1px solid #e1e5eb;background:#f9fafb;border-radius:9px;padding:15px;margin-top:18px;line-height:1.6;font-size:14px}.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#071f50;border-top:2px solid #ffc400;padding:7px 3px calc(7px + env(safe-area-inset-bottom))}.nav a{flex:1;color:white;text-decoration:none;text-align:center;font-size:10px;padding:5px}.nav span{display:block;font-size:20px;margin-bottom:4px}@media(min-width:701px){.nav{display:none}body{padding-bottom:0}}</style><script src="assets/davimart-ai-sitewide.js" defer></script>
 </head>
-<body><header>DAVIMART <span>My Vouchers</span></header><main><section class="panel"><a href="account.html">← Back to My Account</a><h1>My Vouchers</h1><p>View vouchers and promotional offers available to your account.</p><div class="status">There is no active voucher wallet connected yet. No voucher balance or codes are being invented.</div></section></main>
+<body><header>DAVIMART <span>My Vouchers</span></header><main><section class="panel"><a href="account.html">← Back to My Account</a><h1>My Vouchers</h1><p>View vouchers and promotional offers available to your account.</p><div id="voucherStatus" class="status" aria-live="polite">Loading your voucher wallet…</div><div id="voucherList"></div><p>Referral vouchers are funded only from DAVIMART's available retained commission. To redeem one, the referred customer linked to that voucher must have at least ₦50,000 in cumulative paid, delivered and buyer-confirmed product purchases. The checkout product subtotal must be between ₦50,000 and ₦100,000. Cancelled, refunded and reversed orders do not qualify.</p><a href="referral.html">View referral dashboard and progress →</a></section></main>
 <nav class="nav"><a href="index.html"><span>⌂</span>Home</a><a href="shop.html"><span>▣</span>Shop</a><a href="services-marketplace.html"><span>🛠</span>Services</a><a href="real-estate.html"><span>⌂</span>Properties</a><a href="account.html"><span>👤</span>Account</a></nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
+const status=document.getElementById("voucherStatus"),host=document.getElementById("voucherList"),money=n=>"₦"+Number(n||0).toLocaleString("en-NG",{maximumFractionDigits:2});
+async function loadVouchers(){
+ const {data:{user},error:authError}=await db.auth.getUser();
+ if(authError||!user){status.textContent="Please sign in to view your vouchers.";return;}
+ const {data,error}=await db.rpc("get_my_referral_summary");
+ if(error){status.textContent="Voucher wallet is not available yet. "+error.message;return;}
+ const vouchers=data?.vouchers||[];host.replaceChildren();
+ if(!vouchers.length){status.textContent="No vouchers have been issued to this account yet. Rewards are issued only when DAVIMART's retained commission can fully fund them.";return;}
+ status.textContent=vouchers.length+" voucher(s) in your wallet.";
+ vouchers.forEach(v=>{
+  const card=document.createElement("article");card.className="status";
+  const title=document.createElement("strong");title.textContent=v.code+" · "+money(v.amount);
+  const p=document.createElement("p");p.textContent=v.eligible?"Eligible: referred customer has reached ₦50,000 confirmed cumulative spend.":"Not yet eligible: referred customer has "+money(v.referred_spend)+" confirmed spend and needs "+money(v.remaining)+" more.";
+  const state=document.createElement("p");state.textContent="Status: "+v.status+" · Redemption order: ₦50,000–₦100,000 product subtotal.";
+  card.append(title,p,state);host.append(card);
+ });
+}
+loadVouchers();
+</script>
 <script src="assets/davimart-navigation.js" defer></script>
 </body></html>

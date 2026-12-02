@@ -1613,6 +1613,8 @@ body{padding-bottom:78px!important}
 </style>
 <style id="davimart-ai-style">
 #dmAiLauncher{position:fixed;right:16px;bottom:88px;z-index:2147483000;pointer-events:auto;touch-action:manipulation;border:0;border-radius:999px;background:#102b55;color:#fff;padding:13px 17px;font-weight:800;box-shadow:0 8px 24px #071f5040;cursor:pointer}
+#dmAiLauncher{width:52px;height:52px;padding:0;display:flex;align-items:center;justify-content:center;font-size:22px;overflow:hidden}
+#dmAiLauncher span{display:none}
 #dmAiLauncher span{color:#e4b449}
 #dmAiPanel{position:fixed;right:12px;bottom:125px;z-index:2147483001;pointer-events:auto;width:min(420px,calc(100vw - 20px));height:min(700px,calc(100dvh - 140px));min-height:420px;background:#fff;border:1px solid #dce3ee;border-radius:18px;box-shadow:0 18px 55px #071f5040;display:none;overflow:hidden;flex-direction:column}
 #dmAiPanel.dm-ai-open{display:flex}
@@ -1648,8 +1650,8 @@ body{padding-bottom:78px!important}
 <style id="davimart-ai-widget-embed-style">
 html.davimart-ai-widget-mode,html.davimart-ai-widget-mode body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;min-height:0!important;background:transparent!important;overflow:hidden!important}
 html.davimart-ai-widget-mode body>*:not(#dmAiLauncher):not(#dmAiPanel){display:none!important}
-html.davimart-ai-widget-mode #dmAiLauncher{position:fixed!important;right:0!important;bottom:0!important;z-index:2147483647!important;max-width:100%!important;white-space:nowrap!important}
-html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!important;bottom:70px!important;width:100%!important;height:calc(100% - 78px)!important;max-height:none!important;min-height:0!important;z-index:2147483647!important;border-radius:16px!important}
+html.davimart-ai-widget-mode #dmAiLauncher{display:none!important}
+html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;z-index:2147483647!important;border-radius:16px!important}
 </style>
 <script>if(new URLSearchParams(location.search).get("davimartAiWidget")==="1")document.documentElement.classList.add("davimart-ai-widget-mode");</script>
 
@@ -3018,6 +3020,20 @@ async function showDashboard() {
 (function(){
  const panel=document.getElementById("dmAiPanel"),launcher=document.getElementById("dmAiLauncher"),messages=document.getElementById("dmAiMessages"),input=document.getElementById("dmAiInput"),form=document.getElementById("dmAiForm"),mic=document.getElementById("dmAiMic"),voiceStatus=document.getElementById("dmAiVoiceStatus"),stopVoice=document.getElementById("dmAiStopVoice");
  if(!panel||!launcher||!messages||!input||!form)return;
+ // Make the compact floating DAVIMART AI button draggable on touch and mouse.
+ (function makeLauncherDraggable(){
+  launcher.style.touchAction="none";launcher.style.cursor="grab";
+  const key="davimart_ai_launcher_position_v1";
+  function clamp(left,top){return {left:Math.min(Math.max(0,window.innerWidth-launcher.offsetWidth),Math.max(0,left)),top:Math.min(Math.max(0,window.innerHeight-launcher.offsetHeight),Math.max(0,top))};}
+  try{const saved=JSON.parse(localStorage.getItem(key)||"null");if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top)){const p=clamp(saved.left,saved.top);launcher.style.left=p.left+"px";launcher.style.top=p.top+"px";launcher.style.right="auto";launcher.style.bottom="auto";}}catch(_){}
+  let drag=null,moved=false,suppressClick=false;
+  launcher.addEventListener("pointerdown",function(e){if(e.button!==undefined&&e.button!==0)return;const r=launcher.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};moved=false;launcher.style.cursor="grabbing";try{launcher.setPointerCapture(e.pointerId)}catch(_){}});
+  launcher.addEventListener("pointermove",function(e){if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)>5||Math.abs(dy)>5)moved=true;if(!moved)return;const p=clamp(drag.left+dx,drag.top+dy);launcher.style.left=p.left+"px";launcher.style.top=p.top+"px";launcher.style.right="auto";launcher.style.bottom="auto";});
+  function finish(e){if(!drag||(e&&e.pointerId!==drag.id))return;if(moved){const r=launcher.getBoundingClientRect();try{localStorage.setItem(key,JSON.stringify({left:r.left,top:r.top}))}catch(_){}suppressClick=true;setTimeout(function(){suppressClick=false},350);}drag=null;launcher.style.cursor="grab";}
+  launcher.addEventListener("pointerup",finish);launcher.addEventListener("pointercancel",finish);
+  launcher.addEventListener("click",function(e){if(suppressClick){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
+  window.addEventListener("resize",function(){if(launcher.style.left||launcher.style.top){const r=launcher.getBoundingClientRect(),p=clamp(r.left,r.top);launcher.style.left=p.left+"px";launcher.style.top=p.top+"px";try{localStorage.setItem(key,JSON.stringify(p))}catch(_){}}});
+ })();
  // Keep the assistant launcher available even if Supabase is slow or offline.
  const aiDb=window.supabase?.createClient?window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"):null;
  const money=n=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(n)||0);
@@ -3329,7 +3345,7 @@ async function showDashboard() {
 </script>
 
 <script>
-(function(){if(!document.documentElement.classList.contains("davimart-ai-widget-mode"))return;var close=document.getElementById("dmAiClose");if(close)close.addEventListener("click",function(){try{parent.postMessage({type:"davimart-ai-close"},location.origin)}catch(e){}});window.addEventListener("resize",function(){try{parent.postMessage({type:"davimart-ai-resize"},location.origin)}catch(e){}});})();
+(function(){if(!document.documentElement.classList.contains("davimart-ai-widget-mode"))return;var panel=document.getElementById("dmAiPanel"),input=document.getElementById("dmAiInput"),close=document.getElementById("dmAiClose");if(close)close.addEventListener("click",function(){try{parent.postMessage({type:"davimart-ai-close"},location.origin)}catch(e){}});window.addEventListener("message",function(event){if(event.origin!==location.origin||event.source!==parent||!event.data)return;if(event.data.type==="davimart-ai-parent-open"&&panel){panel.classList.add("dm-ai-open");panel.setAttribute("aria-hidden","false");if(input)setTimeout(function(){input.focus()},100);}});})();
 </script>
 
 </body>
