@@ -34,7 +34,7 @@ Deno.serve(async (req: Request) => {
     const callbackUrl = String(body.callback_url || "");
     if (!items.length || items.length > 30) return json({ error: "Your cart is empty or contains too many items." }, 400);
     if (!customerName || phone.length < 7 || address.length < 8) return json({ error: "Enter your name, phone number and full delivery address." }, 400);
-    if (!callbackUrl.startsWith("https://")) return json({ error: "Secure payment return URL is required." }, 400);
+    if (callbackUrl !== "https://davitech-marketplace.vercel.app/checkout.html") return json({ error: "Payment return URL is not an approved DAVIMART checkout address." }, 400);
     const clean = new Map<string, number>();
     for (const row of items) {
       const id = String(row.id || "");
