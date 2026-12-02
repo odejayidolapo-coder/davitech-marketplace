@@ -86,9 +86,9 @@ input[type=file]{max-width:100%;margin:14px 0}#previewGrid{display:grid;grid-tem
 <section class="panel admin-feature" id="payoutsPanel" hidden>
 <h2>Seller bank accounts & manual payouts</h2>
 <p>Set the commission rate, review paid and delivered seller order items, then transfer the net amount manually from your Access Bank account. Record the bank transfer reference only after the transfer succeeds.</p>
-<div class="notice">Payout eligibility requires a successful payment, a delivered order and a delivered seller order item. Disputed or undelivered orders must not be paid. Commission starts at 0% until you set the agreed rate.</div>
+<div class="notice">Payout eligibility requires a successful payment, a delivered order and a delivered seller order item. Disputed or undelivered orders must not be paid. The introductory commission is 5%. Confirm and save this rate here before recording seller payouts.</div>
 <label for="payoutCommissionRate">DAVIMART commission (%)</label>
-<input id="payoutCommissionRate" type="number" min="0" max="100" step="0.01" style="max-width:260px" placeholder="0">
+<input id="payoutCommissionRate" type="number" min="0" max="100" step="0.01" style="max-width:260px" value="5" placeholder="5">
 <div class="actions"><button class="btn btn-gold" id="savePayoutCommission" type="button">Save commission rate</button><button class="btn btn-light" id="refreshPayouts" type="button">Refresh payout records</button></div>
 <p id="payoutAdminStatus" role="status"></p>
 <h3>Eligible seller order items</h3><div id="eligiblePayouts">Loading eligible orders…</div>
@@ -449,9 +449,10 @@ async function loadPayoutManagement(){
  status.textContent="Loading payout settings and seller orders…";
  const {data:settings,error:settingsError}=await db.from("marketplace_payout_settings").select("commission_rate,is_configured").eq("id",true).single();
  if(settingsError){status.textContent="Could not load commission settings: "+settingsError.message;return;}
- document.getElementById("payoutCommissionRate").value=settings.commission_rate;
+ const currentRate=settings.is_configured?Number(settings.commission_rate):5;
+ document.getElementById("payoutCommissionRate").value=currentRate;
  await Promise.all([loadEligiblePayoutItems(),loadCompletedPayouts()]);
- status.textContent=settings.is_configured?"Commission rate: "+settings.commission_rate+"%. Eligible orders are checked against successful payment and delivery status.":"Set and save the agreed commission rate before recording any seller payout.";
+ status.textContent=settings.is_configured?"Commission rate: "+currentRate+"%. Eligible orders are checked against successful payment and delivery status.":"Introductory commission defaults to 5%. Save the rate to activate it for payout records.";
 }
 document.getElementById("savePayoutCommission").onclick=async()=>{
  const rate=Number(document.getElementById("payoutCommissionRate").value),status=document.getElementById("payoutAdminStatus");
