@@ -1648,10 +1648,10 @@ body{padding-bottom:78px!important}
 </style>
 
 <style id="davimart-ai-widget-embed-style">
-html.davimart-ai-widget-mode,html.davimart-ai-widget-mode body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;min-height:0!important;background:transparent!important;overflow:hidden!important}
+html.davimart-ai-widget-mode,html.davimart-ai-widget-mode body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;min-height:0!important;background:transparent!important;overflow:hidden!important;pointer-events:none!important}
 html.davimart-ai-widget-mode body>*:not(#dmAiLauncher):not(#dmAiPanel){display:none!important}
-html.davimart-ai-widget-mode #dmAiLauncher{position:fixed!important;right:0!important;bottom:0!important;z-index:2147483647!important;max-width:100%!important;white-space:nowrap!important}
-html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!important;bottom:70px!important;width:100%!important;height:calc(100% - 78px)!important;max-height:none!important;min-height:0!important;z-index:2147483647!important;border-radius:16px!important}
+html.davimart-ai-widget-mode #dmAiLauncher{display:none!important}
+html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;z-index:2147483647!important;border-radius:16px!important;pointer-events:auto!important}
 </style>
 <script>if(new URLSearchParams(location.search).get("davimartAiWidget")==="1")document.documentElement.classList.add("davimart-ai-widget-mode");</script>
 
