@@ -1,4 +1,8 @@
 -- Minimal, safe referral-link foundation. Reward funding and voucher redemption remain disabled
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to postgres, service_role;
+
 -- until the separate finance/payment workflow is audited and activated.
 create table if not exists public.referral_codes (
   user_id uuid primary key references auth.users(id) on delete cascade,
