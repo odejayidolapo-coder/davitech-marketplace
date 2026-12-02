@@ -50,6 +50,11 @@ body.camera-open{overflow:hidden}
 /* Keep compact marketplace navigation tappable above the live camera view. */
 body.camera-open .bottom-nav,body.camera-open .dm-bottom-nav{z-index:2147483002;pointer-events:auto}
 body.camera-open .camera-box.camera-live{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+/* Shrink the bottom menu only during live selfie capture; keep every item tappable. */
+body.camera-open .bottom-nav{padding:3px 2px calc(3px + env(safe-area-inset-bottom));min-height:48px}
+body.camera-open .bottom-nav a{min-height:44px;padding:3px 1px;font-size:9px;gap:1px}
+body.camera-open .bottom-nav span{font-size:15px;margin-bottom:0}
+body.camera-open .camera-box.camera-live{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .camera-box.camera-live [hidden]{display:none!important}
 @media(max-width:600px){.form-grid{grid-template-columns:1fr}}
 .bottom-nav{position:fixed;bottom:0;left:0;width:100%;display:flex;background:white;border-top:2px solid #e4b449;z-index:10}
