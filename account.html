@@ -51,9 +51,9 @@ body.camera-open{overflow:hidden}
 body.camera-open .bottom-nav,body.camera-open .dm-bottom-nav{z-index:2147483002;pointer-events:auto}
 body.camera-open .camera-box.camera-live{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 /* Shrink the bottom menu only during live selfie capture; keep every item tappable. */
-body.camera-open .bottom-nav{padding:3px 2px calc(3px + env(safe-area-inset-bottom));min-height:48px}
-body.camera-open .bottom-nav a{min-height:44px;padding:3px 1px;font-size:9px;gap:1px}
-body.camera-open .bottom-nav span{font-size:15px;margin-bottom:0}
+body.camera-open-selfie .bottom-nav{padding:3px 2px calc(3px + env(safe-area-inset-bottom));min-height:48px}
+body.camera-open-selfie .bottom-nav a{min-height:44px;padding:3px 1px;font-size:9px;gap:1px}
+body.camera-open-selfie .bottom-nav span{font-size:15px;margin-bottom:0}
 body.camera-open .camera-box.camera-live{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .camera-box.camera-live [hidden]{display:none!important}
 @media(max-width:600px){.form-grid{grid-template-columns:1fr}}
@@ -868,7 +868,7 @@ const cameraCaptures = {profile:null,selfie:null,shop:null};
 const cameraStreams = {profile:null,selfie:null,shop:null};
 const cameraNames = {profile:"Profile",selfie:"Selfie",shop:"Shop"};
 function cameraBox(kind){return document.querySelector('[data-camera-kind="'+kind+'"]');}
-function closeCameraView(kind){const box=cameraBox(kind);if(box)box.classList.remove("camera-live");document.body.classList.remove("camera-open");if(kind==="selfie"){const challenge=document.getElementById("selfieChallenge");if(challenge)challenge.hidden=true;}}
+function closeCameraView(kind){const box=cameraBox(kind);if(box)box.classList.remove("camera-live");document.body.classList.remove("camera-open");if(kind==="selfie"){document.body.classList.remove("camera-open-selfie");const challenge=document.getElementById("selfieChallenge");if(challenge)challenge.hidden=true;}}
 function stopCamera(kind){if(cameraStreams[kind]){cameraStreams[kind].getTracks().forEach(track=>track.stop());cameraStreams[kind]=null;}const video=document.getElementById(kind+"Video");if(video)video.srcObject=null;closeCameraView(kind);}
 async function openCamera(kind,facing){
  const video=document.getElementById(kind+"Video");
@@ -883,7 +883,7 @@ async function openCamera(kind,facing){
   const capture=document.getElementById("capture"+cameraNames[kind]);
   const retake=document.getElementById("retake"+cameraNames[kind]);
   capture.disabled=false;if(retake)retake.hidden=true;
-  box.hidden=false;box.classList.add("camera-live");document.body.classList.add("camera-open");
+  box.hidden=false;box.classList.add("camera-live");document.body.classList.add("camera-open");if(kind==="selfie")document.body.classList.add("camera-open-selfie");
   status.textContent=kind==="shop"?"Frame the shop signboard clearly, then take the photo.":"Position your face inside the circle and follow the guided instructions.";
  }catch(error){
   stopCamera(kind);
