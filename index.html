@@ -1648,10 +1648,10 @@ body{padding-bottom:78px!important}
 </style>
 
 <style id="davimart-ai-widget-embed-style">
-html.davimart-ai-widget-mode,html.davimart-ai-widget-mode body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;min-height:0!important;background:transparent!important;overflow:hidden!important;pointer-events:none!important}
+html.davimart-ai-widget-mode,html.davimart-ai-widget-mode body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;min-height:0!important;background:transparent!important;overflow:hidden!important}
 html.davimart-ai-widget-mode body>*:not(#dmAiLauncher):not(#dmAiPanel){display:none!important}
 html.davimart-ai-widget-mode #dmAiLauncher{display:none!important}
-html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;z-index:2147483647!important;border-radius:16px!important;pointer-events:auto!important}
+html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;z-index:2147483647!important;border-radius:16px!important}
 </style>
 <script>if(new URLSearchParams(location.search).get("davimartAiWidget")==="1")document.documentElement.classList.add("davimart-ai-widget-mode");</script>
 
@@ -3345,7 +3345,7 @@ async function showDashboard() {
 </script>
 
 <script>
-(function(){if(!document.documentElement.classList.contains("davimart-ai-widget-mode"))return;var close=document.getElementById("dmAiClose");if(close)close.addEventListener("click",function(){try{parent.postMessage({type:"davimart-ai-close"},location.origin)}catch(e){}});window.addEventListener("resize",function(){try{parent.postMessage({type:"davimart-ai-resize"},location.origin)}catch(e){}});})();
+(function(){if(!document.documentElement.classList.contains("davimart-ai-widget-mode"))return;var panel=document.getElementById("dmAiPanel"),input=document.getElementById("dmAiInput"),close=document.getElementById("dmAiClose");if(close)close.addEventListener("click",function(){try{parent.postMessage({type:"davimart-ai-close"},location.origin)}catch(e){}});window.addEventListener("message",function(event){if(event.origin!==location.origin||event.source!==parent||!event.data)return;if(event.data.type==="davimart-ai-parent-open"&&panel){panel.classList.add("dm-ai-open");panel.setAttribute("aria-hidden","false");if(input)setTimeout(function(){input.focus()},100);}});})();
 </script>
 
 </body>
