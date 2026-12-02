@@ -460,8 +460,9 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare v_code text;
-declare v_referrer uuid;
+declare
+  v_code text;
+  v_referrer uuid;
 begin
   v_code := upper(trim(coalesce(new.raw_user_meta_data->>'referral_code','')));
   if v_code = '' then return new; end if;
