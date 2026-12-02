@@ -3018,6 +3018,20 @@ async function showDashboard() {
 (function(){
  const panel=document.getElementById("dmAiPanel"),launcher=document.getElementById("dmAiLauncher"),messages=document.getElementById("dmAiMessages"),input=document.getElementById("dmAiInput"),form=document.getElementById("dmAiForm"),mic=document.getElementById("dmAiMic"),voiceStatus=document.getElementById("dmAiVoiceStatus"),stopVoice=document.getElementById("dmAiStopVoice");
  if(!panel||!launcher||!messages||!input||!form)return;
+ // Make the compact floating DAVIMART AI button draggable on touch and mouse.
+ (function makeLauncherDraggable(){
+  launcher.style.touchAction="none";launcher.style.cursor="grab";
+  const key="davimart_ai_launcher_position_v1";
+  function clamp(left,top){return {left:Math.min(Math.max(0,window.innerWidth-launcher.offsetWidth),Math.max(0,left)),top:Math.min(Math.max(0,window.innerHeight-launcher.offsetHeight),Math.max(0,top))};}
+  try{const saved=JSON.parse(localStorage.getItem(key)||"null");if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top)){const p=clamp(saved.left,saved.top);launcher.style.left=p.left+"px";launcher.style.top=p.top+"px";launcher.style.right="auto";launcher.style.bottom="auto";}}catch(_){}
+  let drag=null,moved=false,suppressClick=false;
+  launcher.addEventListener("pointerdown",function(e){if(e.button!==undefined&&e.button!==0)return;const r=launcher.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};moved=false;launcher.style.cursor="grabbing";try{launcher.setPointerCapture(e.pointerId)}catch(_){}});
+  launcher.addEventListener("pointermove",function(e){if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)>5||Math.abs(dy)>5)moved=true;if(!moved)return;const p=clamp(drag.left+dx,drag.top+dy);launcher.style.left=p.left+"px";launcher.style.top=p.top+"px";launcher.style.right="auto";launcher.style.bottom="auto";});
+  function finish(e){if(!drag||(e&&e.pointerId!==drag.id))return;if(moved){const r=launcher.getBoundingClientRect();try{localStorage.setItem(key,JSON.stringify({left:r.left,top:r.top}))}catch(_){}suppressClick=true;setTimeout(function(){suppressClick=false},350);}drag=null;launcher.style.cursor="grab";}
+  launcher.addEventListener("pointerup",finish);launcher.addEventListener("pointercancel",finish);
+  launcher.addEventListener("click",function(e){if(suppressClick){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
+  window.addEventListener("resize",function(){if(launcher.style.left||launcher.style.top){const r=launcher.getBoundingClientRect(),p=clamp(r.left,r.top);launcher.style.left=p.left+"px";launcher.style.top=p.top+"px";try{localStorage.setItem(key,JSON.stringify(p))}catch(_){}}});
+ })();
  // Keep the assistant launcher available even if Supabase is slow or offline.
  const aiDb=window.supabase?.createClient?window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"):null;
  const money=n=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(n)||0);
