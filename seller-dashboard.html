@@ -245,6 +245,13 @@ async function loadMyListings(){
  });
 }
 $("refreshListings").onclick=loadMyListings;
+async function loadSellerCommissionRate(){
+ const node=$("sellerCurrentCommission");
+ const {data,error}=await db.from("marketplace_payout_settings").select("commission_rate,is_configured").eq("id",true).maybeSingle();
+ if(error){node.textContent="Could not load the current commission rate. Please contact DAVIMART support.";return;}
+ const rate=data?.is_configured?Number(data.commission_rate):5;
+ node.textContent="Current DAVIMART commission: "+rate+"% on eligible seller order items. Example: ₦100,000 sale → ₦"+(100000*rate/100).toLocaleString("en-NG")+" commission; seller earnings ₦"+(100000*(1-rate/100)).toLocaleString("en-NG")+".";
+}
 async function loadSellerPayouts(){
  const {data:bank,error:bankError}=await db.from("seller_payout_accounts").select("bank_name,account_name,account_number").eq("seller_id",currentUser.id).maybeSingle();
  if(bankError){$("payoutBankStatus").textContent="Could not load bank details: "+bankError.message;}
@@ -324,7 +331,7 @@ $("listingForm").onsubmit=async e=>{
  $("agreementText").textContent=SELLER_AGREEMENT_CONTENT;
  const {data:acceptance,error:acceptanceError}=await db.from("seller_agreement_acceptances").select("id,agreement_version,accepted_by_name,accepted_at").eq("seller_id",user.id).eq("agreement_version",SELLER_AGREEMENT_VERSION).maybeSingle();
  if(acceptanceError){$("agreementGate").hidden=false;$("agreementStatus").textContent="We could not verify your agreement status: "+acceptanceError.message+". Please refresh or contact DAVIMART support.";$("acceptAgreementBtn").disabled=true;return;}
- if(acceptance){$("sellerWorkspace").hidden=false;await loadMyListings();await loadSellerPayouts();}
+ if(acceptance){$("sellerWorkspace").hidden=false;await loadMyListings();await loadSellerCommissionRate();await loadSellerPayouts();}
  else $("agreementGate").hidden=false;
 })();;
 $("agreementForm").onsubmit=async event=>{
@@ -348,6 +355,7 @@ $("agreementForm").onsubmit=async event=>{
   $("agreementGate").hidden=true;
   $("sellerWorkspace").hidden=false;
   await loadMyListings();
+  await loadSellerCommissionRate();
   await loadSellerPayouts();
  }catch(error){
   $("agreementStatus").textContent="Could not save acceptance: "+(error.message||"Please try again.");
