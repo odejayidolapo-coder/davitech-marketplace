@@ -3012,7 +3012,7 @@ async function showDashboard() {
    <small style="display:block;margin-top:8px;color:#526176">Calculations run on your device; no Gemini quota is needed. Check important business figures before making decisions.</small>
   </div>
  </div>
- <label class="dm-ai-note" style="display:flex;gap:8px;align-items:flex-start"><input id="dmAiGeminiConsent" type="checkbox" style="margin-top:3px"><span>Optional full AI uses Google Gemini. If enabled, your message and recent chat context are sent to Google. Do not enter passwords, PINs, OTPs, NIN/BVN, payment details or private contact information. Leave unchecked to use DAVIMART search and built-in help.</span></label><div class="dm-ai-note">Search uses approved public listings. Voice starts only when you tap the microphone. Confirm prices and availability with the seller.</div>
+ <label class="dm-ai-note" style="display:flex;gap:8px;align-items:flex-start"><input id="dmAiGroqConsent" type="checkbox" style="margin-top:3px"><span>Optional DAVIMART AI uses Groq. If enabled, your message and up to 6 recent messages in this open chat are sent to Groq to generate a reply. Gemini is not used. Do not enter passwords, PINs, OTPs, NIN/BVN, payment details or private contact information. Leave unchecked for built-in DAVIMART help and marketplace search.</span></label><div class="dm-ai-note">Search uses approved public listings. Voice starts only when you tap the microphone. Confirm prices and availability with the seller.</div>
  
 </section>
 
@@ -3259,22 +3259,27 @@ async function showDashboard() {
   if(/^(?:what is|calculate|work out|solve)\b/i.test(clean)||/\b(?:plus|minus|multiplied by|divided by|percent of|square root of)\b/i.test(clean)||/[0-9][+*/^%()\-][0-9]/.test(clean)){
    try{const result=safeCalculate(clean);bubble(clean,"user");input.value="";const msg="The answer is "+result.toLocaleString("en-NG",{maximumFractionDigits:8})+".";bubble(msg,"bot");speak(msg);return;}catch(_){}
   }
-  const consent=document.getElementById("dmAiGeminiConsent");
-  if(!consent?.checked){bubble(clean,"user");input.value="";bubble("Full AI is off until you opt in. I'll use DAVIMART built-in help and marketplace search instead.","bot");await localAnswer(clean);return;}
+  const consent=document.getElementById("dmAiGroqConsent");
+  const known=localKnowledge(clean);
+  const searchIntent=/\\b(find|search|show|browse|buy|purchase|looking for|where can i get|listings?|products?|phones?|power banks?|services?|properties?|houses?|apartments?|land for rent)\\b/i.test(clean);
   bubble(clean,"user");input.value="";
+  if(searchIntent){await localAnswer(clean);return;}
+  if(known){bubble(known,"bot");speak(known);return;}
+  if(!consent?.checked){
+   const msg="I can help with DAVIMART guidance and marketplace searches while full AI is off. Turn on the optional Groq AI checkbox above if you'd like natural answers to general questions. Your choice is optional.";
+   bubble(msg,"bot");speak(msg);return;
+  }
   const thinking=bubble("DAVIMART AI is thinking…","bot");
   try{
    if(!aiDb)throw new Error("AI service is unavailable.");
-   const {data,error}=await aiDb.functions.invoke("davimart-ai",{body:{message:clean,history:history.slice(-6)}});
+   const {data,error}=await aiDb.functions.invoke("davimart-ai-preview",{body:{message:clean,history:history.slice(-6)}});
    if(error||!data?.answer)throw new Error(data?.code||error?.message||"AI_UNAVAILABLE");
    thinking.remove();bubble(data.answer,"bot");speak(data.answer);
    history.push({role:"user",text:clean},{role:"model",text:data.answer});history=history.slice(-6);
   }catch(error){
    thinking.remove();
    const msg=String(error?.message||"");
-   const fallback=localKnowledge(clean)?"DAVIMART AI's full-answer limit is unavailable. I'll use DAVIMART's built-in marketplace help instead.": "Full AI is temporarily unavailable. I can still search approved DAVIMART products, services and properties and answer marketplace questions.";
-   bubble(fallback,"bot");
-   await localAnswer(clean);
+   bubble(msg.includes("GROQ_NOT_CONFIGURED")?"Groq is not configured on this preview yet. Add GROQ_API_KEY to Supabase Edge Function secrets, then try again.":"DAVIMART AI is temporarily unavailable. Built-in help and marketplace search are still available.", "bot");
   }
  }
  async function startListening(){
