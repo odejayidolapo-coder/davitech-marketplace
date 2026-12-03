@@ -28,10 +28,14 @@ Deno.serve(async(req:Request)=>{
    const stock=Math.max(0,Math.floor(Number(listing.listing_details?.stock_quantity??1)||0));if(Number(line.quantity)>stock)return json({error:"Not enough stock remains for "+(listing.title||line.title)+". Cancel this unpaid order and update your cart."},409);
   }
   const reference="DVM-"+crypto.randomUUID().replaceAll("-","").toUpperCase();
-  const {error:updateError}=await admin.from("orders").update({status:"pending_payment",paystack_reference:reference,payment_status:"pending",updated_at:new Date().toISOString()}).eq("id",order.id).eq("buyer_id",user.id);
-  if(updateError)throw updateError;
+  if(order.paystack_reference){
+   const {error:priorAttemptError}=await admin.from("payment_events").upsert({reference:order.paystack_reference,event_type:"attempt.initialized",payload:{order_id:order.id,amount:Number(order.total),currency:"NGN",legacy_attempt:true}},{onConflict:"reference"});
+   if(priorAttemptError)throw priorAttemptError;
+  }
   const {error:attemptError}=await admin.from("payment_events").insert({reference,event_type:"attempt.initializing",payload:{order_id:order.id,amount:Number(order.total),currency:"NGN"}});
   if(attemptError)throw attemptError;
+  const {error:updateError}=await admin.from("orders").update({status:"pending_payment",paystack_reference:reference,payment_status:"pending",updated_at:new Date().toISOString()}).eq("id",order.id).eq("buyer_id",user.id);
+  if(updateError)throw updateError;
   const resp=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({email:user.email,amount:Math.round(Number(order.total)*100),reference,callback_url:callbackUrl,metadata:{order_id:order.id,buyer_id:user.id,custom_fields:[{display_name:"DAVIMART order",variable_name:"order_id",value:order.id}]}})});
   const result=await resp.json();
   if(!resp.ok||!result.status||!result.data?.authorization_url){await admin.from("payment_events").update({event_type:"attempt.initialization_failed",payload:{order_id:order.id,reason:result.message||"initialization_failed"}}).eq("reference",reference).eq("event_type","attempt.initializing");await admin.from("orders").update({payment_status:"failed",updated_at:new Date().toISOString()}).eq("id",order.id).eq("paystack_reference",reference);return json({error:result.message||"Paystack could not restart payment. Please try again."},502);}
