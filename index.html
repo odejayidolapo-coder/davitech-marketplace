@@ -3301,17 +3301,76 @@ async function showDashboard() {
    bubble("Forgotten. I removed the matching item"+(matches.length>1?"s":"")+" from your private DAVIMART memories.","bot");return true;
   }catch(error){bubble(error?.message||"I couldn't access your saved memories. Please try again.","bot");return true;}
  }
+ async function currentDavimartRole(){
+  const user=await currentMemoryUser();
+  const {data,error}=await aiDb.from("profiles").select("role").eq("id",user.id).maybeSingle();
+  if(error)throw error;
+  return data?.role||"buyer";
+ }
+ async function handleAdminMemoryRequest(q){
+  const raw=q.trim();
+  const remember=/^(?:please\\s+)?(?:remember|save|store|keep\\s+in\\s+mind|don't\\s+forget|do\\s+not\\s+forget)\\b/i.test(raw);
+  const recall=/\\b(?:what do you remember about DAVIMART|what are DAVIMART'?s? (?:current )?(?:policies|rules)|show (?:the )?(?:admin|business) memories|list (?:the )?(?:admin|business) memories|recall (?:the )?(?:admin|business) memories)\\b/i.test(raw);
+  const forget=/\\b(?:forget|delete|remove|erase)\\b.*\\b(?:admin|business|DAVIMART)\\b.*\\b(?:memory|memories|rule|policy|that|this|it)\\b/i.test(raw);
+  if(!remember&&!recall&&!forget)return false;
+  try{
+   if(await currentDavimartRole()!=="admin"){
+    bubble("Admin memory is available only to verified DAVIMART administrators. Your private personal memory remains separate.","bot");return true;
+   }
+   const {data:rows,error:readError}=await aiDb.from("davimart_admin_memories").select("id,memory,category").order("created_at",{ascending:false}).limit(100);
+   if(readError)throw readError;
+   if(remember){
+    const memory=raw.replace(/^(?:please\\s+)?(?:remember|save|store|keep\\s+in\\s+mind|don't\\s+forget|do\\s+not\\s+forget)\\s*(?:that|this)?\\s*[:,—-]?\\s*/i,"").trim();
+    if(!memory){bubble("Tell me the DAVIMART business fact or rule you want me to remember.","bot");return true;}
+    if(memory.length>2000){bubble("Please shorten that business memory to 2,000 characters or less.","bot");return true;}
+    if(/\\b(password|passcode|pin|otp|one[- ]time password|nin|bvn|bank account number|card number|cvv|security code)\\b/i.test(memory)){
+     bubble("For security, I won't store passwords, PINs, OTPs, NIN, BVN or payment credentials in admin memory.","bot");return true;
+    }
+    if((rows||[]).some(x=>x.memory.toLowerCase()===memory.toLowerCase())){
+     bubble("That information is already saved in DAVIMART admin memory.","bot");return true;
+    }
+    const category=/\\b(policy|rule|commission|refund|reward|verification|terms|must|only|never)\\b/i.test(memory)?"policy":/\\b(founder|prefer|preference|brand|style|contact)\\b/i.test(memory)?"preference":/\\b(order|seller|buyer|delivery|payout|operation|process)\\b/i.test(memory)?"operations":"business";
+    const {error}=await aiDb.from("davimart_admin_memories").insert({created_by:(await aiDb.auth.getUser()).data.user.id,memory,category});
+    if(error)throw error;
+    bubble("Saved to DAVIMART admin memory. I'll use it as business context in future AI conversations. Only administrators can access it.","bot");return true;
+   }
+   if(recall){
+    if(!rows?.length){bubble("DAVIMART admin memory is empty. Say “Remember that…” followed by a business fact or rule.","bot");return true;}
+    bubble("Here is what DAVIMART AI has saved in administrator memory:\\n"+rows.map((x,i)=>(i+1)+". ["+x.category+"] "+x.memory).join("\\n"),"bot");return true;
+   }
+   const target=raw.replace(/^.*?\\b(?:forget|delete|remove|erase)\\b/i,"").replace(/\\b(?:the )?(?:admin|business|DAVIMART)\\s*(?:memory|memories)?\\b/ig,"").trim();
+   if(!target||/\\b(all|everything)\\b/i.test(target)){
+    const {error}=await aiDb.from("davimart_admin_memories").delete().neq("id","00000000-0000-0000-0000-000000000000");
+    if(error)throw error;
+    bubble("All DAVIMART admin memories have been cleared.","bot");return true;
+   }
+   const matches=(rows||[]).filter(x=>x.memory.toLowerCase().includes(target.toLowerCase())||target.toLowerCase().includes(x.memory.toLowerCase()));
+   if(!matches.length){bubble("I couldn't find a matching DAVIMART admin memory. Ask me to show the admin memories first.","bot");return true;}
+   const {error}=await aiDb.from("davimart_admin_memories").delete().in("id",matches.map(x=>x.id));
+   if(error)throw error;
+   bubble("Removed "+matches.length+" matching item"+(matches.length>1?"s":"")+" from DAVIMART admin memory.","bot");return true;
+  }catch(error){bubble(error?.message||"I couldn't access DAVIMART admin memory. Please try again.","bot");return true;}
+ }
+ async function loadAdminMemoryContext(){
+  try{
+   if(await currentDavimartRole()!=="admin")return "";
+   const {data,error}=await aiDb.from("davimart_admin_memories").select("memory,category").order("created_at",{ascending:false}).limit(40);
+   if(error)throw error;
+   return (data||[]).map(x=>"["+x.category+"] "+x.memory).join("\\n");
+  }catch(_){return "";}
+ }
  async function loadPrivateMemoryContext(){
   try{
    const user=await currentMemoryUser();
    const {data,error}=await aiDb.from("davimart_ai_memories").select("memory").eq("user_id",user.id).order("created_at",{ascending:false}).limit(20);
    if(error)throw error;
-   return (data||[]).map(x=>x.memory).join("\n");
+   return (data||[]).map(x=>x.memory).join("\\n");
   }catch(_){return "";}
  }
  async function answer(q){
   const clean=q.trim().slice(0,1800);if(!clean)return;
   bubble(clean,"user");input.value="";
+  if(await handleAdminMemoryRequest(clean))return;
   if(await handleMemoryRequest(clean))return;
   if(/^(?:what is|calculate|work out|solve)\b/i.test(clean)||/\b(?:plus|minus|multiplied by|divided by|percent of|square root of)\b/i.test(clean)||/[0-9][+*/^%()\-][0-9]/.test(clean)){
    try{const result=safeCalculate(clean);const msg="The answer is "+result.toLocaleString("en-NG",{maximumFractionDigits:8})+".";bubble(msg,"bot");speak(msg);return;}catch(_){}
