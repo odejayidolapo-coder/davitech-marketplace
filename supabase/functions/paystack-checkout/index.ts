@@ -92,6 +92,11 @@ Deno.serve(async (req: Request) => {
         return json({ error: "The discounted total is not eligible for Paystack." }, 400);
       }
     }
+    const { error: attemptError } = await admin.from("payment_events").insert({
+      reference, event_type: "attempt.initializing",
+      payload: { order_id: order.id, amount: payableTotal, currency: "NGN" }
+    });
+    if (attemptError) throw attemptError;
     const paystack = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
@@ -100,10 +105,13 @@ Deno.serve(async (req: Request) => {
     });
     const result = await paystack.json();
     if (!paystack.ok || !result.status || !result.data?.authorization_url) {
+      await admin.from("payment_events").update({ event_type: "attempt.initialization_failed", payload: { order_id: order.id, amount: payableTotal, currency: "NGN", reason: result.message || "initialization_failed" } }).eq("reference", reference).eq("event_type", "attempt.initializing");
       await admin.rpc("release_referral_voucher", { p_order_id: order.id });
       await admin.from("orders").update({ payment_status: "failed", status: "cancelled" }).eq("id", order.id);
       return json({ error: result.message || "Paystack could not start your payment. Please try again." }, 502);
     }
+    const { error: attemptUpdateError } = await admin.from("payment_events").update({ event_type: "attempt.initialized" }).eq("reference", reference).eq("event_type", "attempt.initializing");
+    if (attemptUpdateError) throw attemptUpdateError;
     return json({ authorization_url: result.data.authorization_url, reference, order_id: order.id, total: payableTotal, voucher_applied: Boolean(voucherCode) });
   } catch (error) {
     console.error("paystack-checkout:", error);
