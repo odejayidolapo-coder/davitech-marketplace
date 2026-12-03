@@ -26,8 +26,11 @@ Deno.serve(async(req:Request)=>{
   }
   if(!order)return new Response("Order not found",{status:404});
   const isLatest=order.paystack_reference===reference;
+  const {data:attemptRecord,error:attemptRecordError}=await admin.from("payment_events").select("payload").eq("reference",reference).in("event_type",["attempt.initializing","attempt.initialized","attempt.initialization_failed"]).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(attemptRecordError)throw attemptRecordError;
+  const expectedAmount=Number(attemptRecord?.payload?.amount??order.total);
   const status=String(event.data.status||"").toLowerCase();
-  const amountMatches=Number(event.data.amount)===Math.round(Number(order.total)*100)&&event.data.currency==="NGN";
+  const amountMatches=Number.isFinite(expectedAmount)&&Number(event.data.amount)===Math.round(expectedAmount*100)&&event.data.currency==="NGN";
   if(eventType==="charge.success"&&status==="success"&&amountMatches){
    if(order.payment_status!=="success"){
     const {error:restoreError}=await admin.from("orders").update({status:"pending_payment",payment_status:"pending",updated_at:new Date().toISOString()}).eq("id",order.id).neq("payment_status","success");
