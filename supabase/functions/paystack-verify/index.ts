@@ -29,7 +29,10 @@ Deno.serve(async(req:Request)=>{
   const result=await response.json();
   if(!response.ok||!result.status)return json({error:result.message||"Could not verify payment."},502);
   const d=result.data;
-  const amountMatches=Number(d.amount)===Math.round(Number(order.total)*100)&&d.currency==="NGN";
+  const {data:attemptRecord,error:attemptRecordError}=await admin.from("payment_events").select("payload").eq("reference",reference).in("event_type",["attempt.initializing","attempt.initialized","attempt.initialization_failed"]).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(attemptRecordError)throw attemptRecordError;
+  const expectedAmount=Number(attemptRecord?.payload?.amount??order.total);
+  const amountMatches=Number(d.amount)===Math.round(expectedAmount*100)&&d.currency==="NGN";
   if(d.status==="success"&&amountMatches){
    if(order.payment_status!=="success"){
     const {error:restoreError}=await admin.from("orders").update({status:"pending_payment",payment_status:"pending",updated_at:new Date().toISOString()}).eq("id",order.id).neq("payment_status","success");
