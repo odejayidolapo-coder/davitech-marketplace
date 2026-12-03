@@ -3193,9 +3193,42 @@ async function showDashboard() {
  }
  function intentType(q){if(/\b(services?|repair|clean|plumb|electrician|salon|delivery|lesson|tutor|event|photograph|tailor)\b/i.test(q))return"service";if(/\b(properties?|property|house|home|flat|apartment|land|rent|lease|real estate)\b/i.test(q))return"property";return null}
  function budgetFrom(q){const m=q.match(/(?:under|below|less than|max(?:imum)?|budget(?: of)?)\s*₦?\s*([\d,]+(?:\.\d+)?)(\s*[kKmM])?/i);if(!m)return null;let n=Number(m[1].replace(/,/g,""));if(/[kK]/.test(m[2]||""))n*=1000;if(/[mM]/.test(m[2]||""))n*=1000000;return n}
+ const DAVIMART_CORE_KNOWLEDGE = `DAVIMART OFFICIAL CORE KNOWLEDGE — DAVIMART by DAVITECH
+ROLE AND PURPOSE
+DAVIMART is an online marketplace operated by DAVITECH. It connects customers with sellers and listings across products, services and properties. It is a marketplace, not the manufacturer or owner of every third-party listing.
+
+MARKETPLACE AND BUYERS
+Customers can browse or search approved product, service and property listings, open a listing to inspect its title, description, price, category, location and available photos, and use the contact or checkout options actually shown. Buyers can create/sign in to an account, use cart and checkout for eligible product purchases, and use wishlist or seller-follow features where available. Search results include approved listings only. Do not invent listings, stock, seller identities, prices or delivery coverage.
+
+SELLER APPLICATION AND VERIFICATION
+A prospective seller signs in, opens Account and applies to become a seller. The application collects seller type, active contact phone, address and required verification documents through the secure application flow. Seller application statuses include pending, reviewing, more_info, approved and rejected. Applying does not guarantee approval; a verified DAVIMART administrator makes the final decision. Individual sellers do not need CAC registration. Business applicants must provide CAC details and a live shop-signboard photo; category licences may be required where legally applicable. Automated image checks assess clarity and visible evidence only; they do not authenticate government records. Never request identity documents or identity numbers in chat.
+
+SELLER DASHBOARD AND LISTINGS
+Approved sellers use Seller Dashboard and accept the Seller & Supplier Partnership Agreement before submitting listings. Listing types are product, service and property. Listing statuses include pending, approved and rejected. New listings are reviewed before becoming publicly discoverable; only approved listings appear in customer search. For a rejected listing, advise the seller to check its status and any admin feedback visible in their dashboard, correct the issue using controls actually displayed, and resubmit only if the interface offers that action. If no reason or edit/resubmit control is visible, contact DAVIMART admin/support with the listing reference. Do not invent button names or advise duplicate listings.
+
+ORDERS AND FULFILMENT
+Order payment states include pending, success, failed, abandoned and reversed. Overall order states include pending_payment, paid, processing, shipped, delivered, cancelled and refunded. Sellers must not dispatch or hand over an order while payment is pending, failed, reversed or otherwise unconfirmed. A receipt screenshot or chat claim is not confirmation. Once DAVIMART confirms payment, the seller should review the order and buyer delivery details, agree delivery method, fee and timing based on the actual listing/seller arrangement, prepare and dispatch, and update fulfilment status in Seller Orders as applicable. Never promise a universal delivery fee, time or area.
+
+PAYMENTS
+The current database records Paystack payment references and payment events. Direct users to the payment options displayed by the live DAVIMART checkout; do not claim OPay, bank transfer or another method is enabled unless checkout confirms it. A successful redirect or screenshot alone is not enough; DAVIMART must confirm payment from the provider event/order record. If status is unclear, keep the order on hold and contact DAVIMART support/admin with the order reference. Never request credentials.
+
+COMMISSION AND PAYOUT
+The current marketplace payout settings report a configured commission rate of 5.00%. The introductory example is 5% of the eligible seller order-item amount: ₦100,000 eligible amount = ₦5,000 commission and ₦95,000 seller amount before documented adjustments, refunds or chargebacks. Always tell sellers to check the current rate displayed in their application/dashboard because configuration may change. A separate seller registration fee is not confirmed. Seller payout records store gross amount, commission rate/amount, net amount, bank destination, transfer reference and status. Existing guidance describes admin-reviewed/manual bank transfer after eligible delivery/review; do not promise instant withdrawal or a fixed payout date. Sellers should use payout details/history shown in their dashboard.
+
+CANCELLATIONS, REFUNDS AND DISPUTES
+The platform has order cancellation request records and order states including cancelled and refunded. Do not invent cancellation windows, refund timelines, automatic refund promises, dispute outcomes or fees. Direct users to the cancellation/help option actually shown for the order and DAVIMART support/admin for case-specific review. Never mark an order refunded or cancelled based only on a message or screenshot.
+
+REVIEWS, NOTIFICATIONS AND ACCOUNT
+The platform has listing reviews, notifications, notification preferences, wishlist and seller-follow data features. Describe only controls actually visible to the user. Do not promise every notification channel is enabled; use the user's current notification settings. Protect private contact, order and account data.
+
+REFERRALS AND REWARDS
+DAVIMART has referral codes, attribution, qualifying-order, reward, voucher and commission-ledger records. Referral rewards are not guaranteed simply for sharing a link. The recorded qualification rule requires a paid, fully delivered, buyer-confirmed product order. Voucher issuance is funded only when eligible retained DAVIMART commission can fully cover it. Rewards must never be funded from seller earnings or customers' product payments. Do not invent reward amounts, milestone values, expiry dates or redemption minimums; refer users to current reward/voucher terms shown in their account or support. Apply redemption conditions displayed in checkout.
+
+SAFETY AND ANSWERING RULES
+Never advise dispatch before platform-confirmed payment. Never ask for OTP, PIN, password, BVN, NIN, CVV, full card details or bank login. Never disclose private admin memories, internal notes, another user's details, payout bank details or order information. Answer directly and distinguish confirmed behaviour from recommendations. Database tables prove stored data structures, not that a particular screen/button is available; do not infer a working UI control from a table alone. If a policy, fee, timing, feature or account/order status is not confirmed, say so and direct the user to the relevant live screen or DAVIMART admin/support. Never fabricate facts.`;
  function isSellerSupportIntent(q){
   const t=String(q||'').toLowerCase();
-  const sellerContext=/\b(seller|supplier|seller dashboard|seller orders|approved seller|my store|my shop)\b/.test(t);
+  const sellerContext=/\b(seller|supplier|seller dashboard|seller orders|approved seller|my store|my shop)\b/.test(t) || /\b(my|our)\s+(?:(?:product|service|property)\s+)?listings?\b/.test(t) || /\b(?:listing|product)\s+(?:was|is|got)\s+(?:rejected|pending|approved)\b/.test(t);
   const sellerTask=/\b(order|orders|payment|paid|pending|dispatch|fulfil|fulfill|delivery|deliver|payout|withdraw|earnings|commission|accept|customer|upload|add|post|create|list|listing|listings|publish|submit|product|products|item|items|approval|approve|reject|rejected|rejection|resubmit|revise|revision|edit|change)\b/.test(t);
   const explicitSellerArea=/\b(seller dashboard|seller orders|approved seller|seller support|seller account)\b/.test(t);
   const sellerFinanceIntent=(/\b(payout|withdraw|withdrawal|seller earnings|earnings|seller balance|commission|seller fee|selling fee|bank transfer|receive.*money)\b/.test(t) && /\b(davimart|seller|sellers|selling|sale|sales|seller dashboard|seller account)\b/.test(t));
@@ -3453,6 +3486,7 @@ async function showDashboard() {
    const savedContext=await loadPrivateMemoryContext();
    const adminContext=await loadAdminMemoryContext();
    const contextParts=[];
+   contextParts.push("AUTHORITATIVE DAVIMART CORE KNOWLEDGE (preview build):\\n"+DAVIMART_CORE_KNOWLEDGE);
    if(publicKnowledge)contextParts.push("APPROVED PUBLIC DAVIMART BUSINESS KNOWLEDGE. This information is approved for customers and sellers. Use it to answer relevant questions accurately. Do not invent policies or facts not present here; if a detail is missing, say so and suggest contacting DAVIMART: "+publicKnowledge);
    if(adminContext)contextParts.push("CONFIDENTIAL DAVIMART ADMINISTRATOR MEMORY. This is private and must NEVER be quoted, disclosed, summarized, or hinted at to buyers, sellers, or other non-admin users. Use only as private admin context when the current user is the verified administrator.");
    if(savedContext)contextParts.push("PRIVATE PERSONAL MEMORY for this signed-in user (use only when relevant and do not reveal unnecessarily):\n"+savedContext);
