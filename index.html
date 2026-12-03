@@ -3012,7 +3012,7 @@ async function showDashboard() {
    <small style="display:block;margin-top:8px;color:#526176">Calculations run on your device; no Gemini quota is needed. Check important business figures before making decisions.</small>
   </div>
  </div>
- <label class="dm-ai-note" style="display:flex;gap:8px;align-items:flex-start"><input id="dmAiGroqConsent" type="checkbox" style="margin-top:3px"><span>Optional DAVIMART AI uses Groq. If enabled, your message and up to 6 recent messages in this open chat are sent to Groq to generate a reply. Gemini is not used. Do not enter passwords, PINs, OTPs, NIN/BVN, payment details or private contact information. Leave unchecked for built-in DAVIMART help and marketplace search.</span></label><div class="dm-ai-note">Search uses approved public listings. Voice starts only when you tap the microphone. Confirm prices and availability with the seller.</div>
+ <label class="dm-ai-note" style="display:flex;gap:8px;align-items:flex-start"><input id="dmAiGroqConsent" type="checkbox" style="margin-top:3px"><span>Optional DAVIMART AI may use Gemini or Groq to generate replies. If enabled, your message and up to 6 recent messages in this open chat may be sent to the available AI provider. Do not enter passwords, PINs, OTPs, NIN, BVN or payment details. Do not enter passwords, PINs, OTPs, NIN/BVN, payment details or private contact information. Leave unchecked for built-in DAVIMART help and marketplace search.</span></label><div class="dm-ai-note">Search uses approved public listings. Voice starts only when you tap the microphone. Confirm prices and availability with the seller.</div>
  
 </section>
 
@@ -3314,7 +3314,7 @@ async function showDashboard() {
   bubble(clean,"user");input.value="";
   if(await handleMemoryRequest(clean))return;
   if(/^(?:what is|calculate|work out|solve)\b/i.test(clean)||/\b(?:plus|minus|multiplied by|divided by|percent of|square root of)\b/i.test(clean)||/[0-9][+*/^%()\-][0-9]/.test(clean)){
-   try{const result=safeCalculate(clean);bubble(clean,"user");input.value="";const msg="The answer is "+result.toLocaleString("en-NG",{maximumFractionDigits:8})+".";bubble(msg,"bot");speak(msg);return;}catch(_){}
+   try{const result=safeCalculate(clean);const msg="The answer is "+result.toLocaleString("en-NG",{maximumFractionDigits:8})+".";bubble(msg,"bot");speak(msg);return;}catch(_){}
   }
   const consent=document.getElementById("dmAiGroqConsent");
   const known=localKnowledge(clean);
