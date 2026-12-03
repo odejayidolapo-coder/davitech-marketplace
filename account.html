@@ -557,7 +557,7 @@ function renderBuyerOrderCard(order){
  });
  if(order.delivery_address){const address=document.createElement("p");address.className="order-meta";address.textContent="Delivery address: "+order.delivery_address;card.appendChild(address);}
  if(order.paystack_reference){const ref=document.createElement("p");ref.className="order-meta";ref.textContent="Payment reference: "+order.paystack_reference;card.appendChild(ref);}
- if(order.status==="pending_payment"&&["pending","failed","abandoned"].includes(order.payment_status)&&order.inventory_status==="pending"&&!order.paystack_transaction_id){
+ if((order.status==="pending_payment"&&["pending","failed","abandoned"].includes(order.payment_status)||order.status==="cancelled"&&order.payment_status==="abandoned")&&order.inventory_status==="pending"&&!order.paystack_transaction_id){
   const actions=document.createElement("div");actions.className="order-actions";
   const continueBtn=document.createElement("button");continueBtn.type="button";continueBtn.className="continue-payment";continueBtn.textContent="Continue Payment";
   const cancelBtn=document.createElement("button");cancelBtn.type="button";cancelBtn.className="cancel-order";cancelBtn.textContent="Cancel Order";
