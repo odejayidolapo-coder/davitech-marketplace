@@ -3193,6 +3193,13 @@ async function showDashboard() {
  }
  function intentType(q){if(/\b(services?|repair|clean|plumb|electrician|salon|delivery|lesson|tutor|event|photograph|tailor)\b/i.test(q))return"service";if(/\b(properties?|property|house|home|flat|apartment|land|rent|lease|real estate)\b/i.test(q))return"property";return null}
  function budgetFrom(q){const m=q.match(/(?:under|below|less than|max(?:imum)?|budget(?: of)?)\s*₦?\s*([\d,]+(?:\.\d+)?)(\s*[kKmM])?/i);if(!m)return null;let n=Number(m[1].replace(/,/g,""));if(/[kK]/.test(m[2]||""))n*=1000;if(/[mM]/.test(m[2]||""))n*=1000000;return n}
+ function isSellerSupportIntent(q){
+  const t=String(q||'').toLowerCase();
+  const sellerContext=/\b(seller|supplier|seller dashboard|seller orders|approved seller|my store|my shop)\b/.test(t);
+  const sellerTask=/\b(order|orders|payment|paid|pending|dispatch|fulfil|fulfill|delivery|deliver|payout|withdraw|earnings|commission|accept|customer)\b/.test(t);
+  const explicitSellerArea=/\b(seller dashboard|seller orders|approved seller|seller support|seller account)\b/.test(t);
+  return explicitSellerArea || (sellerContext && sellerTask);
+ }
  function localKnowledge(q){
   const t=q.toLowerCase();
   if(/\b(feedback|survey|suggestion|complaint|rate davimart|review davimart)\b/.test(t))return"Absolutely! Tap the Feedback / Survey button in this chat to share your experience or report a problem. Please sign in if the survey asks you to.";
@@ -3236,9 +3243,9 @@ async function showDashboard() {
   return rows;
  }
  async function localAnswer(q){
-  const discoveryIntent=/\b(find|search|show|browse|buy|purchase|looking for|where can i get|listings?|products?|phones?|power banks?|services?|properties?|houses?|apartments?|land for rent)\b/i.test(q);
-  const known=discoveryIntent?null:localKnowledge(q);
-  if(known){bubble(known,"bot");speak(known);return}
+  const sellerSupportIntent=isSellerSupportIntent(q);
+  const discoveryIntent=!sellerSupportIntent && /\b(find|search|show|browse|buy|purchase|looking for|where can i get|listings?|products?|phones?|power banks?|services?|properties?|houses?|apartments?|land for rent)\b/i.test(q);
+  const known=(sellerSupportIntent || !discoveryIntent)?localKnowledge(q):null;
   const thinking=bubble("Searching approved DAVIMART listings…","bot");
   try{
    const rows=await searchListings(q);thinking.remove();
@@ -3426,8 +3433,10 @@ async function showDashboard() {
    try{const result=safeCalculate(clean);const msg="The answer is "+result.toLocaleString("en-NG",{maximumFractionDigits:8})+".";bubble(msg,"bot");speak(msg);return;}catch(_){}
   }
   const consent=document.getElementById("dmAiGroqConsent");
+  const sellerSupportIntent=isSellerSupportIntent(clean);
   const known=localKnowledge(clean);
-  const searchIntent=/\b(find|search|show|browse|buy|purchase|looking for|where can i get|listings?|products?|phones?|power banks?|services?|properties?|houses?|apartments?|land for rent)\b/i.test(clean);
+  const searchIntent=!sellerSupportIntent && /\b(find|search|show|browse|buy|purchase|looking for|where can i get|listings?|products?|phones?|power banks?|services?|properties?|houses?|apartments?|land for rent)\b/i.test(clean);
+  if(sellerSupportIntent){await localAnswer(clean);return;}
   if(searchIntent){await localAnswer(clean);return;}
   if(known){bubble(known,"bot");speak(known);return;}
   if(!consent?.checked){
