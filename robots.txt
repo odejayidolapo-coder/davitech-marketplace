@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /seller-dashboard
+Disallow: /seller-orders
+Disallow: /checkout
+Disallow: /cart
+Disallow: /account
+Disallow: /profile
+Disallow: /settings
+Disallow: /messages
+Disallow: /notifications
+Disallow: /notification-centre
+Disallow: /recovery
+Disallow: /set-password
+Disallow: /close-account
+
+Sitemap: https://davitech-marketplace-cnmhjs34b-odejayidolapo-coder.vercel.app/sitemap.xml
