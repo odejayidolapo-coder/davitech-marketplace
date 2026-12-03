@@ -29,7 +29,7 @@ Deno.serve(async(req:Request)=>{
   }
   const reference="DVM-"+crypto.randomUUID().replaceAll("-","").toUpperCase();
   if(order.paystack_reference){
-   const {error:priorAttemptError}=await admin.from("payment_events").upsert({reference:order.paystack_reference,event_type:"attempt.initialized",payload:{order_id:order.id,amount:Number(order.total),currency:"NGN",legacy_attempt:true}},{onConflict:"reference"});
+   const {error:priorAttemptError}=await admin.from("payment_events").insert({reference:order.paystack_reference,event_type:"attempt.initialized",payload:{order_id:order.id,amount:Number(order.total),currency:"NGN",legacy_attempt:true}});
    if(priorAttemptError)throw priorAttemptError;
   }
   const {error:attemptError}=await admin.from("payment_events").insert({reference,event_type:"attempt.initializing",payload:{order_id:order.id,amount:Number(order.total),currency:"NGN"}});
