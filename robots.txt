@@ -15,4 +15,4 @@ Disallow: /recovery
 Disallow: /set-password
 Disallow: /close-account
 
-Sitemap: https://davitech-marketplace-cnmhjs34b-odejayidolapo-coder.vercel.app/sitemap.xml
+Sitemap: https://davitech-marketplace-odejayidolapo-coder.vercel.app/sitemap.xml
