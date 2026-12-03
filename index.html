@@ -3471,12 +3471,17 @@ Never advise dispatch before platform-confirmed payment. Never ask for OTP, PIN,
   const consent=document.getElementById("dmAiGroqConsent");
   const sellerSupportIntent=isSellerSupportIntent(clean);
   const known=localKnowledge(clean);
-  const searchIntent=!sellerSupportIntent && /\b(find|search|show|browse|buy|purchase|looking for|where can i get|listings?|products?|phones?|power banks?|services?|properties?|houses?|apartments?|land for rent)\b/i.test(clean);
-  if(sellerSupportIntent){await localAnswer(clean);return;}
+  // Questions asking how/why/what about the marketplace must not be mistaken for listing searches.
+  const marketplaceGuidanceIntent=/\b(how|why|what|when|can i|could i|should i|do i|does|explain|guide|steps?|process|policy|policies|rules?|help me understand|tell me about|work)\b/i.test(clean)
+    && /\b(davimart|buyer|buying|seller|selling|account|listing|order|checkout|payment|delivery|commission|payout|refund|cancel|voucher|reward|referral|product|service|property|verification|approval|dashboard)\b/i.test(clean);
+  const searchIntent=!marketplaceGuidanceIntent && !sellerSupportIntent
+    && /\b(find me|find|search for|search|show me|browse|looking for|where can i get|i need|i want to buy|available for sale|compare prices for|cheapest|lowest price)\b/i.test(clean);
+  const davimartQuestion=sellerSupportIntent || marketplaceGuidanceIntent
+    || /\b(davimart|seller|buyer|listing|checkout|commission|payout|voucher|referral|order status|seller dashboard|seller application)\b/i.test(clean);
+  if(known && !searchIntent){bubble(known,"bot");speak(known);return;}
   if(searchIntent){await localAnswer(clean);return;}
-  if(known){bubble(known,"bot");speak(known);return;}
-  if(!consent?.checked){
-   const msg="I can help with DAVIMART guidance and marketplace searches while full AI is off. Turn on the optional Groq AI checkbox above if you'd like natural answers to general questions. Your choice is optional.";
+  if(!consent?.checked && !davimartQuestion){
+   const msg="For general AI questions, turn on the optional AI setting above. I can still answer DAVIMART buyer and seller questions and help search approved marketplace listings.";
    bubble(msg,"bot");speak(msg);return;
   }
   const thinking=bubble("DAVIMART AI is thinking…","bot");
