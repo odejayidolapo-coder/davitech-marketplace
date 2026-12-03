@@ -3191,7 +3191,7 @@ async function showDashboard() {
   name.textContent=item.title||"Untitled listing";price.textContent=money(item.price);
   meta.textContent=[type,item.category,item.location].filter(Boolean).join(" · ");info.append(name,price,meta);a.appendChild(info);return a;
  }
- function intentType(q){if(/\b(service|repair|clean|plumb|electrician|salon|delivery|lesson|tutor|event|photograph|tailor)\b/i.test(q))return"service";if(/\b(property|house|home|flat|apartment|land|rent|lease|real estate)\b/i.test(q))return"property";return null}
+ function intentType(q){if(/\b(services?|repair|clean|plumb|electrician|salon|delivery|lesson|tutor|event|photograph|tailor)\b/i.test(q))return"service";if(/\b(properties?|property|house|home|flat|apartment|land|rent|lease|real estate)\b/i.test(q))return"property";return null}
  function budgetFrom(q){const m=q.match(/(?:under|below|less than|max(?:imum)?|budget(?: of)?)\s*₦?\s*([\d,]+(?:\.\d+)?)(\s*[kKmM])?/i);if(!m)return null;let n=Number(m[1].replace(/,/g,""));if(/[kK]/.test(m[2]||""))n*=1000;if(/[mM]/.test(m[2]||""))n*=1000000;return n}
  function localKnowledge(q){
   const t=q.toLowerCase();
@@ -3236,7 +3236,8 @@ async function showDashboard() {
   return rows;
  }
  async function localAnswer(q){
-  const known=localKnowledge(q);
+  const discoveryIntent=/\b(find|search|show|browse|buy|purchase|looking for|where can i get|listings?|products?|phones?|power banks?|services?|properties?|houses?|apartments?|land for rent)\b/i.test(q);
+  const known=discoveryIntent?null:localKnowledge(q);
   if(known){bubble(known,"bot");speak(known);return}
   const thinking=bubble("Searching approved DAVIMART listings…","bot");
   try{
