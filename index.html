@@ -3309,7 +3309,7 @@ async function showDashboard() {
   const raw=q.trim();
   const remember=/^(?:please\s+)?(?:remember|save|store|keep\s+in\s+mind|don't\s+forget|do\s+not\s+forget)\b/i.test(raw);
   const recall=/\b(?:what do you remember about DAVIMART|what are DAVIMART'?s? (?:current )?(?:policies|rules)|show (?:the )?(?:admin|business) memories|list (?:the )?(?:admin|business) memories|recall (?:the )?(?:admin|business) memories)\b/i.test(raw);
-  const forget=/\b(?:forget|delete|remove|erase)\b.*\b(?:admin|business|DAVIMART)\b.*\b(?:memory|memories|rule|policy|that|this|it)\b/i.test(raw);
+  const forget=/\b(?:forget|delete|remove|erase)\b.*\b(?:admin|business|DAVIMART|memory|memories|rule|policy|commission|reward|verification|delivery)\b/i.test(raw);
   if(!remember&&!recall&&!forget)return false;
   try{
    if(await currentDavimartRole()!=="admin"){
