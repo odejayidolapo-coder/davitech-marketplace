@@ -3196,7 +3196,7 @@ async function showDashboard() {
  function isSellerSupportIntent(q){
   const t=String(q||'').toLowerCase();
   const sellerContext=/\b(seller|supplier|seller dashboard|seller orders|approved seller|my store|my shop)\b/.test(t);
-  const sellerTask=/\b(order|orders|payment|paid|pending|dispatch|fulfil|fulfill|delivery|deliver|payout|withdraw|earnings|commission|accept|customer)\b/.test(t);
+  const sellerTask=/\b(order|orders|payment|paid|pending|dispatch|fulfil|fulfill|delivery|deliver|payout|withdraw|earnings|commission|accept|customer|upload|add|post|create|list|listing|listings|publish|submit|product|products|item|items|approval|approve)\b/.test(t);
   const explicitSellerArea=/\b(seller dashboard|seller orders|approved seller|seller support|seller account)\b/.test(t);
   const sellerFinanceIntent=(/\b(payout|withdraw|withdrawal|seller earnings|earnings|seller balance|commission|seller fee|selling fee|bank transfer|receive.*money)\b/.test(t) && /\b(davimart|seller|sellers|selling|sale|sales|seller dashboard|seller account)\b/.test(t));
   return explicitSellerArea || sellerFinanceIntent || (sellerContext && sellerTask);
