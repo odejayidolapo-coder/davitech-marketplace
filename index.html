@@ -3478,7 +3478,7 @@ Never advise dispatch before platform-confirmed payment. Never ask for OTP, PIN,
     && /\b(find me|find|search for|search|show me|browse|looking for|where can i get|i need|i want to buy|available for sale|compare prices for|cheapest|lowest price)\b/i.test(clean);
   const davimartQuestion=sellerSupportIntent || marketplaceGuidanceIntent
     || /\b(davimart|seller|buyer|listing|checkout|commission|payout|voucher|referral|order status|seller dashboard|seller application)\b/i.test(clean);
-  if(known && !searchIntent){bubble(known,"bot");speak(known);return;}
+  if(known && !searchIntent && !marketplaceGuidanceIntent && !sellerSupportIntent){bubble(known,"bot");speak(known);return;}
   if(searchIntent){await localAnswer(clean);return;}
   if(!consent?.checked && !davimartQuestion){
    const msg="For general AI questions, turn on the optional AI setting above. I can still answer DAVIMART buyer and seller questions and help search approved marketplace listings.";
