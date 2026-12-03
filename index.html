@@ -3306,6 +3306,45 @@ async function showDashboard() {
   const user=await currentMemoryUser();
   return user.id==="4aa054c0-97c2-45c3-8c3a-9bf87f2c365c"?"admin":"buyer";
  }
+ function containsSensitiveCredentialValue(value){
+  const raw=String(value||"");
+  return /\b(?:password|passcode)\s*(?:is|:|=)\s*\S{4,}/i.test(raw)
+   || /\b(?:nin|bvn|bank account(?: number)?|account number|card number)\b\D{0,12}\d{8,19}\b/i.test(raw)
+   || /\b(?:otp|pin|cvv|security code)\b\D{0,8}\d{3,8}\b/i.test(raw)
+   || /\b(?:my|our|the)\s+(?:password|passcode|pin|otp|nin|bvn)\s+(?:is|:)\s*\S+/i.test(raw);
+ }
+ async function handlePublicKnowledgeRequest(q){
+  const raw=q.trim();
+  const remember=/^(?:please\s+)?(?:remember|save|store|keep\s+in\s+mind)\b/i.test(raw);
+  const publicIntent=/\b(?:public knowledge|public guidance|public|seller guidance|buyer guidance|customer guidance|publish|for buyers and sellers)\b/i.test(raw);
+  if(!remember||!publicIntent)return false;
+  try{
+   if(await currentDavimartRole()!=="admin"){
+    bubble("Only verified DAVIMART administrators can publish public business guidance.","bot");return true;
+   }
+   let content=raw
+    .replace(/^(?:please\s+)?(?:remember|save|store|keep\s+in\s+mind)\s*(?:that|this)?\s*[:,—-]?\s*/i,"")
+    .replace(/\s*(?:please\s+)?(?:save|store|publish)\s+this\s+as\b[\s\S]*$/i,"")
+    .trim();
+   if(!content){bubble("Please provide the public DAVIMART guidance you want to publish.","bot");return true;}
+   if(content.length>2000){bubble("Please shorten this public guidance to 2,000 characters or less.","bot");return true;}
+   if(containsSensitiveCredentialValue(content)){
+    bubble("For security, I won't publish actual passwords, PINs, OTPs, identity numbers or payment credentials. General safety instructions explaining what users must not share are allowed.","bot");return true;
+   }
+   const {data:existing,error:readError}=await aiDb.from("davimart_public_knowledge").select("id").eq("content",content).limit(1);
+   if(readError)throw readError;
+   if(existing?.length){bubble("That public DAVIMART guidance is already saved.","bot");return true;}
+   const category=/\b(verification|seller|buyer|order|delivery|fulfilment|fulfillment|payment|payout|refund|policy|must|never)\b/i.test(content)?"policy":"business";
+   const auth=await aiDb.auth.getUser();
+   const userId=auth?.data?.user?.id;
+   if(!userId)throw new Error("Please sign in with the DAVIMART administrator account before publishing public guidance.");
+   const {error}=await aiDb.from("davimart_public_knowledge").insert({content,category,is_published:true,created_by:userId});
+   if(error)throw error;
+   bubble("Published to DAVIMART public knowledge. Buyers and sellers can use this guidance. Existing knowledge was not changed.","bot");return true;
+  }catch(error){
+   bubble(error?.message||"I couldn't publish public DAVIMART guidance. Please try again.","bot");return true;
+  }
+ }
  async function handleAdminMemoryRequest(q){
   const raw=q.trim();
   const remember=/^(?:please\s+)?(?:remember|save|store|keep\s+in\s+mind|don't\s+forget|do\s+not\s+forget)\b/i.test(raw);
@@ -3378,6 +3417,7 @@ async function showDashboard() {
  async function answer(q){
   const clean=q.trim().slice(0,1800);if(!clean)return;
   bubble(clean,"user");input.value="";
+  if(await handlePublicKnowledgeRequest(clean))return;
   if(await handleAdminMemoryRequest(clean))return;
   if(await handleMemoryRequest(clean))return;
   if(/^(?:what is|calculate|work out|solve)\b/i.test(clean)||/\b(?:plus|minus|multiplied by|divided by|percent of|square root of)\b/i.test(clean)||/[0-9][+*/^%()\-][0-9]/.test(clean)){
