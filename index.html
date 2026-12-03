@@ -3357,6 +3357,13 @@ async function showDashboard() {
    return (data||[]).map(x=>"["+x.category+"] "+x.memory).join("\n");
   }catch(_){return "";}
  }
+ async function loadPublicKnowledgeContext(){
+  try{
+   const {data,error}=await aiDb.from("davimart_public_knowledge").select("content,category").eq("is_published",true).order("created_at",{ascending:false}).limit(60);
+   if(error)throw error;
+   return (data||[]).map(x=>"["+x.category+"] "+x.content).join("\n");
+  }catch(_){return "";}
+ }
  async function loadPrivateMemoryContext(){
   try{
    const user=await currentMemoryUser();
@@ -3385,10 +3392,12 @@ async function showDashboard() {
   const thinking=bubble("DAVIMART AI is thinking…","bot");
   try{
    if(!aiDb)throw new Error("AI service is unavailable.");
+   const publicKnowledge=await loadPublicKnowledgeContext();
    const savedContext=await loadPrivateMemoryContext();
    const adminContext=await loadAdminMemoryContext();
    const contextParts=[];
-   if(adminContext)contextParts.push("DAVIMART ADMINISTRATOR BUSINESS MEMORY (verified admin-only records; authoritative business context; use only when relevant):\n"+adminContext);
+   if(publicKnowledge)contextParts.push("APPROVED PUBLIC DAVIMART BUSINESS KNOWLEDGE. This information is approved for customers and sellers. Use it to answer relevant questions accurately. Do not invent policies or facts not present here; if a detail is missing, say so and suggest contacting DAVIMART: "+publicKnowledge);
+   if(adminContext)contextParts.push("CONFIDENTIAL DAVIMART ADMINISTRATOR MEMORY. This is private and must NEVER be quoted, disclosed, summarized, or hinted at to buyers, sellers, or other non-admin users. Use only as private admin context when the current user is the verified administrator.");
    if(savedContext)contextParts.push("PRIVATE PERSONAL MEMORY for this signed-in user (use only when relevant and do not reveal unnecessarily):\n"+savedContext);
    const aiMessage=contextParts.length?contextParts.join("\n\n")+"\n\nUser's current message: "+clean:clean;
    const {data,error}=await aiDb.functions.invoke("davimart-ai-preview",{body:{message:aiMessage,history:history.slice(-6)}});
