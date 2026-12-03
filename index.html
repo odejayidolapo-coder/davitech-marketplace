@@ -3309,8 +3309,10 @@ async function showDashboard() {
  async function handleAdminMemoryRequest(q){
   const raw=q.trim();
   const remember=/^(?:please\s+)?(?:remember|save|store|keep\s+in\s+mind|don't\s+forget|do\s+not\s+forget)\b/i.test(raw);
-  const recall=/\b(?:what do you remember about DAVIMART|what are DAVIMART'?s? (?:current )?(?:policies|rules)|show (?:the )?(?:admin|business) memories|list (?:the )?(?:admin|business) memories|recall (?:the )?(?:admin|business) memories)\b/i.test(raw);
-  const forget=/\b(?:forget|delete|remove|erase)\b.*\b(?:admin|business|DAVIMART|memory|memories|rule|policy|commission|reward|verification|delivery)\b/i.test(raw);
+  // Read/list requests take priority: negated delete wording must never turn a recall into a deletion.
+  const recall=/\b(?:what do you remember about DAVIMART|what are DAVIMART'?s? (?:current )?(?:policies|rules)|(?:show|list|display|view|read|review|inspect|retrieve)\b[\s\S]{0,160}\b(?:admin|administrator|business|DAVIMART)?\s*(?:memories|memory)\b|recall (?:the )?(?:admin|business) memories)\b/i.test(raw);
+  const negatedDelete=/\b(?:do not|don't|never|not to)\s+(?:(?:create|edit|change)\s*(?:,\s*)?(?:or\s*)?)*(?:delete|remove|erase)\b/i.test(raw);
+  const forget=!recall&&!negatedDelete&&/\b(?:forget|delete|remove|erase)\b.*\b(?:admin|business|DAVIMART|memory|memories|rule|policy|commission|reward|verification|delivery)\b/i.test(raw);
   if(!remember&&!recall&&!forget)return false;
   try{
    if(await currentDavimartRole()!=="admin"){
