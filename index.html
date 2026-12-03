@@ -3112,6 +3112,9 @@ async function showDashboard() {
   }finally{
    sending=false;
    if(sendButton){sendButton.disabled=false;sendButton.textContent="Send";}
+   // Keep the assistant panel open after every reply, including async search/provider paths.
+   panel.classList.add("dm-ai-open");
+   panel.setAttribute("aria-hidden","false");
    messages.scrollTop=messages.scrollHeight;
    input.focus();
   }
