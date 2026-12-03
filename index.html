@@ -3475,7 +3475,8 @@ Never advise dispatch before platform-confirmed payment. Never ask for OTP, PIN,
   const marketplaceGuidanceIntent=/\b(how|why|what|when|can i|could i|should i|do i|does|explain|guide|steps?|process|policy|policies|rules?|help me understand|tell me about|work)\b/i.test(clean)
     && /\b(davimart|buyer|buying|seller|selling|account|listing|order|checkout|payment|delivery|commission|payout|refund|cancel|voucher|reward|referral|product|service|property|verification|approval|dashboard)\b/i.test(clean);
   const searchIntent=!marketplaceGuidanceIntent && !sellerSupportIntent
-    && /\b(find me|find|search for|search|show me|browse|looking for|where can i get|i need|i want to buy|available for sale|compare prices for|cheapest|lowest price)\b/i.test(clean);
+    && /\b(find|search|show|browse|looking for|where can i get|i need|i want to buy|available|compare|cheapest|lowest price)\b/i.test(clean)
+    && /\b(products?|items?|phones?|smartphones?|power banks?|laptops?|computers?|tablets?|accessories|clothes|shoes|furniture|electronics|services?|plumbers?|electricians?|repairs?|properties?|houses?|apartments?|flats?|land|rentals?)\b/i.test(clean);
   const davimartQuestion=sellerSupportIntent || marketplaceGuidanceIntent
     || /\b(davimart|seller|buyer|listing|checkout|commission|payout|voucher|referral|order status|seller dashboard|seller application|refund|cancel|cancellation|payment|delivery|verification|approval|property|service)\b/i.test(clean);
   if(known && !searchIntent && !marketplaceGuidanceIntent && !sellerSupportIntent){bubble(known,"bot");speak(known);return;}
