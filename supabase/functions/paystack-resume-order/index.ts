@@ -13,7 +13,7 @@ Deno.serve(async(req:Request)=>{
   const {data:{user},error:authError}=await userClient.auth.getUser(auth.slice(7));if(authError||!user)return json({error:"Your session expired. Sign in again."},401);
   const body=await req.json(),orderId=String(body.order_id||""),callbackUrl=String(body.callback_url||"");
   if(!/^[0-9a-f-]{36}$/i.test(orderId))return json({error:"Invalid order."},400);
-  if(!callbackUrl.startsWith("https://")||!callbackUrl.includes("/account.html"))return json({error:"Secure account payment return URL is required."},400);
+  if(callbackUrl!=="https://davitech-marketplace-odejayidolapo-coder.vercel.app/account.html")return json({error:"Payment return URL is not an approved DAVIMART account address."},400);
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:order,error}=await admin.from("orders").select("id,buyer_id,status,payment_status,inventory_status,total,paystack_reference,paystack_transaction_id,customer_name,customer_phone,delivery_address").eq("id",orderId).maybeSingle();
   if(error)throw error;if(!order||order.buyer_id!==user.id)return json({error:"Order not found."},404);
