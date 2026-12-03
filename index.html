@@ -3246,6 +3246,7 @@ async function showDashboard() {
   const sellerSupportIntent=isSellerSupportIntent(q);
   const discoveryIntent=!sellerSupportIntent && /\b(find|search|show|browse|buy|purchase|looking for|where can i get|listings?|products?|phones?|power banks?|services?|properties?|houses?|apartments?|land for rent)\b/i.test(q);
   const known=(sellerSupportIntent || !discoveryIntent)?localKnowledge(q):null;
+  if(known){bubble(known,"bot");speak(known);return;}
   const thinking=bubble("Searching approved DAVIMART listings…","bot");
   try{
    const rows=await searchListings(q);thinking.remove();
