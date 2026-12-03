@@ -3254,15 +3254,71 @@ async function showDashboard() {
   }
  }
 
+ async function currentMemoryUser(){
+  if(!aiDb)throw new Error("Account connection is unavailable.");
+  const {data,error}=await aiDb.auth.getUser();
+  if(error||!data?.user)throw new Error("Please sign in to DAVIMART before saving or viewing your private memories.");
+  return data.user;
+ }
+ async function handleMemoryRequest(q){
+  const raw=q.trim();
+  const remember=/^(?:please\s+)?(?:remember|save|store|keep\s+in\s+mind|don't\s+forget|do\s+not\s+forget)\b/i.test(raw);
+  const recall=/\b(?:what do you remember|what did i ask you to remember|show (?:my )?(?:saved )?memories|list (?:my )?(?:saved )?memories|what have you saved about me|recall my memories)\b/i.test(raw);
+  const forget=/\b(?:forget|delete|remove|erase)\b.*\b(?:memory|memories|remembered|saved|that|this|it|about me)\b/i.test(raw);
+  if(!remember&&!recall&&!forget)return false;
+  try{
+   const user=await currentMemoryUser();
+   const {data:rows,error:readError}=await aiDb.from("davimart_ai_memories").select("id,memory").eq("user_id",user.id).order("created_at",{ascending:false}).limit(100);
+   if(readError)throw readError;
+   if(remember){
+    const memory=raw.replace(/^(?:please\s+)?(?:remember|save|store|keep\s+in\s+mind|don't\s+forget|do\s+not\s+forget)\s*(?:that|this)?\s*[:,—-]?\s*/i,"").trim();
+    if(!memory){bubble("Tell me what you want me to remember, for example: “Remember that my preferred delivery location is Ikorodu.”","bot");return true;}
+    if(memory.length>1000){bubble("Please shorten that memory to 1,000 characters or less.","bot");return true;}
+    if(/\b(password|passcode|pin|otp|one[- ]time password|nin|bvn|bank account number|card number|cvv|security code)\b/i.test(memory)){
+     bubble("For your safety, I can't save passwords, PINs, OTPs, NIN, BVN or payment-card details. Never share those in chat.","bot");return true;
+    }
+    if((rows||[]).some(x=>x.memory.toLowerCase()===memory.toLowerCase())){
+     bubble("I already have that saved in your private DAVIMART AI memories.","bot");return true;
+    }
+    const {error}=await aiDb.from("davimart_ai_memories").insert({user_id:user.id,memory});
+    if(error)throw error;
+    bubble("Saved to your private DAVIMART AI memory. I'll recall it when you're signed in to this account.","bot");return true;
+   }
+   if(recall){
+    if(!rows?.length){bubble("You don't have any saved memories yet. Say “Remember that…” followed by something you'd like me to keep.","bot");return true;}
+    bubble("Here is what I have saved privately for your DAVIMART account:\n"+rows.map((x,i)=>(i+1)+". "+x.memory).join("\n"),"bot");return true;
+   }
+   const target=raw.replace(/^.*?\b(?:forget|delete|remove|erase)\b/i,"").replace(/\b(?:my )?(?:saved )?memories?\b/ig,"").replace(/^(?:that|this|about me)\s*/i,"").trim();
+   if(!target||/\b(all|everything)\b/i.test(target)){
+    const {error}=await aiDb.from("davimart_ai_memories").delete().eq("user_id",user.id);
+    if(error)throw error;
+    bubble("I've cleared all saved memories from your private DAVIMART account.","bot");return true;
+   }
+   const matches=(rows||[]).filter(x=>x.memory.toLowerCase().includes(target.toLowerCase())||target.toLowerCase().includes(x.memory.toLowerCase()));
+   if(!matches.length){bubble("I couldn't find a saved memory matching that description. Ask me to show your saved memories first.","bot");return true;}
+   const {error}=await aiDb.from("davimart_ai_memories").delete().eq("user_id",user.id).in("id",matches.map(x=>x.id));
+   if(error)throw error;
+   bubble("Forgotten. I removed the matching item"+(matches.length>1?"s":"")+" from your private DAVIMART memories.","bot");return true;
+  }catch(error){bubble(error?.message||"I couldn't access your saved memories. Please try again.","bot");return true;}
+ }
+ async function loadPrivateMemoryContext(){
+  try{
+   const user=await currentMemoryUser();
+   const {data,error}=await aiDb.from("davimart_ai_memories").select("memory").eq("user_id",user.id).order("created_at",{ascending:false}).limit(20);
+   if(error)throw error;
+   return (data||[]).map(x=>x.memory).join("\n");
+  }catch(_){return "";}
+ }
  async function answer(q){
   const clean=q.trim().slice(0,1800);if(!clean)return;
+  bubble(clean,"user");input.value="";
+  if(await handleMemoryRequest(clean))return;
   if(/^(?:what is|calculate|work out|solve)\b/i.test(clean)||/\b(?:plus|minus|multiplied by|divided by|percent of|square root of)\b/i.test(clean)||/[0-9][+*/^%()\-][0-9]/.test(clean)){
    try{const result=safeCalculate(clean);bubble(clean,"user");input.value="";const msg="The answer is "+result.toLocaleString("en-NG",{maximumFractionDigits:8})+".";bubble(msg,"bot");speak(msg);return;}catch(_){}
   }
   const consent=document.getElementById("dmAiGroqConsent");
   const known=localKnowledge(clean);
   const searchIntent=/\\b(find|search|show|browse|buy|purchase|looking for|where can i get|listings?|products?|phones?|power banks?|services?|properties?|houses?|apartments?|land for rent)\\b/i.test(clean);
-  bubble(clean,"user");input.value="";
   if(searchIntent){await localAnswer(clean);return;}
   if(known){bubble(known,"bot");speak(known);return;}
   if(!consent?.checked){
@@ -3272,7 +3328,9 @@ async function showDashboard() {
   const thinking=bubble("DAVIMART AI is thinking…","bot");
   try{
    if(!aiDb)throw new Error("AI service is unavailable.");
-   const {data,error}=await aiDb.functions.invoke("davimart-ai-preview",{body:{message:clean,history:history.slice(-6)}});
+   const savedContext=await loadPrivateMemoryContext();
+   const aiMessage=savedContext?"The following are private saved facts or preferences the signed-in user explicitly asked DAVIMART to remember. Use them only when relevant and do not reveal them unnecessarily.\n"+savedContext+"\n\nUser's current message: "+clean:clean;
+   const {data,error}=await aiDb.functions.invoke("davimart-ai-preview",{body:{message:aiMessage,history:history.slice(-6)}});
    if(error||!data?.answer)throw new Error(data?.code||error?.message||"AI_UNAVAILABLE");
    thinking.remove();bubble(data.answer,"bot");speak(data.answer);
    history.push({role:"user",text:clean},{role:"model",text:data.answer});history=history.slice(-6);
