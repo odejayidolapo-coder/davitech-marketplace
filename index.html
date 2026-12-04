@@ -1744,7 +1744,6 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 #davimart-loading-screen{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#102b55;color:#fff;opacity:1;visibility:visible;transition:opacity .25s ease,visibility .25s ease}
 #davimart-loading-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
 .dm-loader-content{text-align:center;padding:24px;display:flex;flex-direction:column;align-items:center;gap:8px}
-.dm-loader-symbol{width:min(190px,52vw);height:auto;filter:drop-shadow(0 8px 18px rgba(0,0,0,.28))}
 .dm-loader-wordmark{font:900 clamp(42px,13vw,64px)/1 Arial,sans-serif;letter-spacing:-2px}
 .dm-loader-wordmark span{color:#e4b449}
 .dm-loader-tagline{margin:15px 0 25px;color:#dce6f4;font:600 13px/1.4 Arial,sans-serif;letter-spacing:2.2px}
@@ -1757,18 +1756,6 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 <body>
 <div id="davimart-loading-screen" role="status" aria-label="Loading DAVIMART">
   <div class="dm-loader-content">
-    <svg class="dm-loader-symbol" viewBox="0 0 180 150" role="img" aria-label="DAVIMART shopping bag logo">
-      <defs><linearGradient id="dmGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#e4a923"/></linearGradient></defs>
-      <path d="M49 38V27a41 41 0 0 1 82 0v11" fill="none" stroke="url(#dmGold)" stroke-width="10" stroke-linecap="round"/>
-      <path d="M29 40h122l12 99H17z" fill="url(#dmGold)" stroke="#ffd65e" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M55 61h60v64H55z" fill="#102b55" opacity=".96"/>
-      <path d="M65 117V71h24c21 0 32 9 32 23s-11 23-32 23z" fill="#fff"/>
-      <path d="M72 82h30M72 95h25M72 108h18" stroke="#e4b449" stroke-width="4" stroke-linecap="round"/>
-      <path d="M5 105h21l8 18h50" fill="none" stroke="#102b55" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="43" cy="132" r="6" fill="#102b55"/><circle cx="76" cy="132" r="6" fill="#102b55"/>
-      <path d="M12 57l26 0M5 69l33 0" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
-      <path d="M39 145Q115 157 172 94" fill="none" stroke="#f8cf55" stroke-width="7" stroke-linecap="round"/>
-    </svg>
     <div class="dm-loader-wordmark">DAVI<span>MART</span></div>
     <div class="dm-loader-tagline">FAST. RELIABLE. AFFORDABLE.</div>
     <div class="dm-loader-track" aria-hidden="true"></div>
