@@ -1744,8 +1744,7 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 #davimart-loading-screen{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#102b55;color:#fff;opacity:1;visibility:visible;transition:opacity .25s ease,visibility .25s ease}
 #davimart-loading-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
 .dm-loader-content{text-align:center;padding:24px;display:flex;flex-direction:column;align-items:center;gap:8px}
-.dm-loader-wordmark{font:900 clamp(42px,13vw,64px)/1 Arial,sans-serif;letter-spacing:-2px}
-.dm-loader-wordmark span{color:#e4b449}
+.dm-loader-logo{width:min(150px,42vw);height:auto;filter:drop-shadow(0 8px 18px rgba(0,0,0,.22))}
 .dm-loader-tagline{margin:15px 0 25px;color:#dce6f4;font:600 13px/1.4 Arial,sans-serif;letter-spacing:2.2px}
 .dm-loader-track{width:160px;height:4px;margin:auto;background:#ffffff30;border-radius:10px;overflow:hidden}
 .dm-loader-track:after{content:"";display:block;width:42%;height:100%;background:#e4b449;border-radius:10px;animation:dm-loader-progress .8s ease-in-out infinite alternate}
@@ -1756,7 +1755,13 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 <body>
 <div id="davimart-loading-screen" role="status" aria-label="Loading DAVIMART">
   <div class="dm-loader-content">
-    <div class="dm-loader-wordmark">DAVI<span>MART</span></div>
+    <svg class="dm-loader-logo" viewBox="0 0 64 64" role="img" aria-label="DAVIMART logo">
+      <rect width="64" height="64" rx="13" fill="#102b55"/>
+      <rect x="2" y="2" width="60" height="60" rx="11" fill="none" stroke="#e4b449" stroke-width="2"/>
+      <path d="M18 15h16c12 0 20 8 20 17S46 49 34 49H18V15zm10 9v16h6c6 0 10-3 10-8s-4-8-10-8h-6z" fill="#fff"/>
+      <path d="M13 51h38" stroke="#e4b449" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="22" cy="55" r="2.5" fill="#e4b449"/><circle cx="44" cy="55" r="2.5" fill="#e4b449"/>
+    </svg>
     <div class="dm-loader-tagline">FAST. RELIABLE. AFFORDABLE.</div>
     <div class="dm-loader-track" aria-hidden="true"></div>
   </div>
