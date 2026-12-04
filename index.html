@@ -1773,11 +1773,26 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
   var screen=document.getElementById("davimart-loading-screen");
   if(!screen)return;
   function hide(){screen.classList.add("is-hidden");screen.setAttribute("aria-hidden","true");}
+  // Show the branded loader only once per browser tab. Returning to DAVIMART
+  // with Back/Forward or a same-tab reload should reveal the page immediately.
+  var alreadySeen=false;
+  try{
+    alreadySeen=sessionStorage.getItem("davimart_loader_seen_v1")==="1";
+    if(!alreadySeen)sessionStorage.setItem("davimart_loader_seen_v1","1");
+  }catch(storageError){}
+  var navigationEntry=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];
+  if(alreadySeen||(navigationEntry&&navigationEntry.type==="back_forward")){
+    hide();
+    return;
+  }
   if(document.readyState==="complete"){setTimeout(hide,3000);}
   else{
     window.addEventListener("load",function(){setTimeout(hide,3000);},{once:true});
     setTimeout(hide,3500);
   }
+  window.addEventListener("pageshow",function(event){
+    if(event.persisted)hide();
+  });
 })();
 </script>
 
