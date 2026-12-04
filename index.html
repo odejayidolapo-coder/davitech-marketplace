@@ -3448,5 +3448,17 @@ async function showDashboard() {
 (function(){if(!document.documentElement.classList.contains("davimart-ai-widget-mode"))return;var panel=document.getElementById("dmAiPanel"),input=document.getElementById("dmAiInput"),close=document.getElementById("dmAiClose");if(close)close.addEventListener("click",function(){try{parent.postMessage({type:"davimart-ai-close"},location.origin)}catch(e){}});window.addEventListener("message",function(event){if(event.origin!==location.origin||event.source!==parent||!event.data)return;if(event.data.type==="davimart-ai-parent-open"&&panel){panel.classList.add("dm-ai-open");panel.setAttribute("aria-hidden","false");if(input)setTimeout(function(){input.focus()},100);}});})();
 </script>
 
+
+<script>
+/* Register DAVIMART's PWA service worker without caching private marketplace data. */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" })
+      .catch(function (error) {
+        console.error("DAVIMART service worker registration failed:", error);
+      });
+  });
+}
+</script>
 </body>
 </html>
