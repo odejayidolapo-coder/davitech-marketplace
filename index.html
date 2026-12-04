@@ -1785,10 +1785,10 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
     hide();
     return;
   }
-  if(document.readyState==="complete"){setTimeout(hide,5000);}
+  if(document.readyState==="complete"){setTimeout(hide,3000);}
   else{
     window.addEventListener("load",function(){setTimeout(hide,3000);},{once:true});
-    setTimeout(hide,5500);
+    setTimeout(hide,3500);
   }
   window.addEventListener("pageshow",function(event){
     if(event.persisted)hide();
