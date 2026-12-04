@@ -1739,8 +1739,40 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 }
 </style>
 
+<style>
+/* DAVIMART branded first-load screen */
+#davimart-loading-screen{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#102b55;color:#fff;opacity:1;visibility:visible;transition:opacity .25s ease,visibility .25s ease}
+#davimart-loading-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.dm-loader-content{text-align:center;padding:24px}
+.dm-loader-wordmark{font:900 clamp(30px,8vw,42px)/1 Arial,sans-serif;letter-spacing:-1.5px}
+.dm-loader-wordmark span{color:#e4b449}
+.dm-loader-tagline{margin:12px 0 22px;color:#dce6f4;font:500 12px/1.4 Arial,sans-serif;letter-spacing:2px}
+.dm-loader-track{width:130px;height:3px;margin:auto;background:#ffffff30;border-radius:10px;overflow:hidden}
+.dm-loader-track:after{content:"";display:block;width:42%;height:100%;background:#e4b449;border-radius:10px;animation:dm-loader-progress .8s ease-in-out infinite alternate}
+@keyframes dm-loader-progress{from{transform:translateX(0)}to{transform:translateX(138%) }}
+@media(prefers-reduced-motion:reduce){#davimart-loading-screen{transition:none}.dm-loader-track:after{animation:none;width:100%}}
+</style>
 </head>
 <body>
+<div id="davimart-loading-screen" role="status" aria-label="Loading DAVIMART">
+  <div class="dm-loader-content">
+    <div class="dm-loader-wordmark">DAVI<span>MART</span></div>
+    <div class="dm-loader-tagline">FAST. RELIABLE. AFFORDABLE.</div>
+    <div class="dm-loader-track" aria-hidden="true"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var screen=document.getElementById("davimart-loading-screen");
+  if(!screen)return;
+  function hide(){screen.classList.add("is-hidden");screen.setAttribute("aria-hidden","true");}
+  if(document.readyState==="complete"){setTimeout(hide,650);}
+  else{
+    window.addEventListener("load",function(){setTimeout(hide,300);},{once:true});
+    setTimeout(hide,1400);
+  }
+})();
+</script>
 
 <header class="dm-market-header">
   <div class="dm-brand-row">
