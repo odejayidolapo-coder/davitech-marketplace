@@ -1766,10 +1766,10 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
   var screen=document.getElementById("davimart-loading-screen");
   if(!screen)return;
   function hide(){screen.classList.add("is-hidden");screen.setAttribute("aria-hidden","true");}
-  if(document.readyState==="complete"){setTimeout(hide,650);}
+  if(document.readyState==="complete"){setTimeout(hide,3000);}
   else{
-    window.addEventListener("load",function(){setTimeout(hide,300);},{once:true});
-    setTimeout(hide,1400);
+    window.addEventListener("load",function(){setTimeout(hide,3000);},{once:true});
+    setTimeout(hide,3500);
   }
 })();
 </script>
