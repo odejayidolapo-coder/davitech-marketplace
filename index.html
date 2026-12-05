@@ -1756,7 +1756,7 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 #davimartSplash{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 35%,#153d79 0%,#071f50 58%,#041536 100%);opacity:1;visibility:visible;transition:opacity .32s ease,visibility .32s ease}
 #davimartSplash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
 #davimartSplash .splash-brand{display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center;color:#fff}
-#davimartSplash .splash-logo-image{display:block;width:88px;height:88px;object-fit:contain}
+#davimartSplash .splash-logo-image{display:block;width:108px;height:108px;object-fit:contain}
 #davimartSplash .splash-copy{display:flex;flex-direction:column;align-items:center;gap:9px}
 #davimartSplash .dm-brand-name{font-size:clamp(36px,9vw,54px);font-weight:900;letter-spacing:-1.5px;color:#fff;line-height:1}
 #davimartSplash .dm-brand-name span{color:#e4b449}
@@ -1771,7 +1771,7 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 
 <div id="davimartSplash" role="status" aria-label="DAVIMART is loading">
  <div class="splash-brand">
-  <img class="splash-logo-image" src="/favicon.svg" alt="DAVIMART favicon logo" width="88" height="88">
+  <img class="splash-logo-image" src="/favicon.svg" alt="DAVIMART favicon logo" width="108" height="108">
   <div class="splash-copy" aria-label="DAVIMART">
    <div class="dm-brand-name">DAVI<span>MART</span></div>
    <div class="splash-tagline">FAST • RELIABLE • AFFORDABLE</div>
@@ -1780,7 +1780,7 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
  </div>
 </div>
 <script>
-(function(){var splash=document.getElementById("davimartSplash");if(!splash)return;var hidden=false;function hide(){if(hidden)return;hidden=true;splash.classList.add("is-leaving");window.setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash)},380)}if(document.readyState==="complete")window.setTimeout(hide,650);else window.addEventListener("load",function(){window.setTimeout(hide,500)},{once:true});window.setTimeout(hide,2200)})();
+(function(){var splash=document.getElementById("davimartSplash");if(!splash)return;var hidden=false;function hide(){if(hidden)return;hidden=true;splash.classList.add("is-leaving");window.setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash)},380)}window.setTimeout(hide,5000)})();
 </script>
 
 
