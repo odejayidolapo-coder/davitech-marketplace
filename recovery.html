@@ -22,7 +22,7 @@
 const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const form=document.getElementById("formArea"),status=document.getElementById("status"),save=document.getElementById("savePassword"),mfaArea=document.getElementById("mfaArea"),totpCode=document.getElementById("totpCode");
 let recoveryReady=false,finished=false,requiresMfa=false,totpFactorId=null;
-let cancelInProgress=false;
+let cancelInProgress=false,recoveryHistoryGuarded=false;
 
 // Treat leaving password recovery as an explicit cancellation: clear only this
 // browser's Supabase session before returning to the public marketplace.
@@ -47,9 +47,16 @@ async function cancelRecovery(){
  }
 }
 
-// Also intercept Android/Chrome's physical or browser Back action.
-history.pushState({davimartRecoveryGuard:true},"",location.href);
+// Arm the Back-button guard only after the recovery form is ready.
+// Supabase may adjust browser history while processing the recovery URL;
+// those initial history events must not cancel recovery.
+function armRecoveryHistoryGuard(){
+ if(recoveryHistoryGuarded)return;
+ recoveryHistoryGuarded=true;
+ history.pushState({davimartRecoveryGuard:true},"",location.href);
+}
 window.addEventListener("popstate",()=>{
+ if(!recoveryHistoryGuarded||!recoveryReady)return;
  history.pushState({davimartRecoveryGuard:true},"",location.href);
  cancelRecovery();
 });
@@ -68,7 +75,7 @@ async function prepareRecovery(){
    if(!factor)throw new Error("No verified authenticator factor was found. Contact DAVIMART support.");
    requiresMfa=true;totpFactorId=factor.id;mfaArea.hidden=false;
   }
-  recoveryReady=true;finished=true;form.hidden=false;
+  recoveryReady=true;finished=true;form.hidden=false;armRecoveryHistoryGuard();
   status.textContent=requiresMfa?"Recovery link verified. Complete the authenticator check, then set your new password.":"Your recovery link is verified. Enter and confirm your new password below.";
  }catch(error){finished=true;status.textContent="We could not prepare secure password recovery: "+(error.message||"Please request a new recovery link.");}
 }
