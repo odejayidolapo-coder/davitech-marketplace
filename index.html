@@ -1756,11 +1756,11 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 #davimartSplash{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 35%,#153d79 0%,#071f50 58%,#041536 100%);opacity:1;visibility:visible;transition:opacity .32s ease,visibility .32s ease}
 #davimartSplash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
 #davimartSplash .splash-brand{display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center;color:#fff}
-#davimartSplash .dm-brand{max-width:none!important;justify-content:center;gap:14px}
-#davimartSplash .dm-brand-mark{width:76px;height:76px;flex-basis:76px;border-radius:20px}
-#davimartSplash .dm-brand-mark svg{width:55px;height:55px}
-#davimartSplash .dm-brand-name{font-size:clamp(36px,9vw,54px)}
-#davimartSplash .dm-brand-word small{font-size:10px;letter-spacing:2px;margin-top:9px}
+#davimartSplash .splash-logo-image{display:block;width:88px;height:88px;object-fit:contain}
+#davimartSplash .splash-copy{display:flex;flex-direction:column;align-items:center;gap:9px}
+#davimartSplash .dm-brand-name{font-size:clamp(36px,9vw,54px);font-weight:900;letter-spacing:-1.5px;color:#fff;line-height:1}
+#davimartSplash .dm-brand-name span{color:#e4b449}
+#davimartSplash .splash-tagline{font-size:10px;font-weight:800;letter-spacing:2px;color:#fff;white-space:nowrap}
 #davimartSplash .splash-loading{width:54px;height:3px;overflow:hidden;border-radius:9px;background:#ffffff35}
 #davimartSplash .splash-loading:after{content:"";display:block;width:45%;height:100%;border-radius:9px;background:#ffc400;animation:davimartSplashLoad .9s ease-in-out infinite alternate}
 @keyframes davimartSplashLoad{from{transform:translateX(0)}to{transform:translateX(125%)}}
@@ -1771,9 +1771,10 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 
 <div id="davimartSplash" role="status" aria-label="DAVIMART is loading">
  <div class="splash-brand">
-  <div class="logo davimart-brand-lockup dm-brand" aria-label="DAVIMART">
-   <span class="dm-brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M7 10h7l6.5 31.5a4 4 0 0 0 3.9 3.2h25.8a4 4 0 0 0 3.8-2.8L60 23H18" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 28h32M24 36h27" fill="none" stroke="#9a6b00" stroke-width="3.2" stroke-linecap="round"/><path d="M25 49h24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="27" cy="55" r="4.2" fill="#071f50" stroke="#071f50" stroke-width="1.5"/><circle cx="48" cy="55" r="4.2" fill="#071f50" stroke="#071f50" stroke-width="1.5"/></svg></span>
-   <span class="dm-brand-word"><span class="dm-brand-name">DAVI<span>MART</span></span><small>FAST • RELIABLE • AFFORDABLE</small></span>
+  <img class="splash-logo-image" src="/favicon.svg" alt="DAVIMART favicon logo" width="88" height="88">
+  <div class="splash-copy" aria-label="DAVIMART">
+   <div class="dm-brand-name">DAVI<span>MART</span></div>
+   <div class="splash-tagline">FAST • RELIABLE • AFFORDABLE</div>
   </div>
   <span class="splash-loading" aria-hidden="true"></span>
  </div>
