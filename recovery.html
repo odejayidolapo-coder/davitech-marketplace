@@ -22,6 +22,41 @@
 const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const form=document.getElementById("formArea"),status=document.getElementById("status"),save=document.getElementById("savePassword"),mfaArea=document.getElementById("mfaArea"),totpCode=document.getElementById("totpCode");
 let recoveryReady=false,finished=false,requiresMfa=false,totpFactorId=null;
+let cancelInProgress=false;
+
+// Treat leaving password recovery as an explicit cancellation: clear only this
+// browser's Supabase session before returning to the public marketplace.
+async function cancelRecovery(){
+ if(cancelInProgress)return;
+ cancelInProgress=true;
+ const backLink=document.getElementById("backLink");
+ backLink.textContent="Signing out securely…";
+ backLink.style.pointerEvents="none";
+ try{
+  const {error}=await db.auth.signOut({scope:"local"});
+  if(error)throw error;
+  const {data,error:checkError}=await db.auth.getSession();
+  if(checkError)throw checkError;
+  if(data.session)throw new Error("The recovery session is still active. Please try again.");
+  window.location.replace("/index.html");
+ }catch(error){
+  cancelInProgress=false;
+  backLink.textContent="← Back to DAVIMART";
+  backLink.style.pointerEvents="";
+  status.textContent="We could not safely cancel password recovery: "+(error.message||"Please try again.");
+ }
+}
+
+// Also intercept Android/Chrome's physical or browser Back action.
+history.pushState({davimartRecoveryGuard:true},"",location.href);
+window.addEventListener("popstate",()=>{
+ history.pushState({davimartRecoveryGuard:true},"",location.href);
+ cancelRecovery();
+});
+document.getElementById("backLink").addEventListener("click",event=>{
+ event.preventDefault();
+ cancelRecovery();
+});
 document.querySelectorAll(".toggle").forEach(button=>button.addEventListener("click",()=>{const input=document.getElementById(button.dataset.target),show=input.type==="password";input.type=show?"text":"password";button.textContent=show?"Hide":"Show";}));
 async function prepareRecovery(){
  if(recoveryReady)return;
