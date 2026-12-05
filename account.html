@@ -780,7 +780,19 @@ document.getElementById("registerBtn").onclick = async function(){
   password,
   options:{data:{full_name:name,role:"buyer",referral_code:(localStorage.getItem("davimart_referral_code")||new URLSearchParams(location.search).get("ref")||"").toUpperCase()},emailRedirectTo:window.location.origin+"/account.html"}
  });
- if(error){status.textContent=error.message;return;}
+ if(error){
+  const message=String(error.message||"").toLowerCase();
+  status.textContent=(message.includes("already registered")||message.includes("already exists")||message.includes("user already"))
+   ?"An account with this email already exists. Please sign in instead."
+   :error.message;
+  return;
+ }
+ // Supabase intentionally returns an empty identities array for an existing
+ // email when email confirmations are enabled, rather than exposing an auth error.
+ if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
+  status.textContent="An account with this email already exists. Please sign in instead.";
+  return;
+ }
  localStorage.removeItem("davimart_referral_code");
  status.textContent=data.session?"Account created successfully!":"Registration submitted. Check your email for confirmation.";
  if(data.session) await loadAccount();
