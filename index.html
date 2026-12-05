@@ -1779,6 +1779,17 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 (function(){
  var splash=document.getElementById("davimartSplash");
  if(!splash)return;
+ var splashSessionKey="davimart_splash_seen_v1";
+ var alreadyShown=false;
+ try{
+  alreadyShown=sessionStorage.getItem(splashSessionKey)==="1";
+  if(!alreadyShown)sessionStorage.setItem(splashSessionKey,"1");
+ }catch(_){}
+ if(alreadyShown){
+  splash.classList.add("dm-splash-hidden");
+  if(splash.parentNode)splash.parentNode.removeChild(splash);
+  return;
+ }
  window.setTimeout(function(){
   splash.classList.add("dm-splash-hidden");
   window.setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash);},500);
