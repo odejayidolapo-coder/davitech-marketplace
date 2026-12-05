@@ -1,86 +1,60 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#174b91">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#174b91">
 <title>Reset Password | DAVIMART</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#17243a;font-family:Arial,sans-serif;min-height:100vh}
-.banner{background:linear-gradient(120deg,#102b55,#2874bd);color:#fff;padding:25px 18px;text-align:center;box-shadow:0 3px 12px #102b5525}
-.brand{font-size:27px;font-weight:800;letter-spacing:.5px}.brand span{color:#f2c45e}.tagline{margin:7px 0 0;font-size:13px;color:#e5efff}
-main{width:min(100% - 30px,460px);margin:38px auto}.card{background:#fff;border-radius:15px;padding:28px 22px;box-shadow:0 8px 28px #142b4d12}
-h1{font-size:23px;color:#102b55;margin:0 0 9px}p{line-height:1.55;color:#667085;font-size:14px}
-label{display:block;font-weight:700;font-size:13px;color:#344054;margin:16px 0 7px}
-.field{position:relative}input{width:100%;padding:14px 70px 14px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
-input:focus{outline:2px solid #8bb8ed;border-color:#2874bd}.toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#174b91;font-weight:700;padding:8px;cursor:pointer}
-.requirements{background:#f5f8fc;border-radius:9px;padding:12px 14px;margin:15px 0}.requirements strong{font-size:13px;color:#344054}.requirements ul{padding-left:18px;margin:7px 0 0;color:#667085;font-size:12px;line-height:1.7}
-button.primary{width:100%;border:0;border-radius:8px;padding:14px;background:#174b91;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px}
-button:disabled{opacity:.6;cursor:not-allowed}#status{min-height:22px;font-size:13px;overflow-wrap:anywhere}.back{display:block;text-align:center;margin-top:20px;color:#174b91;text-decoration:none;font-size:14px;font-weight:700}
-footer{text-align:center;color:#98a2b3;font-size:12px;padding:20px}
-[hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#17243a;font-family:Arial,sans-serif;min-height:100vh}.banner{background:linear-gradient(120deg,#102b55,#2874bd);color:#fff;padding:25px 18px;text-align:center}.brand{font-size:27px;font-weight:800}.brand span{color:#f2c45e}.tagline{margin:7px 0 0;font-size:13px;color:#e5efff}main{width:min(100% - 30px,460px);margin:38px auto}.card{background:#fff;border-radius:15px;padding:28px 22px;box-shadow:0 8px 28px #142b4d12}h1{font-size:23px;color:#102b55;margin:0 0 9px}p{line-height:1.55;color:#667085;font-size:14px}label{display:block;font-weight:700;font-size:13px;color:#344054;margin:16px 0 7px}.field{position:relative}input{width:100%;padding:14px 70px 14px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}.toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#174b91;font-weight:700;padding:8px}.requirements{background:#f5f8fc;border-radius:9px;padding:12px 14px;margin:15px 0}.requirements ul{padding-left:18px;color:#667085;font-size:12px;line-height:1.7}button.primary{width:100%;border:0;border-radius:8px;padding:14px;background:#174b91;color:#fff;font-size:15px;font-weight:700;margin-top:10px}button:disabled{opacity:.6}#status{min-height:22px;font-size:13px;overflow-wrap:anywhere}.back{display:block;text-align:center;margin-top:20px;color:#174b91;text-decoration:none;font-size:14px;font-weight:700}footer{text-align:center;color:#98a2b3;font-size:12px;padding:20px}[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header class="banner"><div class="brand">DAVI<span>MART</span></div><div class="tagline">Fast • Reliable • Affordable</div></header>
-<main><section class="card">
-<h1>Reset your password</h1>
-<p>Create a new password for your DAVIMART account. This page only opens after Supabase verifies a valid password-recovery link.</p>
+<main><section class="card"><h1>Reset your password</h1><p>Create a new password for your DAVIMART account. This page only opens after Supabase verifies a valid password-recovery link.</p>
 <div id="formArea" hidden>
-<label for="newPassword">New password</label>
-<div class="field"><input id="newPassword" type="password" autocomplete="new-password" placeholder="Enter a new password"><button class="toggle" type="button" data-target="newPassword">Show</button></div>
-<label for="confirmPassword">Confirm new password</label>
-<div class="field"><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter it again"><button class="toggle" type="button" data-target="confirmPassword">Show</button></div>
+<div id="mfaArea" hidden><label for="totpCode">Authenticator code</label><input id="totpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter the 6-digit code"><p>Your account has two-step verification enabled. Enter the current code from your authenticator app to continue.</p></div>
+<label for="newPassword">New password</label><div class="field"><input id="newPassword" type="password" autocomplete="new-password" placeholder="Enter a new password"><button class="toggle" type="button" data-target="newPassword">Show</button></div>
+<label for="confirmPassword">Confirm new password</label><div class="field"><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter it again"><button class="toggle" type="button" data-target="confirmPassword">Show</button></div>
 <div class="requirements"><strong>Password requirements</strong><ul><li>At least 8 characters</li><li>Both password fields must match</li></ul></div>
-<button class="primary" id="savePassword" type="button">Save new password</button>
-</div>
-<p id="status" role="status" aria-live="polite">Verifying your secure password-recovery link…</p>
-<a class="back" href="index.html">← Back to DAVIMART</a>
-</section></main>
-<footer>DAVIMART by DAVITECH</footer>
+<button class="primary" id="savePassword" type="button">Save new password</button></div>
+<p id="status" role="status" aria-live="polite">Verifying your secure password-recovery link…</p><a class="back" href="index.html">← Back to DAVIMART</a></section></main><footer>DAVIMART by DAVITECH</footer>
 <script>
 const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
-const form=document.getElementById("formArea"),status=document.getElementById("status"),save=document.getElementById("savePassword");
-let recoveryReady=false,finished=false;
-document.querySelectorAll(".toggle").forEach(button=>button.addEventListener("click",()=>{
- const input=document.getElementById(button.dataset.target),show=input.type==="password";
- input.type=show?"text":"password";button.textContent=show?"Hide":"Show";
-}));
-function showRecoveryForm(){
+const form=document.getElementById("formArea"),status=document.getElementById("status"),save=document.getElementById("savePassword"),mfaArea=document.getElementById("mfaArea"),totpCode=document.getElementById("totpCode");
+let recoveryReady=false,finished=false,requiresMfa=false,totpFactorId=null;
+document.querySelectorAll(".toggle").forEach(button=>button.addEventListener("click",()=>{const input=document.getElementById(button.dataset.target),show=input.type==="password";input.type=show?"text":"password";button.textContent=show?"Hide":"Show";}));
+async function prepareRecovery(){
  if(recoveryReady)return;
- recoveryReady=true;finished=true;form.hidden=false;
- status.textContent="Your recovery link is verified. Enter and confirm your new password below.";
+ try{
+  const {data,error}=await db.auth.mfa.getAuthenticatorAssuranceLevel();if(error)throw error;
+  if(data.nextLevel==="aal2"&&data.currentLevel!=="aal2"){
+   const {data:factors,error:factorError}=await db.auth.mfa.listFactors();if(factorError)throw factorError;
+   const factor=(factors.totp||[]).find(item=>item.status==="verified");
+   if(!factor)throw new Error("No verified authenticator factor was found. Contact DAVIMART support.");
+   requiresMfa=true;totpFactorId=factor.id;mfaArea.hidden=false;
+  }
+  recoveryReady=true;finished=true;form.hidden=false;
+  status.textContent=requiresMfa?"Recovery link verified. Complete the authenticator check, then set your new password.":"Your recovery link is verified. Enter and confirm your new password below.";
+ }catch(error){finished=true;status.textContent="We could not prepare secure password recovery: "+(error.message||"Please request a new recovery link.");}
 }
-db.auth.onAuthStateChange((event,session)=>{
- // A normal signed-in session is NOT permission to reset a password.
- // Only Supabase's explicit PASSWORD_RECOVERY event unlocks this form.
- if(event==="PASSWORD_RECOVERY"&&session)showRecoveryForm();
-});
-setTimeout(()=>{
- if(!finished&&!recoveryReady){
-  finished=true;
-  status.textContent="We could not verify this recovery link. It may have expired or already been used. Return to DAVIMART and request a new password-reset email.";
- }
-},15000);
+db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"&&session)prepareRecovery();});
+setTimeout(()=>{if(!finished&&!recoveryReady){finished=true;status.textContent="We could not verify this recovery link. It may have expired or already been used. Request a new reset email."; }},15000);
 save.addEventListener("click",async()=>{
  if(!recoveryReady||save.disabled)return;
  const password=document.getElementById("newPassword").value,confirm=document.getElementById("confirmPassword").value;
  if(password.length<8){status.textContent="Your password must contain at least 8 characters.";return;}
  if(password!==confirm){status.textContent="The passwords do not match. Please check them.";return;}
- save.disabled=true;status.textContent="Updating your password securely…";
+ save.disabled=true;
  try{
-  const {error}=await db.auth.updateUser({password});
-  if(error)throw error;
-  form.hidden=true;
-  status.textContent="Your password has been changed successfully. You can now sign in using your new password.";
-  recoveryReady=false;
-  await db.auth.signOut();
- }catch(error){
-  status.textContent="We could not update your password: "+(error.message||"Please request a new recovery link.");
-  save.disabled=false;
- }
+  if(requiresMfa){
+   const code=totpCode.value.trim();if(!/^\d{6}$/.test(code))throw new Error("Enter the 6-digit code from your authenticator app.");
+   status.textContent="Verifying your authenticator code…";
+   const {data:challenge,error:challengeError}=await db.auth.mfa.challenge({factorId:totpFactorId});if(challengeError)throw challengeError;
+   const {error:verifyError}=await db.auth.mfa.verify({factorId:totpFactorId,challengeId:challenge.id,code});if(verifyError)throw verifyError;
+  }
+  status.textContent="Updating your password securely…";
+  const {error}=await db.auth.updateUser({password});if(error)throw error;
+  form.hidden=true;status.textContent="Your password has been changed successfully. You can now sign in using your new password.";recoveryReady=false;await db.auth.signOut();
+ }catch(error){status.textContent="We could not update your password: "+(error.message||"Please request a new recovery link.");save.disabled=false;}
 });
-</script>
-</body>
-</html>
+</script></body></html>
