@@ -1780,7 +1780,7 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
  </div>
 </div>
 <script>
-(function(){var splash=document.getElementById("davimartSplash");if(!splash)return;var hidden=false;function hide(){if(hidden)return;hidden=true;splash.classList.add("is-leaving");window.setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash)},380)}window.setTimeout(hide,5000)})();
+(function(){var splash=document.getElementById("davimartSplash");if(!splash)return;var seen=false;try{seen=sessionStorage.getItem("davimartSplashShown")==="1";if(!seen)sessionStorage.setItem("davimartSplashShown","1")}catch(e){}var hidden=false;function hide(){if(hidden)return;hidden=true;splash.classList.add("is-leaving");window.setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash)},380)}if(seen){hide()}else{window.setTimeout(hide,5000)}})();
 </script>
 
 
