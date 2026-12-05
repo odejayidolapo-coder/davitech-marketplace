@@ -1739,16 +1739,24 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 }
 </style>
 
+
+<style>
+/* Restore the earlier DAVIMART navy-and-gold cart wordmark. */
+.dm-brand{display:flex;align-items:center;gap:11px;width:max-content;max-width:220px!important;min-width:0;text-decoration:none;overflow:visible}
+.dm-brand-mark{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:14px;background:#ffc400;color:#071f50;border:1px solid #ffd75c;box-shadow:0 4px 12px #0002}
+.dm-brand-mark svg{width:35px;height:35px;display:block}
+.dm-brand-word{display:flex;flex-direction:column;gap:0;line-height:1}
+.dm-brand-name{display:block!important;color:#fff!important;font-size:clamp(27px,2.5vw,34px);font-weight:1000;line-height:.95;letter-spacing:-1.2px;white-space:nowrap}
+.dm-brand-name>span{color:#ffc400!important}
+.dm-brand-word small{display:block;color:#d6e2f5;font-size:8px;font-weight:900;letter-spacing:1.7px;margin-top:6px;white-space:nowrap}
+@media(max-width:700px){.dm-brand{gap:8px}.dm-brand-mark{width:43px;height:43px;flex-basis:43px}.dm-brand-mark svg{width:32px;height:32px}.dm-brand-name{font-size:29px}.dm-brand-word small{font-size:7px;letter-spacing:1.2px}}
+</style>
 </head>
 <body>
 
 <header class="dm-market-header">
   <div class="dm-brand-row">
-    <a class="logo davimart-brand-lockup" id="davimartHeaderLogo" href="#home" aria-label="DAVIMART home">
-      <span class="davimart-cart-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M5 9h5l4.2 21.1a4 4 0 0 0 3.9 3.2h18.5a4 4 0 0 0 3.8-2.8L44 17H13" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 22h20M21 27h15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="40" r="3.2" fill="currentColor"/><circle cx="36" cy="40" r="3.2" fill="currentColor"/><path d="m25 5 3 4 4-3 2 5" fill="none" stroke="#ffc400" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <span class="davimart-wordmark"><span class="davi">DAVI</span><span class="mart">MART</span><small>Fast. Reliable. Affordable.</small></span>
-      <img id="davimartHeaderLogoImage" class="logo-image" alt="DAVIMART store logo">
-    </a>
+    <a class="logo davimart-brand-lockup dm-brand" href="#home" aria-label="DAVIMART home"><span class="dm-brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" role="img" aria-label="DAVIMART shopping cart"><path d="M7 10h7l6.5 31.5a4 4 0 0 0 3.9 3.2h25.8a4 4 0 0 0 3.8-2.8L60 23H18" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 28h32M24 36h27" fill="none" stroke="#9a6b00" stroke-width="3.2" stroke-linecap="round"/><path d="M25 49h24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="27" cy="55" r="4.2" fill="#071f50" stroke="#071f50" stroke-width="1.5"/><circle cx="48" cy="55" r="4.2" fill="#071f50" stroke="#071f50" stroke-width="1.5"/></svg></span><span class="dm-brand-word"><span class="dm-brand-name">DAVI<span>MART</span></span><small>FAST • RELIABLE • AFFORDABLE</small></span></a>
     <div class="dm-header-tools">
       <a class="dm-cart-button" href="cart.html" aria-label="Shopping cart" title="Shopping cart">🛒<span id="dmCartCount" aria-live="polite">0</span></a>
       
