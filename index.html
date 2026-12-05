@@ -1751,8 +1751,35 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 .dm-brand-word small{display:block;color:#d6e2f5;font-size:8px;font-weight:900;letter-spacing:1.7px;margin-top:6px;white-space:nowrap}
 @media(max-width:700px){.dm-brand{gap:8px}.dm-brand-mark{width:43px;height:43px;flex-basis:43px}.dm-brand-mark svg{width:32px;height:32px}.dm-brand-name{font-size:29px}.dm-brand-word small{font-size:7px;letter-spacing:1.2px}}
 </style>
+
+<style id="davimart-splash-styles">
+#davimartSplash{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 35%,#153d79 0%,#071f50 58%,#041536 100%);opacity:1;visibility:visible;transition:opacity .32s ease,visibility .32s ease}
+#davimartSplash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+#davimartSplash .splash-brand{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;color:#fff}
+#davimartSplash .splash-mark{width:92px;height:92px;display:grid;place-items:center;border:2px solid #ffc400;border-radius:24px;background:linear-gradient(145deg,#fff4c7,#ffc400);box-shadow:0 12px 34px #0005}
+#davimartSplash .splash-mark svg{width:72px;height:72px;display:block}
+#davimartSplash .splash-name{font:950 clamp(34px,9vw,48px)/1 Arial,Helvetica,sans-serif;letter-spacing:-1.8px;color:#fff}
+#davimartSplash .splash-name span{color:#ffc400}
+#davimartSplash .splash-tagline{margin-top:9px;color:#e5edff;font:800 10px/1.4 Arial,Helvetica,sans-serif;letter-spacing:2px}
+#davimartSplash .splash-loading{width:54px;height:3px;margin-top:7px;overflow:hidden;border-radius:9px;background:#ffffff35}
+#davimartSplash .splash-loading:after{content:"";display:block;width:45%;height:100%;border-radius:9px;background:#ffc400;animation:davimartSplashLoad .9s ease-in-out infinite alternate}
+@keyframes davimartSplashLoad{from{transform:translateX(0)}to{transform:translateX(125%)}}
+@media(prefers-reduced-motion:reduce){#davimartSplash,#davimartSplash .splash-loading:after{transition:none;animation:none}}
+</style>
 </head>
 <body>
+
+<div id="davimartSplash" role="status" aria-label="DAVIMART is loading">
+ <div class="splash-brand">
+  <span class="splash-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M7 10h7l6.5 31.5a4 4 0 0 0 3.9 3.2h25.8a4 4 0 0 0 3.8-2.8L60 23H18" fill="none" stroke="#071f50" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 28h32M24 36h27M25 49h24" fill="none" stroke="#9a6b00" stroke-width="3.2" stroke-linecap="round"/><circle cx="27" cy="55" r="4.2" fill="#071f50"/><circle cx="48" cy="55" r="4.2" fill="#071f50"/></svg></span>
+  <div><div class="splash-name">DAVI<span>MART</span></div><div class="splash-tagline">FAST • RELIABLE • AFFORDABLE</div></div>
+  <span class="splash-loading" aria-hidden="true"></span>
+ </div>
+</div>
+<script>
+(function(){var splash=document.getElementById("davimartSplash");if(!splash)return;var hidden=false;function hide(){if(hidden)return;hidden=true;splash.classList.add("is-leaving");window.setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash)},380)}if(document.readyState==="complete")window.setTimeout(hide,650);else window.addEventListener("load",function(){window.setTimeout(hide,500)},{once:true});window.setTimeout(hide,2200)})();
+</script>
+
 
 <header class="dm-market-header">
   <div class="dm-brand-row">
