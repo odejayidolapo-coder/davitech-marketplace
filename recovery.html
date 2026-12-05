@@ -17,7 +17,7 @@
 <label for="confirmPassword">Confirm new password</label><div class="field"><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter it again"><button class="toggle" type="button" data-target="confirmPassword">Show</button></div>
 <div class="requirements"><strong>Password requirements</strong><ul><li>At least 8 characters</li><li>Both password fields must match</li></ul></div>
 <button class="primary" id="savePassword" type="button">Save new password</button></div>
-<p id="status" role="status" aria-live="polite">Verifying your secure password-recovery link…</p><a class="back" href="index.html">← Back to DAVIMART</a></section></main><footer>DAVIMART by DAVITECH</footer>
+<p id="status" role="status" aria-live="polite">Verifying your secure password-recovery link…</p><a class="back" id="signInLink" href="index.html" hidden>Continue to sign in →</a><a class="back" id="backLink" href="index.html">← Back to DAVIMART</a></section></main><footer>DAVIMART by DAVITECH</footer>
 <script>
 const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const form=document.getElementById("formArea"),status=document.getElementById("status"),save=document.getElementById("savePassword"),mfaArea=document.getElementById("mfaArea"),totpCode=document.getElementById("totpCode");
@@ -54,7 +54,9 @@ save.addEventListener("click",async()=>{
   }
   status.textContent="Updating your password securely…";
   const {error}=await db.auth.updateUser({password});if(error)throw error;
-  form.hidden=true;status.textContent="Your password has been changed successfully. You can now sign in using your new password.";recoveryReady=false;await db.auth.signOut();
+  const {error:signOutError}=await db.auth.signOut({scope:"local"});if(signOutError)throw new Error("Your password was changed, but we could not safely end the recovery session. Please close this page and contact DAVIMART support.");
+  const {data:sessionCheck,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;if(sessionCheck.session)throw new Error("Your password was changed, but this recovery session is still active. Please close this page and contact DAVIMART support.");
+  form.hidden=true;status.textContent="Your password has been changed successfully. You are now signed out. Please sign in manually with your new password and complete authenticator verification.";recoveryReady=false;document.getElementById("signInLink").hidden=false;document.getElementById("backLink").hidden=true;
  }catch(error){status.textContent="We could not update your password: "+(error.message||"Please request a new recovery link.");save.disabled=false;}
 });
 </script></body></html>
