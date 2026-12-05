@@ -71,7 +71,8 @@ document.getElementById("cancelRecovery").addEventListener("click",async(event)=
   return;
  }
  window.location.replace("/account.html");
-});\nsave.addEventListener("click",async()=>{
+});
+save.addEventListener("click",async()=>{
  if(!recoveryReady)return;
  const password=document.getElementById("newPassword").value,confirm=document.getElementById("confirmPassword").value;
  if(password.length<8){status.textContent="Your password must contain at least 8 characters.";return;}
