@@ -10,6 +10,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#102b55">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="DAVIMART">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>DAVIMART by DAVITECH | Online Marketplace in Nigeria</title>
 <meta name="description" content="Shop products and discover services and properties on DAVIMART by DAVITECH, a Nigerian online marketplace for buyers, sellers and businesses. Fast. Reliable. Affordable.">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -3400,6 +3405,18 @@ async function showDashboard() {
 
 <script>
 (function(){if(!document.documentElement.classList.contains("davimart-ai-widget-mode"))return;var panel=document.getElementById("dmAiPanel"),input=document.getElementById("dmAiInput"),close=document.getElementById("dmAiClose");if(close)close.addEventListener("click",function(){try{parent.postMessage({type:"davimart-ai-close"},location.origin)}catch(e){}});window.addEventListener("message",function(event){if(event.origin!==location.origin||event.source!==parent||!event.data)return;if(event.data.type==="davimart-ai-parent-open"&&panel){panel.classList.add("dm-ai-open");panel.setAttribute("aria-hidden","false");if(input)setTimeout(function(){input.focus()},100);}});})();
+</script>
+
+<script>
+/* DAVIMART installable app support */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/service-worker.js", { scope: "/" })
+      .catch(function (error) {
+        console.warn("DAVIMART app setup could not finish:", error);
+      });
+  });
+}
 </script>
 
 </body>
