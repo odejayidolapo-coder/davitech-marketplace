@@ -37,7 +37,7 @@ footer{text-align:center;color:#98a2b3;font-size:12px;padding:20px}
 <button class="primary" id="savePassword">Save new password</button>
 </div>
 <p id="status" role="status" aria-live="polite">Checking your secure recovery link…</p>
-<a class="back" href="index.html">← Back to DAVIMART</a>
+<a class="back" id="cancelRecovery" href="account.html">Cancel reset and return to sign in</a>
 </section></main>
 <footer>DAVIMART by DAVITECH</footer>
 <script>
@@ -57,7 +57,21 @@ db.auth.onAuthStateChange((event,session)=>{
  if(session){showRecoveryForm();return;}
  status.textContent=error?"We could not validate this recovery link. Please request a new one.":"This recovery link is invalid or has expired. Please return to DAVIMART and request another password reset.";
 })();
-save.addEventListener("click",async()=>{
+document.getElementById("cancelRecovery").addEventListener("click",async(event)=>{
+ event.preventDefault();
+ const link=event.currentTarget;
+ link.style.pointerEvents="none";
+ link.textContent="Returning to sign in…";
+ // Clear only this browser's temporary recovery session; do not revoke other sessions.
+ const {error}=await db.auth.signOut({scope:"local"});
+ if(error){
+  link.style.pointerEvents="";
+  link.textContent="Cancel reset and return to sign in";
+  status.textContent="We could not safely cancel this recovery session. Please try again.";
+  return;
+ }
+ window.location.replace("/account.html");
+});\nsave.addEventListener("click",async()=>{
  if(!recoveryReady)return;
  const password=document.getElementById("newPassword").value,confirm=document.getElementById("confirmPassword").value;
  if(password.length<8){status.textContent="Your password must contain at least 8 characters.";return;}
