@@ -2424,6 +2424,27 @@ async function updateAccountButtons() {
   document.getElementById("accountMenu").hidden = true;
 }
 
+// Revalidate authentication when Android/Chrome restores this page from its back-forward cache.
+// A cached dashboard must never remain visible after password recovery has signed the browser out.
+window.addEventListener("pageshow", async (event) => {
+  if (!event.persisted) return;
+  document.documentElement.style.visibility = "hidden";
+  try {
+    const { data: { session }, error } = await db.auth.getSession();
+    if (error || !session) {
+      location.reload();
+      return;
+    }
+    await updateAccountButtons();
+    const redirected = await davimartRequireMfa(session);
+    if (redirected) return;
+    document.documentElement.style.visibility = "visible";
+  } catch (error) {
+    console.error("DAVIMART could not revalidate the restored page:", error);
+    location.reload();
+  }
+});
+
 let davimartMfaRedirecting = false;
 async function davimartRequireMfa(session) {
   if (!session || davimartMfaRedirecting || location.pathname.endsWith("/security.html") || location.pathname.endsWith("/set-password.html")) return false;
