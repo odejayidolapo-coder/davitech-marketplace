@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "DAVIMART by DAVITECH",
+  "short_name": "DAVIMART",
+  "description": "Shop products and discover services and properties on DAVIMART, a Nigerian online marketplace.",
+  "lang": "en-NG",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#102b55",
+  "categories": ["shopping", "business"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
