@@ -10,6 +10,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#102b55">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="DAVIMART">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>DAVIMART by DAVITECH | Online Marketplace in Nigeria</title>
 <meta name="description" content="Shop products and discover services and properties on DAVIMART by DAVITECH, a Nigerian online marketplace for buyers, sellers and businesses. Fast. Reliable. Affordable.">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -1741,6 +1746,46 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 
 </head>
 <body>
+<style>
+/* DAVIMART branded launch screen */
+#davimartSplash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle at 50% 42%,#173d78 0%,#0b2857 48%,#061a3d 100%);opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
+#davimartSplash.dm-splash-hidden{opacity:0;visibility:hidden;pointer-events:none}
+#davimartSplash .dm-splash-lockup{display:flex;align-items:center;justify-content:center;gap:15px;padding:24px;animation:dmSplashReveal .8s cubic-bezier(.2,.8,.2,1) both}
+#davimartSplash .dm-splash-icon{width:76px;height:76px;flex:0 0 76px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(145deg,#fff7d7,#ffc52e);box-shadow:0 10px 32px #0005}
+#davimartSplash .dm-splash-icon svg{width:61px;height:61px}
+#davimartSplash .dm-splash-name{font-family:Arial,Helvetica,sans-serif;font-size:clamp(34px,9vw,48px);font-weight:950;letter-spacing:-2px;line-height:.95;white-space:nowrap}
+#davimartSplash .dm-splash-name .davi{color:#fff}
+#davimartSplash .dm-splash-name .mart{color:#ffc400}
+#davimartSplash .dm-splash-tagline{margin-top:9px;color:#e8efff;font:700 10px Arial,Helvetica,sans-serif;letter-spacing:2px;text-transform:uppercase}
+#davimartSplash .dm-splash-loader{width:78px;height:3px;margin-top:34px;border-radius:9px;background:#ffffff30;overflow:hidden}
+#davimartSplash .dm-splash-loader:after{content:"";display:block;width:38%;height:100%;border-radius:9px;background:#ffc400;animation:dmSplashLoad 1.2s ease-in-out infinite}
+@keyframes dmSplashReveal{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes dmSplashLoad{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+@media(prefers-reduced-motion:reduce){#davimartSplash .dm-splash-lockup,#davimartSplash .dm-splash-loader:after{animation:none}#davimartSplash{transition:none}}
+</style>
+<div id="davimartSplash" role="status" aria-label="DAVIMART is loading">
+ <div class="dm-splash-lockup">
+  <div class="dm-splash-icon" aria-hidden="true">
+   <svg viewBox="0 0 48 48"><path d="M5 9h5l4.2 21.1a4 4 0 0 0 3.9 3.2h18.5a4 4 0 0 0 3.8-2.8L44 17H13" fill="none" stroke="#092657" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 22h20M21 27h15" fill="none" stroke="#092657" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="40" r="3.2" fill="#092657"/><circle cx="36" cy="40" r="3.2" fill="#092657"/><path d="m25 5 3 4 4-3 2 5" fill="none" stroke="#c28b00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div>
+   <div class="dm-splash-name"><span class="davi">DAVI</span><span class="mart">MART</span></div>
+   <div class="dm-splash-tagline">Fast. Reliable. Affordable.</div>
+  </div>
+ </div>
+ <div class="dm-splash-loader" aria-hidden="true"></div>
+</div>
+<script>
+(function(){
+ var splash=document.getElementById("davimartSplash");
+ if(!splash)return;
+ window.setTimeout(function(){
+  splash.classList.add("dm-splash-hidden");
+  window.setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash);},500);
+ },5000);
+})();
+</script>
+
 
 <header class="dm-market-header">
   <div class="dm-brand-row">
@@ -3400,6 +3445,18 @@ async function showDashboard() {
 
 <script>
 (function(){if(!document.documentElement.classList.contains("davimart-ai-widget-mode"))return;var panel=document.getElementById("dmAiPanel"),input=document.getElementById("dmAiInput"),close=document.getElementById("dmAiClose");if(close)close.addEventListener("click",function(){try{parent.postMessage({type:"davimart-ai-close"},location.origin)}catch(e){}});window.addEventListener("message",function(event){if(event.origin!==location.origin||event.source!==parent||!event.data)return;if(event.data.type==="davimart-ai-parent-open"&&panel){panel.classList.add("dm-ai-open");panel.setAttribute("aria-hidden","false");if(input)setTimeout(function(){input.focus()},100);}});})();
+</script>
+
+<script>
+/* DAVIMART installable app support */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/service-worker.js", { scope: "/" })
+      .catch(function (error) {
+        console.warn("DAVIMART app setup could not finish:", error);
+      });
+  });
+}
 </script>
 
 </body>
