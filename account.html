@@ -636,6 +636,7 @@ async function loadAccount(){
  if(isPasswordRecovery){showPasswordRecovery();return;}
  const {data:{user},error} = await db.auth.getUser();
  if(error || !user){
+  document.getElementById("loader").style.display="none";
   authPanel.hidden = false; profilePanel.hidden = true;
   document.getElementById("wishlistItems").textContent = "Sign in to view your saved items.";
   document.getElementById("unreadNotificationCount").textContent = "";
@@ -647,6 +648,7 @@ async function loadAccount(){
  // the entire page behind the full-screen loader.
  authPanel.hidden = true;
  profilePanel.hidden = false;
+ document.getElementById("loader").style.display="none";
  document.getElementById("welcomeName").textContent="Welcome "+(user.user_metadata?.full_name||"DAVIMART Member")+"!";
  document.getElementById("welcomeEmail").textContent=user.email||"";
  document.getElementById("profileEmail").textContent="Email: "+(user.email||"");
