@@ -453,19 +453,20 @@ function openAccountDestination(destination){
  panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
-async function loadNotificationCount(userId){
+async function loadNotificationCount(){
  const count=document.getElementById("unreadNotificationCount");
- if(!userId){const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user){count.textContent="";return;}userId=user.id;}
- const {count:unread,error}=await db.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",userId).eq("is_read",false);
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError||!user){count.textContent="";return;}
+ const {count:unread,error}=await db.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false);
  count.textContent=error?"":"("+(unread||0)+" unread)";
 }
-}
 
-async function loadWishlist(userId){
+async function loadWishlist(){
  const host=document.getElementById("wishlistItems");
- if(!userId){const {data:{user},error:userError}=await db.auth.getUser();if(error||!user){host.textContent="Sign in to view your saved items.";return;}userId=user.id;}
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError||!user){host.textContent="Sign in to view your saved items.";return;}
  host.textContent="Loading your saved items…";
- const {data:saved,error}=await db.from("wishlist").select("id,item_type,item_id,created_at").eq("user_id",userId).order("created_at",{ascending:false});
+ const {data:saved,error}=await db.from("wishlist").select("id,item_type,item_id,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
  if(error){host.textContent="Could not load your wishlist: "+error.message;return;}
  if(!saved||!saved.length){host.textContent="Your wishlist is empty. Save products, services or properties while browsing DAVIMART.";return;}
  const ids=[...new Set(saved.map(item=>item.item_id))];
@@ -482,19 +483,24 @@ async function loadWishlist(userId){
   card.appendChild(title);
   const details=document.createElement("p");
   details.className="form-help";
-  details.textContent=listing?[item.item_type.charAt(0).toUpperCase()+item.item_type.slice(1),listing.category||"",listing.price!==null&&listing.price!==undefined?"₦"+Number(listing.price).toLocaleString():"",listing.location||"",listing.status==="approved"?"Available":listing.status==="pending"?"Awaiting approval":listing.status||""].filter(Boolean).join(" · "):"This listing may have been removed or is no longer available.";
+  details.textContent=listing?[
+   item.item_type.charAt(0).toUpperCase()+item.item_type.slice(1),
+   listing.category||"",
+   listing.price!==null&&listing.price!==undefined?"₦"+Number(listing.price).toLocaleString():"",
+   listing.location||"",
+   listing.status==="approved"?"Available":listing.status==="pending"?"Awaiting approval":listing.status||""
+  ].filter(Boolean).join(" · "):"This listing may have been removed or is no longer available.";
   card.appendChild(details);
   const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove from Wishlist";
   remove.onclick=async()=>{
    remove.disabled=true;
-   const {error:deleteError}=await db.from("wishlist").delete().eq("id",item.id).eq("user_id",userId);
+   const {error:deleteError}=await db.from("wishlist").delete().eq("id",item.id).eq("user_id",user.id);
    if(deleteError){details.textContent="Could not remove this item: "+deleteError.message;remove.disabled=false;return;}
    card.remove();
    if(!host.children.length)host.textContent="Your wishlist is now empty.";
   };
   card.appendChild(remove);host.appendChild(card);
  });
-}
 }
 
 const accountAvatarImage=document.getElementById("profileAvatar");
@@ -635,75 +641,83 @@ async function handlePaystackReturn(){
 async function loadAccount(){
  if(isPasswordRecovery){showPasswordRecovery();return;}
  const {data:{user},error} = await db.auth.getUser();
+
  if(error || !user){
-  document.getElementById("loader").style.display="none";
-  authPanel.hidden = false; profilePanel.hidden = true;
+  authPanel.hidden = false;
+  profilePanel.hidden = true;
   document.getElementById("wishlistItems").textContent = "Sign in to view your saved items.";
+  document.getElementById("unreadNotificationCount").textContent = "";
   document.getElementById("unreadNotificationCount").textContent = "";
   return;
  }
 
- // Reveal the account shell as soon as authentication is confirmed. Load
- // independent account sections concurrently so one slow query cannot block
- // the entire page behind the full-screen loader.
  authPanel.hidden = true;
  profilePanel.hidden = false;
- document.getElementById("loader").style.display="none";
- document.getElementById("welcomeName").textContent="Welcome "+(user.user_metadata?.full_name||"DAVIMART Member")+"!";
- document.getElementById("welcomeEmail").textContent=user.email||"";
- document.getElementById("profileEmail").textContent="Email: "+(user.email||"");
- document.getElementById("profileName").textContent="Name: "+(user.user_metadata?.full_name||"DAVIMART Member");
- document.getElementById("accountStatus").textContent="You are signed in successfully.";
- document.getElementById("wishlistItems").textContent="Loading your saved items…";
- document.getElementById("buyerOrdersStatus").textContent="Loading your orders…";
- document.getElementById("unreadNotificationCount").textContent="";
+ await loadBuyerOrders(user.id);
+ await loadWishlist();
+ await loadNotificationCount();
+document.getElementById("welcomeName").textContent =
+"Welcome " + (user.user_metadata?.full_name || "DAVIMART Member") + "!";
 
- // Non-blocking panels begin loading together; the account itself is already visible.
- Promise.allSettled([
-  loadBuyerOrders(user.id),
-  loadWishlist(user.id),
-  loadNotificationCount(user.id)
- ]);
-
+document.getElementById("welcomeEmail").textContent =
+user.email || "";
  const avatar=document.getElementById("profileAvatar"),placeholder=document.getElementById("profileAvatarPlaceholder");
  let avatarUrl=user.user_metadata?.avatar_url||"";
+ if(!avatarUrl){
+  const {data:photoFiles}=await db.storage.from("profile-photos").list(user.id,{limit:20});
+  const savedPhoto=(photoFiles||[]).find(file=>file.name==="avatar.jpg");
+  if(savedPhoto)avatarUrl=db.storage.from("profile-photos").getPublicUrl(user.id+"/avatar.jpg").data.publicUrl+"?v="+(savedPhoto.updated_at||Date.now());
+ }
  if(avatarUrl){
   avatar.onerror=()=>{avatar.hidden=true;placeholder.hidden=false;};
-  avatar.src=avatarUrl;avatar.hidden=false;placeholder.hidden=true;
-  document.getElementById("removeProfilePhoto").hidden=false;
- }else{
-  avatar.removeAttribute("src");avatar.hidden=true;placeholder.hidden=false;
-  document.getElementById("removeProfilePhoto").hidden=true;
-  // Storage lookup is optional and must not delay the account shell.
-  db.storage.from("profile-photos").list(user.id,{limit:20}).then(({data:photoFiles})=>{
-   const savedPhoto=(photoFiles||[]).find(file=>file.name==="avatar.jpg");
-   if(savedPhoto&&!user.user_metadata?.avatar_url){
-    const url=db.storage.from("profile-photos").getPublicUrl(user.id+"/avatar.jpg").data.publicUrl+"?v="+(savedPhoto.updated_at||Date.now());
-    avatar.onerror=()=>{avatar.hidden=true;placeholder.hidden=false;};
-    avatar.src=url;avatar.hidden=false;placeholder.hidden=true;document.getElementById("removeProfilePhoto").hidden=false;
-   }
-  }).catch(()=>{});
- }
+  avatar.onload=()=>{avatar.hidden=false;placeholder.hidden=true;};
+  avatar.src=avatarUrl;avatar.hidden=false;placeholder.hidden=true;document.getElementById("removeProfilePhoto").hidden=false;
+ }else{avatar.removeAttribute("src");avatar.hidden=true;placeholder.hidden=false;document.getElementById("removeProfilePhoto").hidden=true;}
+ document.getElementById("profileEmail").textContent =
+ "Email: " + (user.email || "");
 
+ const {data:profile,error:profileError} = await db
+ .from("profiles")
+ .select("full_name,role,seller_status")
+ .eq("id",user.id)
+ .single();
+
+ document.getElementById("profileName").textContent =
+ "Name: " + (user.user_metadata?.full_name || profile?.full_name || "DAVIMART Member");
+
+ document.getElementById("profileRole").textContent =
+ "Account type: " + (profile?.role || "Not available");
+
+ document.getElementById("sellerStatus").textContent =
+ "Seller application: " + (profile?.seller_status || "Not available");
+
+ const {data:verificationApps,error:verificationError} = await db
+  .from("seller_verification_applications")
+  .select("status,verified_level,submitted_at,reviewed_at,admin_notes")
+  .eq("user_id",user.id)
+  .order("created_at",{ascending:false})
+  .limit(1);
+ const latestApplication = verificationApps && verificationApps[0];
+ const statusLabels = {pending:"Pending",reviewing:"Reviewed",more_info:"Needs changes",approved:"Approved",rejected:"Rejected"};
+ const sellerLabel = latestApplication
+  ? "Seller verification: " + (statusLabels[latestApplication.status] || "Status unavailable")
+  : "Seller application: " + (profile?.seller_status || "Not available");
+ document.getElementById("sellerStatus").textContent = sellerLabel;
+ renderSellerVerificationTracker(latestApplication,verificationError);
  const adminReviewButton=document.getElementById("openSellerVerificationAdmin");
  if(user.id==="4aa054c0-97c2-45c3-8c3a-9bf87f2c365c") adminReviewButton.hidden=false;
  adminReviewButton.onclick=()=>{const panel=document.getElementById("sellerVerificationAdminPanel");panel.hidden=!panel.hidden;if(!panel.hidden)loadSellerVerificationAdmin();};
+ const applyButton = document.getElementById("applySellerBtn");
+ applyButton.hidden = profile?.seller_status === "approved" ||
+  (latestApplication && ["pending","reviewing"].includes(latestApplication.status));
 
- // Profile and verification status are independent; fetch them in parallel.
- const profileTask=db.from("profiles").select("full_name,role,seller_status").eq("id",user.id).single();
- const verificationTask=db.from("seller_verification_applications").select("status,verified_level,submitted_at,reviewed_at,admin_notes").eq("user_id",user.id).order("created_at",{ascending:false}).limit(1);
- const [profileResult,verificationResult]=await Promise.all([profileTask,verificationTask]);
- const profile=profileResult.data,profileError=profileResult.error;
- const verificationApps=verificationResult.data,verificationError=verificationResult.error;
- document.getElementById("profileName").textContent="Name: "+(user.user_metadata?.full_name||profile?.full_name||"DAVIMART Member");
- document.getElementById("profileRole").textContent="Account type: "+(profile?.role||"Not available");
- const latestApplication=verificationApps&&verificationApps[0];
- const statusLabels={pending:"Pending",reviewing:"Reviewed",more_info:"Needs changes",approved:"Approved",rejected:"Rejected"};
- document.getElementById("sellerStatus").textContent=latestApplication?"Seller verification: "+(statusLabels[latestApplication.status]||"Status unavailable"):"Seller application: "+(profile?.seller_status||"Not available");
- renderSellerVerificationTracker(latestApplication,verificationError);
- document.getElementById("applySellerBtn").hidden=profile?.seller_status==="approved"||(latestApplication&&["pending","reviewing"].includes(latestApplication.status));
- if(profileError)document.getElementById("accountStatus").textContent="Your account is signed in, but profile details could not be loaded.";
-}
+ if(profileError){
+  document.getElementById("accountStatus").textContent =
+  "Your account is signed in, but profile details could not be loaded.";
+ }else{
+  document.getElementById("accountStatus").textContent =
+  "You are signed in successfully.";
+ }
 }
 
 document.getElementById("forgotPasswordBtn").onclick = async function(){
