@@ -99,7 +99,7 @@ async function loadRelatedProducts(item) {
  const section=document.getElementById("relatedProducts");
  let matches=[];
  if(item.category){
-  const sameCategory=await db.from("listings").select("id,title,price,category,location,image_url").eq("status","approved").eq("listing_type","product").eq("category",item.category).neq("id",item.id).order("created_at",{ascending:false}).limit(8);
+  const sameCategory=await db.from("listings").select("id,title,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","product").eq("category",item.category).neq("id",item.id).order("created_at",{ascending:false}).limit(8);
   if(sameCategory.error){section.textContent="More products could not be loaded right now.";return;}
   matches=sameCategory.data||[];
  }
@@ -210,7 +210,7 @@ async function loadProduct(){
  let touchStart=0;galleryMain.addEventListener("touchstart",e=>touchStart=e.changedTouches[0].clientX,{passive:true});galleryMain.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-touchStart;if(Math.abs(dx)>45){activeImage=(activeImage+(dx<0?1:imageUrls.length-1))%imageUrls.length;mainImage.src=imageUrls[activeImage];thumbs.querySelectorAll("button").forEach((x,i)=>x.setAttribute("aria-current",String(i===activeImage)));}},{passive:true});}
  const panel=document.createElement("section");panel.className="panel";
  const title=document.createElement("h1");title.textContent=item.title||"Product";
- const price=document.createElement("div");price.className="price";price.textContent=money(item.price);
+ const price=document.createElement("div");price.className="price";price.textContent=money(item.price);\n  const original=Number(item.listing_details?.original_price||0),sale=Number(item.price||0),discount=original>sale&&sale>0?Math.round((original-sale)/original*100):0;\n  if(discount){const deal=document.createElement("div");deal.style.cssText="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 12px";const was=document.createElement("span");was.style.cssText="color:#68758b;text-decoration:line-through;font-size:15px";was.textContent=money(original);const badge=document.createElement("strong");badge.style.cssText="background:#16834a;color:#fff;padding:5px 9px;border-radius:5px;font-size:14px";badge.textContent="-"+discount+"% OFF";const saved=document.createElement("small");saved.style.color="#16834a";saved.textContent="You save "+money(original-sale);deal.append(was,badge,saved);price.after(deal);}
  const meta=document.createElement("div");meta.className="meta";meta.textContent=(item.category||"General")+" · "+(item.location||"Nigeria");
  const rule=document.createElement("div");rule.className="rule";
  const descTitle=document.createElement("h2");descTitle.textContent="Product description";
