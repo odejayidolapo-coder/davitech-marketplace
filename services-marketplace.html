@@ -79,6 +79,8 @@ button,.btn{border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor
 const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const host=document.getElementById("serviceGrid"),status=document.getElementById("status");
 let services=[];
+const initialQuery=new URLSearchParams(location.search).get("q")||"";
+document.getElementById("query").value=initialQuery;
 function addText(parent,tag,cls,value){const node=document.createElement(tag);if(cls)node.className=cls;node.textContent=value||"";parent.appendChild(node);return node;}
 function render(rows){
  host.innerHTML="";
