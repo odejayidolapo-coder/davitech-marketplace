@@ -7,7 +7,8 @@ var category=(cfg.category||"all").toLowerCase();
 var query=(params.get("q")||"").trim().toLowerCase();
 var purpose=(params.get("purpose")||"").toLowerCase();
 var db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
-var grid=document.getElementById("propertyGrid"),status=document.getElementById("propertyStatus"),input=document.getElementById("propertyQuery");
+var grid=document.getElementById("propertyGrid"),status=document.getElementById("propertyStatus"),input=document.getElementById("propertyQuery"),loader=document.getElementById("loader");
+function hideLoader(){if(loader)loader.style.display="none";}
 var rows=[];
 if(input)input.value=params.get("q")||"";
 function detailsText(x){try{return JSON.stringify(x.listing_details||{}).toLowerCase()}catch(e){return""}}
@@ -40,10 +41,11 @@ function render(){
  });
 }
 async function load(){
+ hideLoader();
  if(status)status.textContent="Loading approved property listings…";
  var result=await db.from("listings").select("id,title,description,price,category,location,image_url,listing_details,created_at").eq("status","approved").eq("listing_type","property").order("created_at",{ascending:false}).limit(500);
- if(result.error){if(status)status.textContent="Properties could not be loaded. Please refresh and try again.";grid.innerHTML='<div class="property-empty"><h2>Connection problem</h2><p>Check your internet connection and refresh this page.</p></div>';return}
- rows=result.data||[];if(status)status.textContent="Approved property listings · refreshed automatically";render();
+ if(result.error){hideLoader();if(status)status.textContent="Properties could not be loaded. Please refresh and try again.";grid.innerHTML='<div class="property-empty"><h2>Connection problem</h2><p>Check your internet connection and refresh this page.</p></div>';return}
+ rows=result.data||[];hideLoader();if(status)status.textContent="Approved property listings · refreshed automatically";render();
 }
 var form=document.getElementById("propertySearch");
 if(form)form.addEventListener("submit",function(e){e.preventDefault();var q=input?input.value.trim():"";var lower=q.toLowerCase();var target=cfg.page||"real-estate.html";var typeSelect=document.getElementById("propertyType");var selectedType=typeSelect?typeSelect.value:"";if(category==="all"&&selectedType){var selectedRoutes={Land:"land.html",House:"houses.html",Apartment:"apartments.html",Commercial:"shops.html",Rent:"real-estate.html"};target=selectedRoutes[selectedType]||target;}if(category==="all"&&!selectedType){var routes=[["land.html",/\b(land|plot|plots)\b/],["houses.html",/\b(house|houses|bungalow|duplex|terrace)\b/],["apartments.html",/\b(apartment|apartments|flat|flats|mini.?flat|studio)\b/],["shops.html",/\b(shop|shops|store|retail)\b/],["offices.html",/\b(office|offices|workspace)\b/],["short-lets.html",/\b(short.?let|short stay|serviced apartment)\b/]];var found=routes.find(function(x){return x[1].test(lower)});if(found)target=found[0];}var p=new URLSearchParams();if(q)p.set("q",q);if(purpose)p.set("purpose",purpose);if(selectedType==="Rent")p.set("purpose","rent");location.href=target+(p.toString()?"?"+p.toString():"")});
