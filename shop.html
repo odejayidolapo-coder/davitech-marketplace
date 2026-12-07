@@ -1,122 +1,86 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Shop Products in Nigeria | DAVIMART Marketplace</title>
-<meta name="description" content="Explore product categories and search the DAVIMART marketplace for phones, computers, electronics, fashion, beauty and home essentials from Nigerian sellers.">
+<meta name="description" content="Explore DAVIMART product categories in Nigeria. Find phones, computers, electronics, home essentials, fashion, beauty and more from approved Nigerian sellers.">
 <link rel="canonical" href="https://davitech-marketplace-odejayidolapo-coder.vercel.app/shop.html">
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding-bottom:85px;font-family:Arial,sans-serif;background:#f5f7fa;color:#17243a}
-header{background:#102b55;color:white;padding:18px;font-size:22px;font-weight:bold}
+body{margin:0;padding-bottom:90px;font-family:Arial,sans-serif;background:#f5f7fa;color:#17243a}
+header{background:#102b55;color:#fff;padding:17px 18px;font-size:21px;font-weight:800}
 header span{color:#e4b449}
-.search-area{background:white;padding:22px 16px;text-align:center}
-h1{color:#102b55}
-.search-box{display:flex;gap:8px;max-width:650px;margin:20px auto}
-input,select{padding:13px;border:1px solid #ccd3dd;border-radius:7px;font-size:15px;min-width:0}
-input{flex:1}
-button{background:#102b55;color:white;border:0;border-radius:7px;padding:13px 20px;font-weight:bold}
-.filters{padding:18px;max-width:900px;margin:auto}
-.filters h3{color:#102b55}
-.filter-links{display:flex;flex-wrap:wrap;gap:9px}
-.filter-links a{background:white;padding:11px 14px;border-radius:20px;text-decoration:none;color:#102b55;border:1px solid #e1e5eb;font-size:13px}
-.results{background:white;margin:15px;padding:25px 16px;border-radius:12px;text-align:center}
-.results h2{color:#102b55}
-.empty-icon{font-size:48px}
-.bottom-nav{position:fixed;bottom:0;left:0;width:100%;display:flex;background:white;border-top:2px solid #e4b449;z-index:10}
-.bottom-nav a{flex:1;text-align:center;text-decoration:none;color:#102b55;font-size:11px;font-weight:900;padding:10px 2px}
-.bottom-nav span{display:block;font-size:21px;margin-bottom:4px}
-#loader{position:fixed;inset:0;background:white;display:grid;place-items:center;z-index:100;color:#102b55;font-weight:bold}
-@media(max-width:450px){.search-box{flex-wrap:wrap}.search-box input{width:100%;flex-basis:100%}.search-box button{flex:1}}
-</style>
-<style>
-/* Consistent, mobile-safe DAVIMART marketplace navigation */
-.dm-bottom-nav,.bottom-nav{display:none}
-@media(max-width:700px){
- .dm-bottom-nav,.bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:3000;justify-content:space-around;align-items:stretch;gap:0;padding:7px 3px calc(7px + env(safe-area-inset-bottom));background:#071f50;border-top:2px solid #ffc400;box-shadow:0 -3px 14px #071f5022}
- .dm-bottom-nav a,.bottom-nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 1px;color:#fff;font-size:10px;font-weight:800;text-decoration:none;text-align:center;white-space:nowrap}
- .dm-bottom-nav a span,.bottom-nav a span{font-size:20px;line-height:1.1}
- .dm-bottom-nav a[aria-current="page"],.bottom-nav a[aria-current="page"]{color:#ffc400}
- .dm-bottom-nav a:focus-visible,.bottom-nav a:focus-visible{outline:2px solid #ffc400;outline-offset:-2px;border-radius:7px}
- body{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
-}
-@media (min-width: 701px) {
-  .dm-bottom-nav, .bottom-nav {
-    display: flex !important;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 3000;
-    width: 100%;
-    box-sizing: border-box;
-    flex-direction: row;
-    justify-content: space-around;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 18px;
-    background: #071f50;
-    border-top: 2px solid #ffc400;
-    box-shadow: 0 -3px 14px rgba(7,31,80,.14);
-  }
-  .dm-bottom-nav a, .bottom-nav a {
-    display: flex;
-    flex: 1;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-width: 0;
-    padding: 8px 6px;
-    color: #fff;
-    font-size: 13px;
-    font-weight: 800;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .dm-bottom-nav a span, .bottom-nav a span { font-size: 18px; }
-  .dm-bottom-nav a:hover, .bottom-nav a:hover { color: #ffc400; }
-  body { padding-bottom: 62px !important; }
-}
+.search-area{background:#fff;padding:24px 16px 20px;text-align:center}
+h1{margin:0 0 8px;color:#102b55;font-size:clamp(25px,5vw,34px)}
+.search-area p{margin:0;color:#596579}
+.search-box{display:flex;gap:8px;max-width:650px;margin:19px auto 0}
+input{flex:1;min-width:0;padding:14px;border:1px solid #ccd3dd;border-radius:8px;font-size:15px}
+button{background:#102b55;color:#fff;border:0;border-radius:8px;padding:13px 20px;font-weight:bold;cursor:pointer}
+main{max-width:1100px;margin:auto;padding:18px 15px}
+.section-heading{margin:5px 2px 14px}
+.section-heading h2{color:#102b55;margin:0 0 5px;font-size:22px}
+.section-heading p{margin:0;color:#667085;font-size:14px}
+.category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.category-card{display:block;overflow:hidden;background:#fff;border:1px solid #e3e8ef;border-radius:12px;text-decoration:none;color:#102b55;box-shadow:0 2px 8px #102b550d;transition:transform .15s,box-shadow .15s}
+.category-card:hover{transform:translateY(-2px);box-shadow:0 5px 16px #102b5518}
+.category-card img{display:block;width:100%;height:145px;object-fit:cover;background:#e9edf3}
+.category-card strong{display:block;padding:12px 11px;font-size:15px}
+.results{background:#fff;margin:22px 0 0;padding:23px 16px;border:1px solid #e3e8ef;border-radius:12px;text-align:center}
+.empty-icon{font-size:38px}
+.results h2{color:#102b55;margin:7px 0}
+.results p{color:#667085;margin:0 auto;max-width:560px;line-height:1.5}
+.intro{margin:18px 2px 0;color:#667085;font-size:14px;line-height:1.55}
+.seller-cta{margin-top:18px;background:#102b55;color:#fff;border-radius:12px;padding:17px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.seller-cta p{margin:5px 0 0;color:#e4eaf4;font-size:13px}
+.seller-cta a{background:#e4b449;color:#102b55;padding:10px 14px;border-radius:7px;text-decoration:none;font-weight:bold;font-size:13px}
+.bottom-nav{position:fixed;bottom:0;left:0;width:100%;display:flex;z-index:3000;justify-content:space-around;align-items:center;padding:9px 3px calc(9px + env(safe-area-inset-bottom));background:#071f50;border-top:2px solid #ffc400;box-shadow:0 -3px 14px #071f5022}
+.bottom-nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#fff;font-size:10px;font-weight:800;text-align:center}
+.bottom-nav a span{font-size:20px}
+.bottom-nav a[aria-current=page]{color:#ffc400}
+#loader{position:fixed;inset:0;background:#fff;display:grid;place-items:center;z-index:4000;color:#102b55;font-weight:bold}
+@media(max-width:650px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.category-card img{height:125px}.category-card strong{font-size:14px}.search-box{flex-wrap:wrap}.search-box input{flex-basis:100%;width:100%}.search-box button{width:100%}}
 </style>
 <script src="assets/davimart-ai-sitewide.js" defer></script>
 </head>
 <body>
-
 <div id="loader">Loading DAVIMART Shop...</div>
-
 <header>DAVIMART <span>by DAVITECH</span></header>
-
 <section class="search-area">
-<h1>Explore the Marketplace</h1>
-<p>Search for products and discover what you need.</p>
+<h1>Shop Products on DAVIMART</h1>
+<p>Explore products and categories from Nigerian sellers.</p>
 <form class="search-box" id="searchForm">
-<input id="searchInput" type="search" placeholder="Search products, brands..." >
+<input id="searchInput" type="search" placeholder="Search products, brands..." aria-label="Search products and brands">
 <button type="submit">SEARCH</button>
 </form>
 </section>
-
-<section class="filters">
-<h3>Browse Categories</h3>
-<div class="filter-links">
-<a href="shop.html?category=Phones">📱 Phones</a>
-<a href="shop.html?category=Computing">💻 Computing</a>
-<a href="shop.html?category=Electronics">📺 Electronics</a>
-<a href="shop.html?category=Home">🏠 Home & Living</a>
-<a href="shop.html?category=Fashion">👗 Fashion</a>
-<a href="shop.html?category=Beauty">💄 Beauty</a>
-<a href="shop.html?category=Other">🛍️ Other Products</a>
+<main>
+<section aria-labelledby="categoryTitle">
+<div class="section-heading">
+<h2 id="categoryTitle">Shop by Category</h2>
+<p>Choose a category to explore marketplace listings.</p>
+</div>
+<div class="category-grid">
+<a class="category-card" href="shop.html?category=Phones"><img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=80" alt="Smartphone product"><strong>📱 Phones &amp; Tablets</strong></a>
+<a class="category-card" href="shop.html?category=Computing"><img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=700&q=80" alt="Laptop computer"><strong>💻 Computers &amp; Accessories</strong></a>
+<a class="category-card" href="shop.html?category=Electronics"><img src="https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=700&q=80" alt="Consumer electronics"><strong>📺 Electronics</strong></a>
+<a class="category-card" href="shop.html?category=Home"><img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=700&q=80" alt="Home furniture and decor"><strong>🏠 Home &amp; Kitchen</strong></a>
+<a class="category-card" href="shop.html?category=Fashion"><img src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=700&q=80" alt="Women's fashion dress"><strong>👗 Fashion</strong></a>
+<a class="category-card" href="shop.html?category=Beauty"><img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=80" alt="Beauty and makeup products"><strong>💄 Beauty</strong></a>
+<a class="category-card" href="shop.html?category=Other"><img src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?auto=format&fit=crop&w=700&q=80" alt="Shoes and accessories"><strong>🛍️ Other Products</strong></a>
 </div>
 </section>
-
-<section class="results">
+<section class="results" aria-live="polite">
 <div class="empty-icon">🛍️</div>
-<h2 id="resultHeading">All Products</h2>
-<p id="resultDescription">There are no approved product listings available yet. Please check back soon.</p>
+<h2 id="resultHeading">Marketplace Listings</h2>
+<p id="resultDescription">No approved products are available yet. New seller listings will appear here after review.</p>
 </section>
-
+<p class="intro">DAVIMART is a Nigerian online marketplace connecting shoppers with sellers across phones, computers, electronics, home essentials, fashion and beauty. Product images above help you explore categories; products for sale appear here only after seller review and approval.</p>
+<section class="seller-cta">
+<div><strong>Are you a seller?</strong><p>Create an account and apply to list your products on DAVIMART.</p></div>
+<a href="account.html">Join as a Seller</a>
+</section>
+</main>
 <nav class="bottom-nav" aria-label="Main navigation">
 <a href="index.html"><span>⌂</span>Home</a>
 <a href="shop.html" aria-current="page"><span>▦</span>Shop</a>
@@ -124,36 +88,26 @@ button{background:#102b55;color:white;border:0;border-radius:7px;padding:13px 20
 <a href="real-estate.html"><span>⌂</span>Properties</a>
 <a href="account.html"><span>♙</span>Account</a>
 </nav>
-
 <script>
-const params = new URLSearchParams(window.location.search);
-const category = params.get("category");
-const query = params.get("q");
-
+const params=new URLSearchParams(window.location.search);
+const category=params.get("category");
+const query=params.get("q");
 if(category){
- document.getElementById("resultHeading").textContent = category + " Products";
- document.getElementById("resultDescription").textContent =
- "No approved listings are available in " + category + " yet.";
+ document.getElementById("resultHeading").textContent=category+" Listings";
+ document.getElementById("resultDescription").textContent="No approved "+category+" products are available yet. Please check back as sellers add approved listings.";
 }
-
 if(query){
- document.getElementById("resultHeading").textContent = 'Search results for "' + query + '"';
+ document.getElementById("resultHeading").textContent='Search results for "'+query+'"';
+ document.getElementById("resultDescription").textContent="No approved products matched this search yet. Try another product name or browse a category.";
+ document.getElementById("searchInput").value=query;
 }
-
 document.getElementById("searchForm").addEventListener("submit",function(event){
  event.preventDefault();
- const value = document.getElementById("searchInput").value.trim();
- if(value){
-  window.location.href = "shop.html?q=" + encodeURIComponent(value);
- }
+ const value=document.getElementById("searchInput").value.trim();
+ if(value)window.location.href="shop.html?q="+encodeURIComponent(value);
 });
-
-window.addEventListener("load",function(){
- document.getElementById("loader").style.display="none";
-});
+window.addEventListener("load",function(){document.getElementById("loader").style.display="none";});
 </script>
-
-
 <script src="assets/davimart-navigation.js" defer></script>
 </body>
 </html>
