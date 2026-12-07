@@ -33,6 +33,13 @@ button{background:#102b55;color:white;border:0;border-radius:7px;padding:13px 18
 .bottom-nav span{display:block;font-size:21px;margin-bottom:4px}
 #loader{position:fixed;inset:0;background:white;display:grid;place-items:center;z-index:100;color:#102b55;font-weight:bold}
 @media(max-width:450px){.search form{flex-wrap:wrap}.search form input,.search form select{width:100%;flex-basis:100%}.search form button{width:100%}}
+
+.property-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.property-category-card{display:block;min-width:0;background:#fff;border:1px solid #e1e5eb;border-radius:12px;overflow:hidden;text-decoration:none;color:#102b55;box-shadow:0 3px 12px #071f500d}
+.property-category-card img{display:block;width:100%;height:145px;object-fit:cover;background:#e9edf3}
+.property-category-card strong{display:block;padding:12px;font-size:15px}
+.property-category-card small{display:block;padding:0 12px 12px;color:#667085;line-height:1.4}
+@media(max-width:600px){.property-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.property-category-card img{height:115px}}
 </style>
 <style>
 /* Consistent, mobile-safe DAVIMART marketplace navigation */
@@ -114,15 +121,14 @@ button{background:#102b55;color:white;border:0;border-radius:7px;padding:13px 18
 
 <section class="categories">
 <h2>Explore Property Categories</h2>
-<div class="category-links">
-<a href="real-estate.html?type=Land">🌳 Land</a>
-<a href="real-estate.html?type=House">🏠 Houses</a>
-<a href="real-estate.html?type=Apartment">🏢 Apartments</a>
-<a href="real-estate.html?type=Commercial">🏬 Commercial</a>
-<a href="real-estate.html?type=Rent">🔑 For Rent</a>
-<a href="real-estate.html?type=Sale">🏡 For Sale</a>
-</div>
-</section>
+<div class="property-category-grid">
+<a class="property-category-card" href="land.html"><img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80" alt="Land"><strong>🌳 Land</strong><small>Residential and commercial plots</small></a>
+<a class="property-category-card" href="houses.html"><img src="https://images.unsplash.com/photo-160059６542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80" alt="Houses"><strong>🏠 Houses</strong><small>Detached and semi-detached homes</small></a>
+<a class="property-category-card" href="apartments.html"><img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80" alt="Apartments"><strong>🏢 Apartments</strong><small>Flats and apartments</small></a>
+<a class="property-category-card" href="shops.html"><img src="https://images.unsplash.com/photo-1604328698692-f76ea9498e76?auto=format&fit=crop&w=900&q=80" alt="Shops"><strong>🏬 Shops</strong><small>Retail and commercial spaces</small></a>
+<a class="property-category-card" href="offices.html"><img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80" alt="Offices"><strong>🏢 Offices</strong><small>Workspaces and office units</small></a>
+<a class="property-category-card" href="short-lets.html"><img src="https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80" alt="Short lets"><strong>🔑 Short Lets</strong><small>Temporary stays and furnished homes</small></a>
+</div></section>
 
 <section class="results" style="max-width:1100px;margin:18px auto;padding:22px 16px;text-align:left">
 <h2 id="resultHeading">Available Properties</h2><p id="resultDescription" class="note">Browse approved properties.</p>
@@ -138,35 +144,8 @@ button{background:#102b55;color:white;border:0;border-radius:7px;padding:13px 18
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-const params=new URLSearchParams(location.search);
-const type=params.get("type"),query=(params.get("q")||"").trim().toLowerCase();
-const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
-const grid=document.getElementById("propertyGrid");
-if(type)document.getElementById("resultHeading").textContent=type+" Properties";
-if(query)document.getElementById("resultHeading").textContent='Property search results for "'+query+'"';
-document.getElementById("propertySearch").addEventListener("submit",e=>{e.preventDefault();const q=document.getElementById("propertyQuery").value.trim(),t=document.getElementById("propertyType").value,p=new URLSearchParams();if(q)p.set("q",q);if(t)p.set("type",t);location.href="real-estate.html"+(p.toString()?"?"+p.toString():"");});
-async function loadProperties(){
- let req=db.from("listings").select("id,title,description,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","property").order("created_at",{ascending:false});
- if(type&&["Land","House","Apartment","Commercial"].includes(type))req=req.ilike("listing_details->>property_type","%"+type+"%");
- if(type==="Rent")req=req.eq("listing_details->>purpose","rent");
- if(type==="Sale")req=req.eq("listing_details->>purpose","sale");
- const {data,error}=await req.limit(60);grid.innerHTML="";
- if(error){grid.textContent="Properties could not be loaded. Please refresh and try again.";return;}
- const rows=(data||[]).filter(x=>!query||[x.title,x.description,x.category,x.location,x.listing_details?.property_type].join(" ").toLowerCase().includes(query));
- if(!rows.length){grid.textContent="No approved properties match this search yet. Please check back soon.";return;}
- rows.forEach(item=>{
-  const card=document.createElement("a");card.href="property.html?id="+encodeURIComponent(item.id);card.style.cssText="display:block;background:#fff;border:1px solid #e1e6ee;border-radius:12px;overflow:hidden;color:#17243a;text-decoration:none;box-shadow:0 3px 12px #071f500d";
-  const img=document.createElement("img");img.src=item.image_url||"";img.alt=item.title||"Property";img.style.cssText="width:100%;height:190px;object-fit:cover;background:#eef2f7";card.appendChild(img);
-  const body=document.createElement("div");body.style.cssText="padding:14px";
-  const name=document.createElement("h3");name.textContent=item.title||"Property";name.style.cssText="font-size:17px;margin:0 0 8px;color:#102b55";
-  const price=document.createElement("strong");price.textContent="₦"+Number(item.price||0).toLocaleString("en-NG")+(item.listing_details?.purpose==="rent"?" / rent":"");price.style.cssText="font-size:19px;color:#102b55";
-  const meta=document.createElement("p");meta.textContent=[item.listing_details?.purpose||"Property",item.listing_details?.property_type||item.category,item.location].filter(Boolean).join(" · ");meta.style.cssText="font-size:13px;color:#667085;line-height:1.5";
-  body.append(name,price,meta);card.appendChild(body);grid.appendChild(card);
- });
-}
-loadProperties().finally(()=>document.getElementById("loader").style.display="none");
-</script>>
+<script src="assets/davimart-properties.js" defer></script>
+
 
 <script src="assets/davimart-navigation.js" defer></script>
 </body>
