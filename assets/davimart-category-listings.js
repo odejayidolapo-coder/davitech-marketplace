@@ -3,7 +3,8 @@
 "use strict";
 var root=document.getElementById("categoryListings"); if(!root)return;
 var category=(root.getAttribute("data-category")||"all").toLowerCase();
-var input=document.getElementById("searchInput"),status=document.getElementById("listingStatus");\nvar initialQuery=new URLSearchParams(window.location.search).get("q");if(input&&initialQuery)input.value=initialQuery;
+var input=document.getElementById("searchInput"),status=document.getElementById("listingStatus");
+var initialQuery=new URLSearchParams(window.location.search).get("q");if(input&&initialQuery)input.value=initialQuery;
 var base="https://vaghptbqfjvfhjdhpxrz.supabase.co",key="sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p",products=[];
 var patterns={
 fashion:/dress|fashion|cloth|apparel|shoe|footwear|trouser|jean|shirt|wear|bag|accessor/i,
