@@ -71,9 +71,9 @@ main{max-width:1100px;margin:auto;padding:18px 15px}
 </div>
 </section>
 <section class="results" aria-live="polite">
-<div class="empty-icon">🛍️</div>
 <h2 id="resultHeading">Marketplace Listings</h2>
-<p id="resultDescription">No approved products are available yet. New seller listings will appear here after review.</p>
+<p id="listingStatus" class="listing-status">Loading approved listings…</p>
+<div id="categoryListings" class="live-product-grid" data-category="all"><div class="category-empty"><p>Loading approved products…</p></div></div>
 </section>
 <p class="intro">DAVIMART is a Nigerian online marketplace connecting shoppers with sellers across phones, computers, electronics, home essentials, fashion and beauty. Product images above help you explore categories; products for sale appear here only after seller review and approval.</p>
 <section class="seller-cta">
@@ -88,17 +88,18 @@ main{max-width:1100px;margin:auto;padding:18px 15px}
 <a href="real-estate.html"><span>⌂</span>Properties</a>
 <a href="account.html"><span>♙</span>Account</a>
 </nav>
+<script src="assets/davimart-category-listings.js" defer></script>
 <script>
 const params=new URLSearchParams(window.location.search);
 const category=params.get("category");
 const query=params.get("q");
 if(category){
  document.getElementById("resultHeading").textContent=category+" Listings";
- document.getElementById("resultDescription").textContent="No approved "+category+" products are available yet. Please check back as sellers add approved listings.";
+
 }
 if(query){
  document.getElementById("resultHeading").textContent='Search results for "'+query+'"';
- document.getElementById("resultDescription").textContent="No approved products matched this search yet. Try another product name or browse a category.";
+
  document.getElementById("searchInput").value=query;
 }
 document.getElementById("searchForm").addEventListener("submit",function(event){
