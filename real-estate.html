@@ -34,7 +34,7 @@ button{background:#102b55;color:white;border:0;border-radius:7px;padding:13px 18
 #loader{position:fixed;inset:0;background:white;display:grid;place-items:center;z-index:100;color:#102b55;font-weight:bold}
 @media(max-width:450px){.search form{flex-wrap:wrap}.search form input,.search form select{width:100%;flex-basis:100%}.search form button{width:100%}}
 
-.property-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.property-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.property-card{display:block;background:#fff;border:1px solid #e1e5eb;border-radius:12px;overflow:hidden;color:#17243a;text-decoration:none}.property-card img{width:100%;height:190px;object-fit:cover}.property-card-body{padding:13px}.property-card h3{color:#102b55;font-size:16px;margin:0 0 8px}.property-card strong{color:#102b55;font-size:19px}.property-card p{color:#667085;font-size:13px;line-height:1.5}.property-empty{grid-column:1/-1;background:#fff;padding:26px;text-align:center;border-radius:12px;color:#667085}.property-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .property-category-card{display:block;min-width:0;background:#fff;border:1px solid #e1e5eb;border-radius:12px;overflow:hidden;text-decoration:none;color:#102b55;box-shadow:0 3px 12px #071f500d}
 .property-category-card img{display:block;width:100%;height:145px;object-fit:cover;background:#e9edf3}
 .property-category-card strong{display:block;padding:12px;font-size:15px}
@@ -123,7 +123,7 @@ button{background:#102b55;color:white;border:0;border-radius:7px;padding:13px 18
 <h2>Explore Property Categories</h2>
 <div class="property-category-grid">
 <a class="property-category-card" href="land.html"><img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80" alt="Land"><strong>🌳 Land</strong><small>Residential and commercial plots</small></a>
-<a class="property-category-card" href="houses.html"><img src="https://images.unsplash.com/photo-160059６542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80" alt="Houses"><strong>🏠 Houses</strong><small>Detached and semi-detached homes</small></a>
+<a class="property-category-card" href="houses.html"><img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80" alt="Houses"><strong>🏠 Houses</strong><small>Detached and semi-detached homes</small></a>
 <a class="property-category-card" href="apartments.html"><img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80" alt="Apartments"><strong>🏢 Apartments</strong><small>Flats and apartments</small></a>
 <a class="property-category-card" href="shops.html"><img src="https://images.unsplash.com/photo-1604328698692-f76ea9498e76?auto=format&fit=crop&w=900&q=80" alt="Shops"><strong>🏬 Shops</strong><small>Retail and commercial spaces</small></a>
 <a class="property-category-card" href="offices.html"><img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80" alt="Offices"><strong>🏢 Offices</strong><small>Workspaces and office units</small></a>
