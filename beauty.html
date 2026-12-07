@@ -20,21 +20,20 @@ main{max-width:1080px;margin:auto;padding:20px 15px}.search-box{display:flex;gap
 .bottom-nav{position:fixed;bottom:0;left:0;width:100%;display:flex;z-index:3000;justify-content:space-around;align-items:center;padding:9px 3px calc(9px + env(safe-area-inset-bottom));background:#071f50;border-top:2px solid #ffc400;box-shadow:0 -3px 14px #071f5022}
 .bottom-nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#fff;font-size:10px;font-weight:800;text-align:center}.bottom-nav a span{font-size:20px}
 @media(max-width:650px){.hero-inner{grid-template-columns:1fr}.hero img{height:170px}.search-box{flex-wrap:wrap}.search-box input{flex-basis:100%;width:100%}.search-box button{width:100%}}
-</style>
+.live-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.live-product-card{display:block;overflow:hidden;background:#fff;border:1px solid #e3e8ef;border-radius:12px;text-decoration:none;color:#17243a;box-shadow:0 2px 8px #102b550d}.live-product-card img{display:block;width:100%;height:190px;object-fit:contain;background:#fff}.live-product-info{padding:12px}.live-product-info h3{margin:0 0 8px;color:#102b55;font-size:16px}.live-product-price{font-size:19px;font-weight:900;color:#102b55;margin:8px 0}.live-product-meta{font-size:12px;color:#667085}.live-product-info p{font-size:13px;color:#596579;line-height:1.45}.live-product-link{display:inline-block;color:#174b91;font-weight:800;font-size:13px;margin-top:5px}.product-no-image{height:190px;display:grid;place-items:center;background:#eef1f5;color:#667085;font-size:12px}.category-empty{grid-column:1/-1;background:#fff;padding:28px 16px;border:1px solid #e3e8ef;border-radius:12px;text-align:center}.category-empty h2{color:#102b55}.category-empty p{color:#667085;line-height:1.6}.listing-status{text-align:center;color:#667085;font-size:12px;margin:-10px auto 18px}@media(max-width:450px){.live-product-grid{gap:9px}.live-product-card img,.product-no-image{height:145px}.live-product-info{padding:9px}.live-product-info h3{font-size:14px}.live-product-price{font-size:17px}}</style>
 <script src="assets/davimart-ai-sitewide.js" defer></script>
 </head>
 <body>
 <header>DAVIMART <span>by DAVITECH</span></header>
-<section class="hero"><div class="hero-inner"><div><div class="eyebrow">SHOP BY CATEGORY</div><h1>💄 Beauty</h1><p>Explore beauty, skincare and personal-care products from approved sellers.</p></div><img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1000&q=80" alt="Beauty category illustration"></div></section>
+<section class="hero"><div class="hero-inner"><div><div class="eyebrow">SHOP BY CATEGORY</div><h1>💄 Beauty</h1><p>Explore beauty, skincare and personal-care products from approved sellers.</p></div><img src="https://images.unsplash.com/photo-1596462502278-27bfdc40348?auto=format&fit=crop&w=1000&q=80" alt="Beauty category illustration"></div></section>
 <main>
-<form class="search-box" id="searchForm"><input id="searchInput" type="search" placeholder="Search beauty..." aria-label="Search Beauty"><button type="submit">SEARCH</button></form>
-<section class="results" aria-live="polite"><div class="empty-icon">🛍️</div><h2 id="resultHeading">Beauty Listings</h2><p id="resultDescription">There are no approved beauty products available yet. Approved seller listings will appear here after DAVIMART review. Please check back soon.</p></section>
-<a class="back" href="shop.html">← Browse all categories</a>
+<form class="search-box" id="searchForm" onsubmit="return false"><input id="searchInput" type="search" placeholder="Search beauty..." aria-label="Search Beauty"><button type="submit">SEARCH</button></form><p id="listingStatus" class="listing-status">Loading approved listings…</p><div id="categoryListings" class="live-product-grid" data-category="beauty"><div class="category-empty"><p>Loading approved products…</p></div></div><a class="back" href="shop.html">← Browse all categories</a>
 <section class="seller-cta"><div><strong>Are you a seller?</strong><p>Apply to list your beauty products on DAVIMART.</p></div><a href="account.html">Join as a Seller</a></section>
 </main>
 <nav class="bottom-nav" aria-label="Main navigation"><a href="index.html"><span>⌂</span>Home</a><a href="shop.html"><span>▦</span>Shop</a><a href="services-marketplace.html"><span>▣</span>Services</a><a href="real-estate.html"><span>⌂</span>Properties</a><a href="account.html"><span>♙</span>Account</a></nav>
 <script>
 document.getElementById("searchForm").addEventListener("submit",function(event){event.preventDefault();const value=document.getElementById("searchInput").value.trim();if(value)window.location.href="shop.html?q="+encodeURIComponent(value)});
 </script>
+<script src="assets/davimart-category-listings.js" defer></script>
 <script src="assets/davimart-navigation.js" defer></script>
 </body></html>
