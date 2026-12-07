@@ -2,8 +2,8 @@
 (function () {
 "use strict";
 var root=document.getElementById("categoryListings"); if(!root)return;
-var category=(root.getAttribute("data-category")||"").toLowerCase();
-var input=document.getElementById("searchInput"),status=document.getElementById("listingStatus");
+var category=(root.getAttribute("data-category")||"all").toLowerCase();
+var input=document.getElementById("searchInput"),status=document.getElementById("listingStatus");\nvar initialQuery=new URLSearchParams(window.location.search).get("q");if(input&&initialQuery)input.value=initialQuery;
 var base="https://vaghptbqfjvfhjdhpxrz.supabase.co",key="sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p",products=[];
 var patterns={
 fashion:/dress|fashion|cloth|apparel|shoe|footwear|trouser|jean|shirt|wear|bag|accessor/i,
@@ -13,7 +13,7 @@ electronics:/electronic|power.?bank|audio|television|\\btv\\b|camera|gadget|spea
 "home-kitchen":/home|kitchen|furniture|appliance|decor|bedding|cookware/i,
 beauty:/beauty|cosmetic|skin.?care|make.?up|hair.?care|perfume|fragrance/i
 };
-function belongs(p){var c=String(p.category||"");if(category==="other-products")return !Object.keys(patterns).some(function(k){return patterns[k].test(c)});return !!patterns[category]&&patterns[category].test(c)}
+function belongs(p){var c=String(p.category||"");if(category==="all")return true;if(category==="other-products")return !Object.keys(patterns).some(function(k){return patterns[k].test(c)});return !!patterns[category]&&patterns[category].test(c)}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function render(){var q=(input&&input.value||"").trim().toLowerCase();var list=products.filter(function(p){return belongs(p)&&(!q||[p.title,p.description,p.category,p.location].join(" ").toLowerCase().includes(q))});
 if(!list.length){root.innerHTML='<div class="category-empty"><div class="empty-icon">🛍️</div><h2>'+(q?"No matching products":"No approved products yet")+'</h2><p>'+(q?"Try another search term.":"Approved seller products in this category will appear here automatically once published.")+'</p></div>';return}
