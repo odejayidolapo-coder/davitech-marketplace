@@ -32,7 +32,7 @@ main{max-width:1080px;margin:auto;padding:20px 15px}.search-box{display:flex;gap
 </main>
 <nav class="bottom-nav" aria-label="Main navigation"><a href="index.html"><span>⌂</span>Home</a><a href="shop.html"><span>▦</span>Shop</a><a href="services-marketplace.html"><span>▣</span>Services</a><a href="real-estate.html"><span>⌂</span>Properties</a><a href="account.html"><span>♙</span>Account</a></nav>
 <script>
-document.getElementById("searchForm").addEventListener("submit",function(event){event.preventDefault();const value=document.getElementById("searchInput").value.trim();if(value)window.location.href="shop.html?q="+encodeURIComponent(value)});
+document.getElementById("searchForm").addEventListener("submit",function(event){event.preventDefault();const value=document.getElementById("searchInput").value.trim();if(value){const url=new URL(window.location.href);url.searchParams.set("q",value);window.location.href=url.pathname+url.search}});
 </script>
 <script src="assets/davimart-category-listings.js" defer></script>
 <script src="assets/davimart-navigation.js" defer></script>
