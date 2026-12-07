@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#102b55">
+<title>Beauty in Nigeria | DAVIMART Marketplace</title>
+<meta name="description" content="Explore beauty, skincare and personal-care products from approved sellers.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://davitech-marketplace-odejayidolapo-coder.vercel.app/beauty.html">
+<style>
+*{box-sizing:border-box}body{margin:0;padding-bottom:90px;font-family:Arial,sans-serif;background:#f5f7fa;color:#17243a}
+header{background:#071f50;color:#fff;padding:16px 5%;font-size:21px;font-weight:900}header span{color:#ffc400}
+.hero{background:#fff;padding:24px 16px 26px}.hero-inner{max-width:1080px;margin:auto;display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:center}
+.eyebrow{color:#a47719;font-size:12px;font-weight:900;letter-spacing:1.5px}.hero h1{color:#102b55;font-size:clamp(28px,5vw,42px);margin:10px 0}.hero p{color:#596579;line-height:1.65;max-width:560px}
+.hero img{width:100%;height:230px;object-fit:cover;border-radius:14px;background:#e9edf3}
+main{max-width:1080px;margin:auto;padding:20px 15px}.search-box{display:flex;gap:8px;max-width:700px;margin:0 auto 22px}.search-box input{flex:1;min-width:0;padding:14px;border:1px solid #ccd3dd;border-radius:8px;font-size:15px}.search-box button{background:#102b55;color:#fff;border:0;border-radius:8px;padding:13px 20px;font-weight:bold}
+.results{background:#fff;padding:28px 16px;border:1px solid #e3e8ef;border-radius:12px;text-align:center}.empty-icon{font-size:42px}.results h2{color:#102b55;margin:8px 0}.results p{color:#667085;line-height:1.6;max-width:600px;margin:0 auto}
+.back{display:inline-block;margin:18px 0;color:#174b91;font-weight:bold;text-decoration:none}.seller-cta{margin-top:18px;background:#102b55;color:#fff;border-radius:12px;padding:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.seller-cta p{margin:5px 0 0;color:#e4eaf4;font-size:13px}.seller-cta a{background:#e4b449;color:#102b55;padding:10px 14px;border-radius:7px;text-decoration:none;font-weight:bold}
+.bottom-nav{position:fixed;bottom:0;left:0;width:100%;display:flex;z-index:3000;justify-content:space-around;align-items:center;padding:9px 3px calc(9px + env(safe-area-inset-bottom));background:#071f50;border-top:2px solid #ffc400;box-shadow:0 -3px 14px #071f5022}
+.bottom-nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#fff;font-size:10px;font-weight:800;text-align:center}.bottom-nav a span{font-size:20px}
+@media(max-width:650px){.hero-inner{grid-template-columns:1fr}.hero img{height:170px}.search-box{flex-wrap:wrap}.search-box input{flex-basis:100%;width:100%}.search-box button{width:100%}}
+</style>
+<script src="assets/davimart-ai-sitewide.js" defer></script>
+</head>
+<body>
+<header>DAVIMART <span>by DAVITECH</span></header>
+<section class="hero"><div class="hero-inner"><div><div class="eyebrow">SHOP BY CATEGORY</div><h1>💄 Beauty</h1><p>Explore beauty, skincare and personal-care products from approved sellers.</p></div><img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1000&q=80" alt="Beauty category illustration"></div></section>
+<main>
+<form class="search-box" id="searchForm"><input id="searchInput" type="search" placeholder="Search beauty..." aria-label="Search Beauty"><button type="submit">SEARCH</button></form>
+<section class="results" aria-live="polite"><div class="empty-icon">🛍️</div><h2 id="resultHeading">Beauty Listings</h2><p id="resultDescription">There are no approved beauty products available yet. Approved seller listings will appear here after DAVIMART review. Please check back soon.</p></section>
+<a class="back" href="shop.html">← Browse all categories</a>
+<section class="seller-cta"><div><strong>Are you a seller?</strong><p>Apply to list your beauty products on DAVIMART.</p></div><a href="account.html">Join as a Seller</a></section>
+</main>
+<nav class="bottom-nav" aria-label="Main navigation"><a href="index.html"><span>⌂</span>Home</a><a href="shop.html"><span>▦</span>Shop</a><a href="services-marketplace.html"><span>▣</span>Services</a><a href="real-estate.html"><span>⌂</span>Properties</a><a href="account.html"><span>♙</span>Account</a></nav>
+<script>
+document.getElementById("searchForm").addEventListener("submit",function(event){event.preventDefault();const value=document.getElementById("searchInput").value.trim();if(value)window.location.href="shop.html?q="+encodeURIComponent(value)});
+</script>
+<script src="assets/davimart-navigation.js" defer></script>
+</body></html>
