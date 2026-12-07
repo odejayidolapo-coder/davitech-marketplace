@@ -2065,7 +2065,7 @@ async function searchProducts() {
 
   const results=document.getElementById("searchResultList");
   results.innerHTML="<p>Loading products…</p>";
-  let request=db.from("listings").select("id,title,description,price,category,location,image_url").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false});
+  let request=db.from("listings").select("id,title,description,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false});
   if(query) request=request.or("title.ilike.%"+query.replace(/[%_,]/g," ")+"%,description.ilike.%"+query.replace(/[%_,]/g," ")+"%,category.ilike.%"+query.replace(/[%_,]/g," ")+"%");
   if(category) request=request.ilike("category","%"+category+"%");
   const {data,error}=await request.limit(60);
@@ -2162,6 +2162,8 @@ function renderProductCard(item, host) {
   desc.textContent = item.description || item.category || "Product details";
   const price = document.createElement("strong");
   price.textContent = "₦" + Number(item.price || 0).toLocaleString("en-NG");
+  const original=Number(item.listing_details?.original_price||0),sale=Number(item.price||0),discount=original>sale&&sale>0?Math.round((original-sale)/original*100):0;
+  let deal=null;if(discount){deal=document.createElement("div");deal.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:3px 0 7px";const was=document.createElement("small");was.style.cssText="text-decoration:line-through;color:#68758b";was.textContent="₦"+original.toLocaleString("en-NG");const badge=document.createElement("strong");badge.style.cssText="background:#16834a;color:#fff;padding:3px 7px;border-radius:4px;font-size:12px";badge.textContent="-"+discount+"%";deal.append(was,badge);}
   const place = document.createElement("small");
   place.textContent = item.location || "Nigeria";
   const view = document.createElement("button");
@@ -2170,7 +2172,7 @@ function renderProductCard(item, host) {
   view.textContent = "View details";
   DAVIMART_PRODUCT_CACHE.set(String(item.id), item);
   view.addEventListener("click", () => openProductDetails(String(item.id)));
-  card.append(title, desc, price, place, view);
+  if(deal)card.append(title,desc,price,deal,place,view);else card.append(title,desc,price,place,view);
   host.appendChild(card);
 }
 
