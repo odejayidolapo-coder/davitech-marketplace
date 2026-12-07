@@ -94,6 +94,7 @@ const params=new URLSearchParams(window.location.search);
 const category=params.get("category");
 const query=params.get("q");
 const categoryRoutes=[
+ {url:"real-estate.html",terms:/\\b(property|properties|real estate|house|houses|land|plot|apartment|flat|rent|rental|short let|shop for rent|office space)\\b/i},
  {url:"fashion.html",terms:/dress|fashion|cloth|apparel|shoe|footwear|trouser|jean|shirt|wear|bag|accessor/i},
  {url:"phones.html",terms:/phone|tablet|mobile|smartphone|iphone|samsung galaxy/i},
  {url:"computers.html",terms:/computer|laptop|desktop|printer|monitor|keyboard|mouse/i},
