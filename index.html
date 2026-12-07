@@ -1744,6 +1744,14 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 }
 </style>
 
+<style>
+/* Homepage category image cards */
+.dm-home-category-grid a{overflow:hidden;padding:0!important;gap:0!important;text-align:left!important;background:#fff!important}
+.dm-home-category-grid a img{display:block;width:100%;height:112px;object-fit:cover;background:#edf1f7}
+.dm-home-category-grid a b{display:block;padding:11px 10px 13px;font-size:12px!important;line-height:1.3}
+@media(max-width:700px){.dm-home-category-grid a img{height:92px}.dm-home-category-grid a b{padding:9px 7px 11px;font-size:10px!important}}
+@media(min-width:701px){.dm-home-category-grid a img{height:125px}.dm-home-category-grid a b{padding:12px;font-size:13px!important}}
+</style>
 </head>
 <body>
 <style>
@@ -1852,16 +1860,38 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 
 <section class="dm-shop-strip" id="shopCategories">
   <div class="dm-section-head">
-    <div><small>DISCOVER DAVIMART</small><h2>Explore categories</h2></div>
-    <a href="#products">Browse all <span>→</span></a>
+    <div><small>DISCOVER DAVIMART</small><h2>Shop by Category</h2></div>
+    <a href="shop.html">Browse all <span>→</span></a>
   </div>
-  <div class="dm-category-grid">
-    <a href="shop.html"><span>📱</span><b>Phones &amp; Tablets</b></a>
-    <a href="shop.html"><span>💻</span><b>Computers &amp; Accessories</b></a>
-    <a href="shop.html"><span>👕</span><b>Fashion &amp; Beauty</b></a>
-    <a href="shop.html"><span>🏠</span><b>Home &amp; Kitchen</b></a>
-    <a href="shop.html"><span>🖥️</span><b>Electronics</b></a>
-    <a href="categories.html"><span>▦</span><b>All Categories</b></a>
+  <div class="dm-category-grid dm-home-category-grid">
+    <a href="shop.html?category=Phones" aria-label="Explore Phones and Tablets">
+      <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Smartphones and tablets" loading="lazy">
+      <b>Phones &amp; Tablets</b>
+    </a>
+    <a href="shop.html?category=Computing" aria-label="Explore Computers and Accessories">
+      <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Laptop computer" loading="lazy">
+      <b>Computers &amp; Accessories</b>
+    </a>
+    <a href="shop.html?category=Fashion" aria-label="Explore Fashion">
+      <img src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Women's fashion dress" loading="lazy">
+      <b>Fashion</b>
+    </a>
+    <a href="shop.html?category=Home" aria-label="Explore Home and Kitchen">
+      <img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Home furniture and decor" loading="lazy">
+      <b>Home &amp; Kitchen</b>
+    </a>
+    <a href="shop.html?category=Electronics" aria-label="Explore Electronics">
+      <img src="https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Consumer electronics" loading="lazy">
+      <b>Electronics</b>
+    </a>
+    <a href="shop.html?category=Beauty" aria-label="Explore Beauty">
+      <img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Beauty and makeup products" loading="lazy">
+      <b>Beauty</b>
+    </a>
+    <a href="shop.html?category=Other" aria-label="Explore Other Products">
+      <img src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Shoes and accessories" loading="lazy">
+      <b>Other Products</b>
+    </a>
   </div>
 
   <div class="dm-flash-panel" id="dmFlashSalePanel" hidden>
