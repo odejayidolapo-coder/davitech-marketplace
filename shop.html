@@ -31,6 +31,20 @@ button{background:#102b55;color:white;border:0;border-radius:7px;padding:13px 20
 .info-grid article{background:#f5f7fa;padding:15px;border-radius:9px}
 .info-grid h3{margin-top:0;font-size:17px}
 .info-grid p{margin-bottom:0;color:#526176}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:15px;text-align:left}
+.product-card{display:flex;flex-direction:column;min-width:0;background:#fff;border:1px solid #e1e6ee;border-radius:12px;overflow:hidden;text-decoration:none;color:#17243a;box-shadow:0 3px 12px rgba(16,43,85,.05)}
+.product-card:hover{border-color:#e4b449;transform:translateY(-2px)}
+.product-card img,.product-placeholder{width:100%;height:175px;object-fit:cover;background:#eef2f7}
+.product-placeholder{display:grid;place-items:center;font-size:42px;color:#102b55}
+.product-card-body{padding:13px;display:flex;flex:1;flex-direction:column;gap:7px}
+.product-card h3{font-size:16px;margin:0;color:#102b55;line-height:1.35}
+.product-price{font-size:18px;font-weight:800;color:#102b55}
+.product-meta{font-size:12px;color:#667085}
+.product-description{font-size:13px;color:#526176;line-height:1.45}
+.product-action{margin-top:auto;padding-top:8px;color:#174b91;font-size:13px;font-weight:800}
+.listing-status{color:#526176;font-size:14px;margin:0 0 16px}
+.results-empty{padding:22px 12px;text-align:center}
+.results-empty a{color:#174b91;font-weight:700}
 .bottom-nav{position:fixed;bottom:0;left:0;width:100%;display:flex;background:white;border-top:2px solid #e4b449;z-index:10}
 .bottom-nav a{flex:1;text-align:center;text-decoration:none;color:#102b55;font-size:11px;font-weight:900;padding:10px 2px}
 .bottom-nav span{display:block;font-size:21px;margin-bottom:4px}
@@ -84,10 +98,17 @@ button{background:#102b55;color:white;border:0;border-radius:7px;padding:13px 20
 </div>
 </section>
 
-<section class="results" aria-live="polite">
+<section class="results" aria-live="polite" aria-labelledby="resultHeading">
 <div class="empty-icon" aria-hidden="true">🛍️</div>
-<h2 id="resultHeading">Marketplace Listings</h2>
-<p id="resultDescription">There are currently no approved product listings to display. DAVIMART publishes seller products after the required review. Please check back as the marketplace grows.</p>
+<h2 id="resultHeading">Approved Marketplace Products</h2>
+<p id="resultDescription">Loading approved product listings from DAVIMART sellers…</p>
+<p id="listingStatus" class="listing-status" role="status" aria-live="polite"></p>
+<div id="productGrid" class="product-grid"></div>
+<div id="emptyState" class="results-empty" hidden>
+<strong id="emptyHeading">No products are available yet</strong>
+<p id="emptyMessage">DAVIMART displays products after seller listings pass review. Browse categories or check back soon.</p>
+<a href="categories.html">Explore all categories</a>
+</div>
 </section>
 
 <section class="info-section" aria-labelledby="howHeading">
@@ -114,31 +135,140 @@ button{background:#102b55;color:white;border:0;border-radius:7px;padding:13px 20
 <a href="account.html"><span>♙</span>Account</a>
 </nav>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const db = window.supabase.createClient(
+ "https://vaghptbqfjvfhjdhpxrz.supabase.co",
+ "sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"
+);
 const params = new URLSearchParams(window.location.search);
-const category = params.get("category");
-const query = params.get("q");
+const category = params.get("category") || "";
+const query = (params.get("q") || "").trim();
 const heading = document.getElementById("resultHeading");
 const description = document.getElementById("resultDescription");
+const statusNode = document.getElementById("listingStatus");
+const grid = document.getElementById("productGrid");
+const emptyState = document.getElementById("emptyState");
+const money = value => "₦" + Number(value || 0).toLocaleString("en-NG", {maximumFractionDigits: 2});
+const normalise = value => String(value || "").toLocaleLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-if(category){
- heading.textContent = category + " Products";
- description.textContent = "There are currently no approved product listings to display in " + category + ". Browse the other categories or check back as approved seller products become available.";
-}
-if(query){
- heading.textContent = 'Search results for "' + query + '"';
- description.textContent = "No matching approved product listings can be shown at the moment. Try another search term or browse the product categories below.";
- document.getElementById("searchInput").value = query;
+function categoryMatches(itemCategory, selectedCategory) {
+ const value = normalise(itemCategory);
+ const selected = normalise(selectedCategory);
+ if (!selected) return true;
+ const aliases = {
+  phones: ["phone", "phones", "tablet", "tablets", "mobile"],
+  computing: ["computer", "computers", "laptop", "laptops", "accessories", "computing"],
+  electronics: ["electronic", "electronics", "gadget", "gadgets"],
+  home: ["home", "kitchen", "living", "appliance", "appliances"],
+  fashion: ["fashion", "clothing", "clothes", "wear"],
+  beauty: ["beauty", "cosmetic", "cosmetics", "skincare"],
+  other: ["other", "general"]
+ };
+ const terms = aliases[selected] || [selected];
+ return terms.some(term => value.includes(normalise(term)));
 }
 
-document.getElementById("searchForm").addEventListener("submit",function(event){
+function makeProductCard(item) {
+ const link = document.createElement("a");
+ link.className = "product-card";
+ link.href = "product.html?id=" + encodeURIComponent(item.id);
+ if (item.image_url) {
+  const image = document.createElement("img");
+  image.src = item.image_url;
+  image.alt = item.title || "DAVIMART product";
+  image.loading = "lazy";
+  image.onerror = () => {
+   const placeholder = document.createElement("div");
+   placeholder.className = "product-placeholder";
+   placeholder.textContent = "🛍️";
+   image.replaceWith(placeholder);
+  };
+  link.appendChild(image);
+ } else {
+  const placeholder = document.createElement("div");
+  placeholder.className = "product-placeholder";
+  placeholder.textContent = "🛍️";
+  link.appendChild(placeholder);
+ }
+ const body = document.createElement("div");
+ body.className = "product-card-body";
+ const title = document.createElement("h3");
+ title.textContent = item.title || "Product";
+ const price = document.createElement("div");
+ price.className = "product-price";
+ price.textContent = money(item.price);
+ const meta = document.createElement("div");
+ meta.className = "product-meta";
+ meta.textContent = [item.category || "General", item.location || "Nigeria"].filter(Boolean).join(" · ");
+ const action = document.createElement("span");
+ action.className = "product-action";
+ action.textContent = "View product →";
+ body.append(title, price, meta, action);
+ if (item.description) {
+  const summary = document.createElement("p");
+  summary.className = "product-description";
+  summary.textContent = String(item.description).slice(0, 110) + (String(item.description).length > 110 ? "…" : "");
+  body.insertBefore(summary, action);
+ }
+ link.appendChild(body);
+ return link;
+}
+
+function showEmpty(message) {
+ grid.replaceChildren();
+ emptyState.hidden = false;
+ document.getElementById("emptyMessage").textContent = message;
+}
+
+async function loadProducts() {
+ document.getElementById("loader").style.display = "grid";
+ heading.textContent = query ? 'Search results for "' + query + '"' : (category ? category + " Products" : "Approved Marketplace Products");
+ description.textContent = "Showing approved product listings published by DAVIMART sellers.";
+ if (query) document.getElementById("searchInput").value = query;
+ try {
+  const { data, error } = await db.from("listings")
+   .select("id,title,description,price,category,location,image_url,created_at")
+   .eq("status", "approved")
+   .eq("listing_type", "product")
+   .order("created_at", { ascending: false })
+   .limit(60);
+  if (error) throw error;
+  const allProducts = Array.isArray(data) ? data : [];
+  const searchTerm = normalise(query);
+  const filtered = allProducts.filter(item => {
+   const categoryOk = categoryMatches(item.category, category);
+   const searchable = normalise([item.title, item.description, item.category, item.location].join(" "));
+   return categoryOk && (!searchTerm || searchable.includes(searchTerm));
+  });
+  grid.replaceChildren();
+  emptyState.hidden = true;
+  if (!filtered.length) {
+   const message = allProducts.length
+    ? "No approved products match this selection yet. Try another search or browse the other categories."
+    : "There are currently no approved product listings to display. DAVIMART publishes products after seller review. Sellers can apply from the account page, and approved products will appear here.";
+   showEmpty(message);
+   statusNode.textContent = allProducts.length ? "No matching products" : "No approved product listings are published yet.";
+  } else {
+   filtered.forEach(item => grid.appendChild(makeProductCard(item)));
+   statusNode.textContent = filtered.length + " approved product" + (filtered.length === 1 ? "" : "s") + " found.";
+  }
+ } catch (error) {
+  console.error("DAVIMART shop listings could not be loaded:", error);
+  grid.replaceChildren();
+  emptyState.hidden = true;
+  description.textContent = "DAVIMART could not load marketplace listings right now.";
+  statusNode.textContent = "Please refresh the page or try again later. Product availability has not been confirmed.";
+ }
+}
+
+document.getElementById("searchForm").addEventListener("submit", function(event) {
  event.preventDefault();
  const value = document.getElementById("searchInput").value.trim();
- if(value) window.location.href = "shop.html?q=" + encodeURIComponent(value);
+ window.location.href = value ? "shop.html?q=" + encodeURIComponent(value) : "shop.html";
 });
-
-window.addEventListener("load",function(){
- document.getElementById("loader").style.display="none";
+loadProducts().finally(() => {
+ document.getElementById("loader").style.display = "none";
 });
 </script>
 <script src="assets/davimart-navigation.js" defer></script>
