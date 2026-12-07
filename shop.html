@@ -55,7 +55,7 @@ main{max-width:1100px;margin:auto;padding:18px 15px}
 </form>
 </section>
 <main>
-<section aria-labelledby="categoryTitle">
+<section id="categoryBrowse" aria-labelledby="categoryTitle">
 <div class="section-heading">
 <h2 id="categoryTitle">Shop by Category</h2>
 <p>Choose a category to explore marketplace listings.</p>
@@ -93,19 +93,27 @@ main{max-width:1100px;margin:auto;padding:18px 15px}
 const params=new URLSearchParams(window.location.search);
 const category=params.get("category");
 const query=params.get("q");
+const categoryRoutes=[
+ {url:"fashion.html",terms:/dress|fashion|cloth|apparel|shoe|footwear|trouser|jean|shirt|wear|bag|accessor/i},
+ {url:"phones.html",terms:/phone|tablet|mobile|smartphone|iphone|samsung galaxy/i},
+ {url:"computers.html",terms:/computer|laptop|desktop|printer|monitor|keyboard|mouse/i},
+ {url:"electronics.html",terms:/electronic|power.?bank|audio|television|tv|camera|gadget|speaker/i},
+ {url:"home-kitchen.html",terms:/home|kitchen|furniture|appliance|decor|bedding|cookware/i},
+ {url:"beauty.html",terms:/beauty|cosmetic|skin.?care|make.?up|hair.?care|perfume|fragrance/i}
+];
 if(category){
  document.getElementById("resultHeading").textContent=category+" Listings";
 
 }
 if(query){
  document.getElementById("resultHeading").textContent='Search results for "'+query+'"';
-
  document.getElementById("searchInput").value=query;
+ document.getElementById("categoryBrowse").hidden=true;
 }
 document.getElementById("searchForm").addEventListener("submit",function(event){
  event.preventDefault();
  const value=document.getElementById("searchInput").value.trim();
- if(value)window.location.href="shop.html?q="+encodeURIComponent(value);
+ if(value){const route=categoryRoutes.find(function(item){return item.terms.test(value)});window.location.href=(route?route.url:"shop.html")+"?q="+encodeURIComponent(value);}
 });
 window.addEventListener("load",function(){document.getElementById("loader").style.display="none";});
 </script>
