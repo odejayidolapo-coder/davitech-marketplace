@@ -2189,7 +2189,7 @@ async function loadHomepageProperties(){
   const card=document.createElement("a");card.className="dm-property-card";card.href="property.html?id="+encodeURIComponent(item.id);
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title||"Property";img.loading="lazy";card.appendChild(img);}
   const body=document.createElement("div");body.className="dm-property-card-body";
-  const price=document.createElement("strong");price.textContent="₦"+Number(item.price||0).toLocaleString("en-NG");
+  const price=document.createElement("strong");price.textContent=item.price==null||item.price===""||Number(item.price)<=0?"Contact for price":"₦"+Number(item.price).toLocaleString("en-NG");
   const title=document.createElement("b");title.textContent=item.title||"Property listing";
   const place=document.createElement("small");place.textContent=item.location||"Nigeria";
   body.append(price,title,place);card.appendChild(body);host.appendChild(card);
