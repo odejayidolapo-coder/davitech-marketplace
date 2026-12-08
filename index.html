@@ -1641,6 +1641,8 @@ body{padding-bottom:78px!important}
 }
 
 </style><style>
+.dm-home-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}.dm-home-hero-actions .dm-seller-home-link{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border:1px solid #e4b449;border-radius:9px;color:#102b55;background:#fff;text-decoration:none;font-weight:700;font-size:13px}.dm-home-hero-actions .dm-seller-home-link:hover{background:#fff8e7}
+.dm-home-property-categories,.dm-home-service-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0 18px}.dm-home-property-categories a,.dm-home-service-categories a{display:flex;align-items:center;gap:8px;min-width:0;padding:12px 10px;background:#fff;border:1px solid #e4eaf2;border-radius:10px;color:#102b55;text-decoration:none;font-size:13px;box-shadow:0 2px 9px rgba(16,43,85,.04)}.dm-home-property-categories a:hover,.dm-home-service-categories a:hover{border-color:#e4b449;background:#fffdf7}.dm-home-property-categories b,.dm-home-service-categories b{font-size:12px;line-height:1.3}@media(max-width:600px){.dm-home-property-categories,.dm-home-service-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dm-home-property-categories a,.dm-home-service-categories a{padding:11px 9px;font-size:12px}}
 /* Consistent, mobile-safe DAVIMART marketplace navigation */
 .dm-bottom-nav,.bottom-nav{display:none}
 @media(max-width:700px){
@@ -1744,6 +1746,14 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 }
 </style>
 
+<style>
+/* Homepage category image cards */
+.dm-home-category-grid a{overflow:hidden;padding:0!important;gap:0!important;text-align:left!important;background:#fff!important}
+.dm-home-category-grid a img{display:block;width:100%;height:112px;object-fit:cover;background:#edf1f7}
+.dm-home-category-grid a b{display:block;padding:11px 10px 13px;font-size:12px!important;line-height:1.3}
+@media(max-width:700px){.dm-home-category-grid a img{height:92px}.dm-home-category-grid a b{padding:9px 7px 11px;font-size:10px!important}}
+@media(min-width:701px){.dm-home-category-grid a img{height:125px}.dm-home-category-grid a b{padding:12px;font-size:13px!important}}
+</style>
 </head>
 <body>
 <style>
@@ -1842,7 +1852,7 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 <main id="home">
 
 <section class="dm-home-hero dm-device-hero dm-market-hero" aria-label="DAVIMART promotions">
-  <div class="dm-market-hero-copy"><span>BEST DEALS. BIGGER SAVINGS.</span><h1>Shop smart<br><em>with DAVIMART</em></h1><p>Electronics · Fashion · Home &amp; Living and more...</p><a href="#products">Shop now <b>→</b></a></div>
+  <div class="dm-market-hero-copy"><span>BEST DEALS. BIGGER SAVINGS.</span><h1>Shop smart<br><em>with DAVIMART</em></h1><p>Electronics · Fashion · Home &amp; Living and more...</p><div class="dm-home-hero-actions"><a href="#products">Shop now <b>→</b></a><a class="dm-seller-home-link" href="account.html">Join as a Seller <b>→</b></a></div></div>
   <div class="dm-device-stage" aria-label="Promotional banner uploaded by DAVIMART admin">
     <div class="dm-stage-fallback"><span>DAVIMART PICKS</span><strong>Discover great finds<br>for everyday living.</strong><small>Shop products, explore services and find properties.</small></div>
   </div>
@@ -1852,16 +1862,38 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 
 <section class="dm-shop-strip" id="shopCategories">
   <div class="dm-section-head">
-    <div><small>DISCOVER DAVIMART</small><h2>Explore categories</h2></div>
-    <a href="#products">Browse all <span>→</span></a>
+    <div><small>DISCOVER DAVIMART</small><h2>Shop by Category</h2></div>
+    <a href="shop.html">Browse all <span>→</span></a>
   </div>
-  <div class="dm-category-grid">
-    <a href="shop.html"><span>📱</span><b>Phones &amp; Tablets</b></a>
-    <a href="shop.html"><span>💻</span><b>Computers &amp; Accessories</b></a>
-    <a href="shop.html"><span>👕</span><b>Fashion &amp; Beauty</b></a>
-    <a href="shop.html"><span>🏠</span><b>Home &amp; Kitchen</b></a>
-    <a href="shop.html"><span>🖥️</span><b>Electronics</b></a>
-    <a href="categories.html"><span>▦</span><b>All Categories</b></a>
+  <div class="dm-category-grid dm-home-category-grid">
+    <a href="phones.html" aria-label="Explore Phones and Tablets">
+      <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Smartphones and tablets" loading="lazy">
+      <b>Phones &amp; Tablets</b>
+    </a>
+    <a href="computers.html" aria-label="Explore Computers and Accessories">
+      <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Laptop computer" loading="lazy">
+      <b>Computers &amp; Accessories</b>
+    </a>
+    <a href="fashion.html" aria-label="Explore Fashion">
+      <img src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Women’s fashion dress" loading="lazy">
+      <b>Fashion</b>
+    </a>
+    <a href="home-kitchen.html" aria-label="Explore Home and Kitchen">
+      <img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Home furniture and decor" loading="lazy">
+      <b>Home &amp; Kitchen</b>
+    </a>
+    <a href="electronics.html" aria-label="Explore Electronics">
+      <img src="https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Consumer electronics" loading="lazy">
+      <b>Electronics</b>
+    </a>
+    <a href="beauty.html" aria-label="Explore Beauty">
+      <img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Beauty and makeup products" loading="lazy">
+      <b>Beauty</b>
+    </a>
+    <a href="other-products.html" aria-label="Explore Other Products">
+      <img src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Shoes and accessories" loading="lazy">
+      <b>Other Products</b>
+    </a>
   </div>
 
   <div class="dm-flash-panel" id="dmFlashSalePanel" hidden>
@@ -1918,7 +1950,7 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
   <div class="property-inner">
     <div>
       <div class="eyebrow">DAVIMART REAL ESTATE</div>
-  <div class="dm-home-property-block"><div class="dm-section-head"><div><small>EXPLORE REAL ESTATE</small><h2>Properties</h2></div><a href="real-estate.html">View all →</a></div><div id="homepageProperties" class="dm-property-grid"><p class="dm-feed-loading">Loading approved properties…</p></div></div>
+  <div class="dm-home-property-block"><div class="dm-section-head"><div><small>EXPLORE REAL ESTATE</small><h2>Properties</h2></div><a href="real-estate.html">View all →</a></div><div class="dm-home-property-categories" aria-label="Property categories"><a href="land.html">🌳 <b>Land</b></a><a href="houses.html">🏠 <b>Houses</b></a><a href="apartments.html">🏢 <b>Apartments</b></a><a href="shops.html">🏬 <b>Shops</b></a><a href="offices.html">💼 <b>Offices</b></a><a href="short-lets.html">🔑 <b>Short Lets</b></a></div><div id="homepageProperties" class="dm-property-grid"><p class="dm-feed-loading">Loading approved properties…</p></div></div>
 
       <h2>Looking for a property?</h2>
       <p>Explore houses, apartments, land, shops, offices and short lets.</p>
@@ -1930,6 +1962,7 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
 </div>
 <section id="marketplaceServices" class="dm-shop-strip">
   <div class="dm-section-head"><div><small>DISCOVER WHAT PEOPLE OFFER</small><h2>Services</h2></div><a href="services-marketplace.html">View all services →</a></div>
+  <div class="dm-home-service-categories" aria-label="Service categories"><a href="services-marketplace.html?q=Business%20Registration">📋 <b>Business Registration</b></a><a href="services-marketplace.html?q=NIN%20BVN%20Support">🪪 <b>NIN &amp; BVN Support</b></a><a href="services-marketplace.html?q=CV%20Design">📄 <b>CV Services</b></a><a href="services-marketplace.html?q=Graphic%20Design">🎨 <b>Graphic Design</b></a><a href="services-marketplace.html?q=Online%20Applications">💻 <b>Online Applications</b></a><a href="services-marketplace.html">🧰 <b>All Services</b></a></div>
   <div id="homepageServices" class="product-grid"><p class="dm-feed-loading">Loading approved services…</p></div>
 </section>
 <section id="davitech-services">
@@ -2032,7 +2065,7 @@ async function searchProducts() {
 
   const results=document.getElementById("searchResultList");
   results.innerHTML="<p>Loading products…</p>";
-  let request=db.from("listings").select("id,title,description,price,category,location,image_url").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false});
+  let request=db.from("listings").select("id,title,description,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false});
   if(query) request=request.or("title.ilike.%"+query.replace(/[%_,]/g," ")+"%,description.ilike.%"+query.replace(/[%_,]/g," ")+"%,category.ilike.%"+query.replace(/[%_,]/g," ")+"%");
   if(category) request=request.ilike("category","%"+category+"%");
   const {data,error}=await request.limit(60);
@@ -2129,6 +2162,8 @@ function renderProductCard(item, host) {
   desc.textContent = item.description || item.category || "Product details";
   const price = document.createElement("strong");
   price.textContent = "₦" + Number(item.price || 0).toLocaleString("en-NG");
+  const original=Number(item.listing_details?.original_price||0),sale=Number(item.price||0),discount=original>sale&&sale>0?Math.round((original-sale)/original*100):0;
+  let deal=null;if(discount){deal=document.createElement("div");deal.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:3px 0 7px";const was=document.createElement("small");was.style.cssText="text-decoration:line-through;color:#68758b";was.textContent="₦"+original.toLocaleString("en-NG");const badge=document.createElement("strong");badge.style.cssText="background:#16834a;color:#fff;padding:3px 7px;border-radius:4px;font-size:12px";badge.textContent="-"+discount+"%";deal.append(was,badge);}
   const place = document.createElement("small");
   place.textContent = item.location || "Nigeria";
   const view = document.createElement("button");
@@ -2137,7 +2172,7 @@ function renderProductCard(item, host) {
   view.textContent = "View details";
   DAVIMART_PRODUCT_CACHE.set(String(item.id), item);
   view.addEventListener("click", () => openProductDetails(String(item.id)));
-  card.append(title, desc, price, place, view);
+  if(deal)card.append(title,desc,price,deal,place,view);else card.append(title,desc,price,place,view);
   host.appendChild(card);
 }
 
@@ -2153,10 +2188,10 @@ async function loadHomepageProperties(){
  if(!data||!data.length){host.innerHTML='<p class="dm-feed-empty">No approved properties are available yet. New approved seller listings will appear here automatically.</p>';return;}
  host.innerHTML="";
  data.forEach(item=>{
-  const card=document.createElement("a");card.className="dm-property-card";card.href="real-estate.html";
+  const card=document.createElement("a");card.className="dm-property-card";card.href="property.html?id="+encodeURIComponent(item.id);
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title||"Property";img.loading="lazy";card.appendChild(img);}
   const body=document.createElement("div");body.className="dm-property-card-body";
-  const price=document.createElement("strong");price.textContent="₦"+Number(item.price||0).toLocaleString("en-NG");
+  const price=document.createElement("strong");price.textContent=item.price==null||item.price===""||Number(item.price)<=0?"Contact for price":"₦"+Number(item.price).toLocaleString("en-NG");
   const title=document.createElement("b");title.textContent=item.title||"Property listing";
   const place=document.createElement("small");place.textContent=item.location||"Nigeria";
   body.append(price,title,place);card.appendChild(body);host.appendChild(card);

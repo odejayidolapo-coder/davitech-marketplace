@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#071f50">
-<meta name="description" content="Discover services offered by participating providers on DAVIMART, including service details and contact information after review."><title>Services Marketplace | DAVIMART</title>
+<meta name="description" content="Discover approved services on DAVIMART, a Nigerian marketplace starting in Ikorodu, Lagos. Search providers by service type, location and delivery format.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<title>Services Marketplace in Nigeria | DAVIMART</title>
+<link rel="canonical" href="https://davitech-marketplace-odejayidolapo-coder.vercel.app/services-marketplace.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DAVIMART by DAVITECH">
+<meta property="og:title" content="Services Marketplace in Nigeria | DAVIMART">
+<meta property="og:description" content="Search approved service providers by category, location and service format on DAVIMART.">
+<meta property="og:url" content="https://davitech-marketplace-odejayidolapo-coder.vercel.app/services-marketplace.html">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--navy:#071f50;--gold:#ffc400;--ink:#17233b;--muted:#68758b;--line:#e5eaf2;--bg:#f5f7fb}
@@ -73,12 +81,21 @@ button,.btn{border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor
 <main>
 <section class="intro"><h1>Find trusted services</h1><p>Discover professionals and businesses offering services online and in your area. Contact providers directly to ask questions and arrange the work.</p></section>
 <form class="filters" id="filterForm"><input id="query" type="search" placeholder="Search services, providers or categories"><select id="mode"><option value="">All service formats</option><option value="in_person">In person</option><option value="online">Online / remote</option><option value="both">Online and in person</option></select><button class="primary" type="submit">Search</button></form>
+<section class="card" aria-label="How the services marketplace works" style="margin-bottom:18px;line-height:1.65">
+<h2>Discover services from participating providers</h2>
+<p>Use the search field to explore service names, provider descriptions, categories and locations. Filter by in-person, online or combined service formats to narrow the results.</p>
+<h3>Reviewed listings and clear arrangements</h3>
+<p>Service submissions are reviewed before appearing in the marketplace. Before agreeing to a job, discuss the scope of work, provider availability, price, location and delivery arrangements directly, and confirm the terms in writing.</p>
+<p>DAVIMART is growing from Ikorodu, Lagos, with the goal of connecting customers and participating providers across Nigeria.</p>
+</section>
 <p id="status" class="meta" role="status">Loading approved services…</p><section id="serviceGrid" class="grid" aria-live="polite"></section>
 </main>
 <script>
 const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const host=document.getElementById("serviceGrid"),status=document.getElementById("status");
 let services=[];
+const initialQuery=new URLSearchParams(location.search).get("q")||"";
+document.getElementById("query").value=initialQuery;
 function addText(parent,tag,cls,value){const node=document.createElement(tag);if(cls)node.className=cls;node.textContent=value||"";parent.appendChild(node);return node;}
 function render(rows){
  host.innerHTML="";
@@ -119,7 +136,8 @@ document.getElementById("filterForm").addEventListener("submit",event=>{event.pr
  if(error){status.textContent="Services could not be loaded: "+error.message;return;}
  services=data||[];applyFilters();
 })();
-</script><nav class="bottom-nav" aria-label="Main navigation">
+</script><style>.dm-join-seller-cta{max-width:1100px;margin:20px auto;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;border:1px solid #e5eaf2;border-left:4px solid #e4b449;border-radius:13px;box-shadow:0 3px 12px rgba(16,43,85,.05);color:#102b55}.dm-join-seller-cta strong{display:block;font-size:16px}.dm-join-seller-cta p{margin:5px 0 0;color:#5f6d83;font-size:13px}.dm-join-seller-cta a{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:11px 15px;background:#102b55;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;font-size:13px}@media(max-width:560px){.dm-join-seller-cta{margin:16px 12px;padding:14px;align-items:flex-start;flex-direction:column}.dm-join-seller-cta a{width:100%}}</style><section class="dm-join-seller-cta"><div><strong>Are you a service provider?</strong><p>Offer your services and connect with people looking for trusted help on DAVIMART.</p></div><a href="account.html">Join as a Seller →</a></section>
+<nav class="bottom-nav" aria-label="Main navigation">
 <a href="index.html"><span>⌂</span>Home</a>
 <a href="shop.html"><span>▦</span>Shop</a>
 <a href="services-marketplace.html" aria-current="page"><span>▣</span>Services</a>

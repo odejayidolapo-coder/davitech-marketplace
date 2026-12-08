@@ -87,11 +87,12 @@
 <label for="type">What are you listing?</label><select id="type"><option value="product">Product — items for sale</option><option value="service">Service — work you offer</option><option value="property">Property — sale, rent or lease</option></select>
 <label for="title">Listing title</label><input id="title" required maxlength="120" placeholder="Give your listing a clear title">
 <label for="description">Description</label><textarea id="description" required maxlength="3000" placeholder="Describe what buyers or customers should know"></textarea>
-<label for="price">Price (₦)</label><input id="price" type="number" min="0" step="0.01" required placeholder="Enter amount">
+<label for="price">Selling price (₦)</label><input id="price" type="number" min="0" step="0.01" required placeholder="Enter current selling price">
 <label for="category">Category</label><input id="category" required maxlength="80" placeholder="e.g. Phones, Cleaning, Houses">
 <label for="location">Location</label><input id="location" required maxlength="180" placeholder="Town, city and state">
 <div id="productFields" class="detail-fields">
 <h3>Product information</h3>
+<label for="productOriginalPrice">Original price before discount (₦) — optional</label><input id="productOriginalPrice" type="number" min="0" step="0.01" placeholder="Leave empty if there is no discount"><p class="muted">Enter the genuine regular price. DAVIMART calculates the discount automatically. The original price must be higher than the selling price.</p>
 <label for="productCondition">Condition</label><select id="productCondition"><option value="new">New</option><option value="used">Used</option><option value="refurbished">Refurbished</option></select>
 <label for="productBrand">Brand</label><input id="productBrand" maxlength="100" placeholder="Brand name">
 <label for="productModel">Model / specifications</label><input id="productModel" maxlength="180" placeholder="Model, size, colour or key specifications">
@@ -239,7 +240,7 @@ async function loadMyListings(){
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title;card.appendChild(img);}
   const info=document.createElement("div");info.className="info";
   const name=document.createElement("strong");name.textContent=item.title;
-  const detail=document.createElement("p");detail.className="muted";detail.textContent="₦"+Number(item.price).toLocaleString("en-NG")+" · "+item.category+" · "+item.listing_type;
+  const detail=document.createElement("p");detail.className="muted";const original=Number(item.listing_details?.original_price||0),sale=Number(item.price||0),discount=original>sale&&sale>0?Math.round((original-sale)/original*100):0;detail.textContent="₦"+sale.toLocaleString("en-NG")+(discount?" · Was ₦"+original.toLocaleString("en-NG")+" · "+discount+"% OFF":"")+" · "+item.category+" · "+item.listing_type;
   const location=document.createElement("small");location.textContent=item.location||"";
   const extra=document.createElement("p");extra.className="muted";extra.textContent=item.listing_type==="property"?((item.listing_details?.purpose||"")+" · "+(item.listing_details?.property_type||"")):item.listing_type==="service"?((item.listing_details?.service_mode||"")+" · "+(item.listing_details?.pricing_method||"")):((item.listing_details?.condition||"")+" · Stock: "+(item.listing_details?.stock_quantity??""));
   info.append(name,detail,location,extra);card.append(info,statusPill(item.status));$("myListings").appendChild(card);
@@ -291,12 +292,12 @@ document.querySelectorAll(".category-shortcut").forEach(button=>{button.addEvent
 syncListingTypeFields();
 function readDetailFields(type){
  const common={contact_phone:$("contactPhone").value.trim(),whatsapp:$("whatsapp").value.trim()};
- if(type==="product")return {...common,condition:$("productCondition").value,brand:$("productBrand").value.trim(),model_specs:$("productModel").value.trim(),stock_quantity:Number($("productStock").value||1),delivery:$("deliveryAreas").value.trim(),returns_warranty:$("returnPolicy").value.trim()};
+ if(type==="product"){const original=Number($("productOriginalPrice").value||0),sale=Number($("price").value||0);return {...common,original_price:original>sale&&sale>0?original:null,discount_percent:original>sale&&sale>0?Math.round((original-sale)/original*100):null,condition:$("productCondition").value,brand:$("productBrand").value.trim(),model_specs:$("productModel").value.trim(),stock_quantity:Number($("productStock").value||1),delivery:$("deliveryAreas").value.trim(),returns_warranty:$("returnPolicy").value.trim()};
  if(type==="service")return {...common,service_mode:$("serviceMode").value,areas_covered:$("serviceAreas").value.trim(),pricing_method:$("pricingMethod").value,estimated_duration:$("serviceDuration").value.trim(),working_hours:$("serviceHours").value.trim(),experience_qualifications:$("serviceExperience").value.trim(),booking_requirements:$("bookingRequirements").value.trim(),portfolio_url:$("portfolio").value.trim()};
  return {...common,purpose:$("propertyPurpose").value,property_type:$("propertyType").value,bedrooms:$("bedrooms").value===""?null:Number($("bedrooms").value),bathrooms:$("bathrooms").value===""?null:Number($("bathrooms").value),toilets:$("toilets").value===""?null:Number($("toilets").value),parking_spaces:$("parking").value===""?null:Number($("parking").value),size:$("propertySize").value.trim(),furnishing_facilities:$("furnishing").value.trim(),condition_availability:$("propertyCondition").value.trim(),inspection_arrangements:$("inspection").value.trim(),ownership_declaration:$("ownershipProof").value};
 }
 $("listingForm").onsubmit=async e=>{
- e.preventDefault();if(productImageCompressing){$("formStatus").textContent="Please wait for image compression to finish.";return;}if($("photo").files[0]&&!compressedProductImage){$("formStatus").textContent="The product image could not be compressed. Please choose it again or select another image.";return;}$("submitListing").disabled=true;$("formStatus").textContent="Submitting your listing…";
+ e.preventDefault();const originalPrice=Number($("productOriginalPrice").value||0),sellingPrice=Number($("price").value||0);if($("type").value==="product"&&originalPrice>0&&(originalPrice<=sellingPrice||sellingPrice<=0)){$("formStatus").textContent="The original price must be higher than the selling price to show a discount.";return;}if(productImageCompressing){$("formStatus").textContent="Please wait for image compression to finish.";return;}if($("photo").files[0]&&!compressedProductImage){$("formStatus").textContent="The product image could not be compressed. Please choose it again or select another image.";return;}$("submitListing").disabled=true;$("formStatus").textContent="Submitting your listing…";
  let imageUrl=null;const file=compressedProductImage;
  if(file){
   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){$("formStatus").textContent="The compressed product image must be JPG or WEBP and under 5 MB.";$("submitListing").disabled=false;return;}
