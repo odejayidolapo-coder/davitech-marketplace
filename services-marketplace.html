@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#071f50">
-<meta name="description" content="Discover services offered by participating providers on DAVIMART, including service details and contact information after review."><title>Services Marketplace | DAVIMART</title>
+<meta name="description" content="Discover approved services on DAVIMART, a Nigerian marketplace starting in Ikorodu, Lagos. Search providers by service type, location and delivery format.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<title>Services Marketplace in Nigeria | DAVIMART</title>
+<link rel="canonical" href="https://davitech-marketplace-odejayidolapo-coder.vercel.app/services-marketplace.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DAVIMART by DAVITECH">
+<meta property="og:title" content="Services Marketplace in Nigeria | DAVIMART">
+<meta property="og:description" content="Search approved service providers by category, location and service format on DAVIMART.">
+<meta property="og:url" content="https://davitech-marketplace-odejayidolapo-coder.vercel.app/services-marketplace.html">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--navy:#071f50;--gold:#ffc400;--ink:#17233b;--muted:#68758b;--line:#e5eaf2;--bg:#f5f7fb}
@@ -73,6 +81,13 @@ button,.btn{border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor
 <main>
 <section class="intro"><h1>Find trusted services</h1><p>Discover professionals and businesses offering services online and in your area. Contact providers directly to ask questions and arrange the work.</p></section>
 <form class="filters" id="filterForm"><input id="query" type="search" placeholder="Search services, providers or categories"><select id="mode"><option value="">All service formats</option><option value="in_person">In person</option><option value="online">Online / remote</option><option value="both">Online and in person</option></select><button class="primary" type="submit">Search</button></form>
+<section class="card" aria-label="How the services marketplace works" style="margin-bottom:18px;line-height:1.65">
+<h2>Discover services from participating providers</h2>
+<p>Use the search field to explore service names, provider descriptions, categories and locations. Filter by in-person, online or combined service formats to narrow the results.</p>
+<h3>Reviewed listings and clear arrangements</h3>
+<p>Service submissions are reviewed before appearing in the marketplace. Before agreeing to a job, discuss the scope of work, provider availability, price, location and delivery arrangements directly, and confirm the terms in writing.</p>
+<p>DAVIMART is growing from Ikorodu, Lagos, with the goal of connecting customers and participating providers across Nigeria.</p>
+</section>
 <p id="status" class="meta" role="status">Loading approved services…</p><section id="serviceGrid" class="grid" aria-live="polite"></section>
 </main>
 <script>
