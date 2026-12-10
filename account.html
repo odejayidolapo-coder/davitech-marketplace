@@ -559,7 +559,7 @@ function renderBuyerOrderCard(order){
  });
  if(order.delivery_address){const address=document.createElement("p");address.className="order-meta";address.textContent="Delivery address: "+order.delivery_address;card.appendChild(address);}
  if(order.paystack_reference){const ref=document.createElement("p");ref.className="order-meta";ref.textContent="Payment reference: "+order.paystack_reference;card.appendChild(ref);}
- if((order.status==="pending_payment"&&["pending","failed","abandoned"].includes(order.payment_status)||order.status==="cancelled"&&order.payment_status==="abandoned")&&order.inventory_status==="pending"&&!order.paystack_transaction_id){
+ if(order.status==="pending_payment"&&["pending","failed","abandoned"].includes(order.payment_status)&&order.inventory_status==="pending"&&!order.paystack_transaction_id){
   const actions=document.createElement("div");actions.className="order-actions";
   const continueBtn=document.createElement("button");continueBtn.type="button";continueBtn.className="continue-payment";continueBtn.textContent="Continue Payment";
   const cancelBtn=document.createElement("button");cancelBtn.type="button";cancelBtn.className="cancel-order";cancelBtn.textContent="Cancel Order";
@@ -581,6 +581,17 @@ function renderBuyerOrderCard(order){
    await loadBuyerOrders(order.buyer_id);
   });
   actions.append(continueBtn,cancelBtn);card.appendChild(actions);card.appendChild(actionStatus);
+ } else if(order.status==="cancelled"&&order.payment_status==="abandoned"&&order.inventory_status==="pending"&&!order.paystack_transaction_id){
+  const removeBtn=document.createElement("button");removeBtn.type="button";removeBtn.className="secondary";removeBtn.textContent="Remove from My Orders";
+  const removeStatus=document.createElement("p");removeStatus.className="order-action-status";removeStatus.setAttribute("aria-live","polite");
+  removeBtn.addEventListener("click",async()=>{
+   if(!window.confirm("Remove this cancelled order from your order history? DAVIMART will keep the transaction record."))return;
+   removeBtn.disabled=true;removeBtn.textContent="Removing…";removeStatus.textContent="Removing this order from your list…";
+   const {error}=await db.from("buyer_hidden_orders").insert({buyer_id:order.buyer_id,order_id:order.id});
+   if(error){removeStatus.textContent=error.message||"Could not remove this order. Please refresh and try again.";removeBtn.disabled=false;removeBtn.textContent="Remove from My Orders";return;}
+   await loadBuyerOrders(order.buyer_id);
+  });
+  card.append(removeBtn,removeStatus);
  } else if(order.cancellationRequest){
   const req=order.cancellationRequest, requestStatus=document.createElement("p");
   requestStatus.className="order-meta";
@@ -614,13 +625,19 @@ async function loadBuyerOrders(userId){
  if(error){status.textContent="We could not load your orders. Please refresh and try again. "+error.message;return;}
  const uniqueOrders=[...new Map((orders||[]).map(order=>[order.id,order])).values()];
  if(!uniqueOrders.length){status.textContent="No purchases yet.";const empty=document.createElement("div");empty.className="order-empty";empty.textContent="Your orders will appear here after you place a purchase on DAVIMART.";host.appendChild(empty);return;}
- const orderIds=uniqueOrders.map(o=>o.id);
+ const {data:hiddenRows,error:hiddenError}=await db.from("buyer_hidden_orders").select("order_id").eq("buyer_id",userId);
+ if(loadVersion!==buyerOrdersLoadVersion)return;
+ if(hiddenError){status.textContent="Orders loaded, but hidden orders could not be checked: "+hiddenError.message;return;}
+ const hiddenOrderIds=new Set((hiddenRows||[]).map(row=>row.order_id));
+ const visibleOrders=uniqueOrders.filter(order=>!hiddenOrderIds.has(order.id));
+ if(!visibleOrders.length){status.textContent="No purchases to show. Removed orders remain safely in DAVIMART records.";const empty=document.createElement("div");empty.className="order-empty";empty.textContent="Your visible orders will appear here after you place a purchase on DAVIMART.";host.appendChild(empty);return;}
+ const orderIds=visibleOrders.map(o=>o.id);
  const {data:requests,error:requestError}=await db.from("order_cancellation_requests").select("id,order_id,status,reason,admin_note,created_at").in("order_id",orderIds);
  if(loadVersion!==buyerOrdersLoadVersion)return;
  if(requestError){status.textContent="Orders loaded, but cancellation request status could not be checked: "+requestError.message;return;}
  const requestByOrder=new Map((requests||[]).map(r=>[r.order_id,r]));
- status.textContent=uniqueOrders.length+" order"+(uniqueOrders.length===1?"":"s")+" found.";
- uniqueOrders.forEach(order=>{order.items=order.order_items||[];order.cancellationRequest=requestByOrder.get(order.id)||null;host.appendChild(renderBuyerOrderCard(order));});
+ status.textContent=visibleOrders.length+" order"+(visibleOrders.length===1?"":"s")+" found.";
+ visibleOrders.forEach(order=>{order.items=order.order_items||[];order.cancellationRequest=requestByOrder.get(order.id)||null;host.appendChild(renderBuyerOrderCard(order));});
 }
 document.getElementById("refreshBuyerOrders").addEventListener("click",async()=>{const {data:{user}}=await db.auth.getUser();if(user)await loadBuyerOrders(user.id);});
 async function handlePaystackReturn(){
