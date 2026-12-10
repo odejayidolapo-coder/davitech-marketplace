@@ -110,7 +110,7 @@
 <label for="title">Listing title</label><input id="title" required maxlength="120" placeholder="Give your listing a clear title">
 <label for="description">Description</label><textarea id="description" required maxlength="3000" placeholder="Describe what buyers or customers should know"></textarea>
 <label for="price">Selling price (₦)</label><input id="price" type="number" min="0" step="0.01" required placeholder="Enter current selling price">
-<label for="category">Category</label><input id="category" required maxlength="80" placeholder="e.g. Phones, Cleaning, Houses">
+<label for="category">Category</label><input id="category" required maxlength="80" placeholder="e.g. Phones, Cleaning, Houses, Cars & SUVs">
 <label for="location">Location</label><input id="location" required maxlength="180" placeholder="Town, city and state">
 <div id="productFields" class="detail-fields">
 <h3>Product information</h3>
@@ -121,6 +121,16 @@
 <label for="productStock">Available quantity</label><input id="productStock" type="number" min="1" step="1" value="1">
 <label for="deliveryAreas">Delivery areas and fees</label><textarea id="deliveryAreas" maxlength="1000" placeholder="Where can you deliver? State delivery fees or collection options."></textarea>
 <label for="returnPolicy">Return / warranty information</label><textarea id="returnPolicy" maxlength="1000" placeholder="State your return policy and warranty, if any."></textarea>
+</div>
+<div id="vehicleFields" class="detail-fields" hidden>
+<h3>Vehicle information</h3>
+<p class="muted">Complete these details when listing a vehicle. Buyers should inspect the vehicle and verify its documents before payment.</p>
+<label for="vehicleType">Vehicle type</label><select id="vehicleType"><option value="Car">Car</option><option value="SUV">SUV</option><option value="Motorcycle">Motorcycle</option><option value="Bus">Bus</option><option value="Van">Van</option><option value="Truck">Truck</option><option value="Other">Other</option></select>
+<div class="form-grid"><div><label for="vehicleYear">Year</label><input id="vehicleYear" type="number" min="1900" max="2027" placeholder="e.g. 2018"></div><div><label for="vehicleMileage">Mileage (km)</label><input id="vehicleMileage" type="number" min="0" step="1" placeholder="e.g. 85000"></div></div>
+<div class="form-grid"><div><label for="vehicleTransmission">Transmission</label><select id="vehicleTransmission"><option value="">Select transmission</option><option>Automatic</option><option>Manual</option><option>CVT</option><option>Other</option></select></div><div><label for="vehicleFuel">Fuel type</label><select id="vehicleFuel"><option value="">Select fuel type</option><option>Petrol</option><option>Diesel</option><option>Hybrid</option><option>Electric</option><option>Other</option></select></div></div>
+<label for="vehicleDocuments">Vehicle documents</label><select id="vehicleDocuments"><option value="">Select document status</option><option>Available for inspection</option><option>Some documents pending</option><option>Not available</option><option>Ask seller</option></select>
+<label for="vehicleSellerRole">Your authority to sell</label><select id="vehicleSellerRole"><option value="owner">I am the owner</option><option value="authorised_dealer">I am an authorised dealer</option><option value="authorised_agent">I am authorised by the owner</option></select>
+<p class="muted">Do not upload or publish sensitive identity documents. DAVIMART may request appropriate ownership or sales authorisation evidence privately during review.</p>
 </div>
 <div id="serviceFields" class="detail-fields" hidden>
 <h3>Service information</h3>
@@ -367,13 +377,16 @@ function syncListingTypeFields(){
  $("productFields").hidden=type!=="product";
  $("serviceFields").hidden=type!=="service";
  $("propertyFields").hidden=type!=="property";
+ syncVehicleFields();
 }
 typeSelect.addEventListener("change",syncListingTypeFields);
+function syncVehicleFields(){const c=String($("category").value||"");const isVehicle=/vehicle|automotive|car|cars|suv|motorcycle|motorbike|bike|truck|bus|van/i.test(c);$("vehicleFields").hidden=typeSelect.value!=="product"||!isVehicle;}
+$("category").addEventListener("input",syncVehicleFields);
 document.querySelectorAll(".category-shortcut").forEach(button=>{button.addEventListener("click",()=>{typeSelect.value=button.dataset.listingType;syncListingTypeFields();$("listingForm").scrollIntoView({behavior:"smooth",block:"start"});$("title").focus({preventScroll:true});});});
 syncListingTypeFields();
 function readDetailFields(type){
  const common={contact_phone:$("contactPhone").value.trim(),whatsapp:$("whatsapp").value.trim()};
- if(type==="product"){const original=Number($("productOriginalPrice").value||0),sale=Number($("price").value||0);return {...common,original_price:original>sale&&sale>0?original:null,discount_percent:original>sale&&sale>0?Math.round((original-sale)/original*100):null,condition:$("productCondition").value,brand:$("productBrand").value.trim(),model_specs:$("productModel").value.trim(),stock_quantity:Number($("productStock").value||1),delivery:$("deliveryAreas").value.trim(),returns_warranty:$("returnPolicy").value.trim()};}
+ if(type==="product"){const original=Number($("productOriginalPrice").value||0),sale=Number($("price").value||0);const isVehicle=!$("vehicleFields").hidden;return {...common,original_price:original>sale&&sale>0?original:null,discount_percent:original>sale&&sale>0?Math.round((original-sale)/original*100):null,condition:$("productCondition").value,brand:$("productBrand").value.trim(),model_specs:$("productModel").value.trim(),stock_quantity:isVehicle?1:Number($("productStock").value||1),delivery:$("deliveryAreas").value.trim(),returns_warranty:$("returnPolicy").value.trim(),is_vehicle:isVehicle,vehicle_type:isVehicle?$("vehicleType").value:null,vehicle_year:isVehicle&&$("vehicleYear").value?Number($("vehicleYear").value):null,vehicle_mileage_km:isVehicle&&$("vehicleMileage").value?Number($("vehicleMileage").value):null,vehicle_transmission:isVehicle?$("vehicleTransmission").value:null,vehicle_fuel:isVehicle?$("vehicleFuel").value:null,vehicle_documents:isVehicle?$("vehicleDocuments").value:null,vehicle_seller_role:isVehicle?$("vehicleSellerRole").value:null};}
  if(type==="service")return {...common,service_mode:$("serviceMode").value,areas_covered:$("serviceAreas").value.trim(),pricing_method:$("pricingMethod").value,estimated_duration:$("serviceDuration").value.trim(),working_hours:$("serviceHours").value.trim(),experience_qualifications:$("serviceExperience").value.trim(),booking_requirements:$("bookingRequirements").value.trim(),portfolio_url:$("portfolio").value.trim()};
  return {...common,purpose:$("propertyPurpose").value,property_type:$("propertyType").value,bedrooms:$("bedrooms").value===""?null:Number($("bedrooms").value),bathrooms:$("bathrooms").value===""?null:Number($("bathrooms").value),toilets:$("toilets").value===""?null:Number($("toilets").value),parking_spaces:$("parking").value===""?null:Number($("parking").value),size:$("propertySize").value.trim(),furnishing_facilities:$("furnishing").value.trim(),condition_availability:$("propertyCondition").value.trim(),inspection_arrangements:$("inspection").value.trim(),ownership_declaration:$("ownershipProof").value};
 }
