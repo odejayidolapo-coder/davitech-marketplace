@@ -2173,6 +2173,9 @@ function renderProductCard(item, host) {
   DAVIMART_PRODUCT_CACHE.set(String(item.id), item);
   view.addEventListener("click", () => openProductDetails(String(item.id)));
   if(deal)card.append(title,desc,price,deal,place,view);else card.append(title,desc,price,place,view);
+  card.tabIndex=0;card.setAttribute("role","link");card.setAttribute("aria-label","View "+(item.title||"product")+" details");card.style.cursor="pointer";
+  card.addEventListener("click",event=>{if(event.target.closest("button,a"))return;openProductDetails(String(item.id));});
+  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openProductDetails(String(item.id));}});
   host.appendChild(card);
 }
 
@@ -2216,12 +2219,19 @@ async function loadHomepageServices(){
 }
 async function loadHomepageProducts(){
  const host=document.getElementById("homepageProducts");if(!host)return;
- const {data,error}=await db.from("listings").select("id,title,description,price,category,location,image_url").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false}).limit(12);
- if(error){host.textContent="Products could not be loaded right now.";return;}
- if(!data?.length)return;
+ const fields="id,title,description,price,category,location,image_url,listing_details";
+ const [recentResult,vehicleResult]=await Promise.all([
+  db.from("listings").select(fields).eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false}).limit(12),
+  db.from("listings").select(fields).eq("status","approved").eq("listing_type","product").eq("listing_details->>is_vehicle","true").order("created_at",{ascending:false}).limit(12)
+ ]);
+ if(recentResult.error){host.textContent="Products could not be loaded right now.";return;}
+ const vehicles=vehicleResult.error?[]:(vehicleResult.data||[]);
+ const combined=[...vehicles,...(recentResult.data||[])];
+ const unique=Array.from(new Map(combined.map(item=>[String(item.id),item])).values()).slice(0,18);
+ if(!unique.length)return;
  document.getElementById("listingMessage").style.display="none";
  host.innerHTML="";
- data.forEach(item=>renderProductCard(item,host));
+ unique.forEach(item=>renderProductCard(item,host));
 }
 const DAVIMART_FLASH_CONFIG_FILE = "flash-sale-countdown.png";
 async function loadFlashSaleCountdown() {
