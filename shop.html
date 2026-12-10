@@ -129,7 +129,7 @@ if(query){
 document.getElementById("searchForm").addEventListener("submit",function(event){
  event.preventDefault();
  const value=document.getElementById("searchInput").value.trim();
- if(value){const route=categoryRoutes.find(function(item){return item.terms.test(value)});window.location.href=(route?route.url:"shop.html")+"?q="+encodeURIComponent(value);}
+ if(value){const route=categoryRoutes.find(function(item){return item.terms.test(value)});const destination=route?route.url:"shop.html";window.location.href=destination+(destination.includes("?")?"&":"?")+"q="+encodeURIComponent(value);}
 });
 window.addEventListener("load",function(){document.getElementById("loader").style.display="none";});
 </script>
