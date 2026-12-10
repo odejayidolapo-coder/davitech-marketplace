@@ -668,6 +668,7 @@ main > .hero {
   padding: 12px;
   text-align: center;
 }
+.dm-flash-product-card{display:flex;flex-direction:column;align-items:center;gap:8px;color:inherit;text-decoration:none;min-width:0}.dm-flash-product-card>img{width:100%;height:125px;object-fit:contain;background:#f7f9fc;border-radius:9px}.dm-flash-product-card .dm-flash-price{color:#102b55;font-size:17px}.dm-flash-product-card s{color:#758096;font-size:12px}.dm-flash-timer{display:block;color:#a32929;font-weight:800;font-size:12px}.dm-flash-all{display:inline-block;margin-top:8px;color:#e4b449;font-weight:800;font-size:12px}
 
 .dm-deal-art {
   height: 125px;
@@ -1903,7 +1904,7 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
   <div class="dm-flash-panel" id="dmFlashSalePanel" hidden>
     <div class="dm-section-head dm-flash-head">
       <div><small>DON'T MISS WHAT'S NEXT</small><h2><span class="dm-lightning">ϟ</span> Flash Sale</h2></div>
-      <div class="dm-countdown-wrap"><span>SALE COUNTDOWN</span><div class="dm-countdown" id="dmSaleCountdown"><b>--</b><i>:</i><b>--</b><i>:</i><b>--</b><i>:</i><b>--</b></div></div>
+      <div class="dm-countdown-wrap"><span>SALE COUNTDOWN</span><div class="dm-countdown" id="dmSaleCountdown"><b>--</b><i>:</i><b>--</b><i>:</i><b>--</b><i>:</i><b>--</b></div><a class="dm-flash-all" href="flash-sales.html">View all offers →</a></div>
     </div>
     <div class="dm-deal-grid" id="dmFlashSaleGrid">
       <article class="dm-deal-card dm-deal-placeholder"><div class="dm-deal-art">📱</div><span class="dm-deal-tag">ELECTRONICS</span><b>Featured tech deals</b><small>Offers coming soon</small></article>
@@ -2145,6 +2146,7 @@ async function loadDavimartStoreLogo(){
 
 
 const DAVIMART_PRODUCT_CACHE = new Map();
+function getDavimartPrice(item){const d=item.listing_details||{},sale=Number(item.price||0),original=Number(d.original_price||0),hasWindow=!!(d.flash_sale_starts_at||d.flash_sale_ends_at),start=Date.parse(d.flash_sale_starts_at||""),end=Date.parse(d.flash_sale_ends_at||""),validWindow=Number.isFinite(start)&&Number.isFinite(end)&&start>0&&end>start,active=validWindow&&Date.now()>=start&&Date.now()<end&&original>sale&&sale>0,price=hasWindow?(active?sale:(original>0?original:sale)):sale,was=original>price?original:null;return{price,original:was,discount:was&&price>0?Math.round((was-price)/was*100):0,flashActive:active,flashEnd:active?end:null};}
 
 function renderProductCard(item, host) {
   const card = document.createElement("article");
@@ -2164,9 +2166,10 @@ function renderProductCard(item, host) {
   title.addEventListener("click", () => openProductDetails(String(item.id)));
   const desc = document.createElement("p");
   desc.textContent = item.description || item.category || "Product details";
+  const pricing=getDavimartPrice(item);
   const price = document.createElement("strong");
-  price.textContent = "₦" + Number(item.price || 0).toLocaleString("en-NG");
-  const original=Number(item.listing_details?.original_price||0),sale=Number(item.price||0),discount=original>sale&&sale>0?Math.round((original-sale)/original*100):0;
+  price.textContent = "₦" + Number(pricing.price || 0).toLocaleString("en-NG");
+  const original=pricing.original,discount=pricing.discount;
   let deal=null;if(discount){deal=document.createElement("div");deal.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:3px 0 7px";const was=document.createElement("small");was.style.cssText="text-decoration:line-through;color:#68758b";was.textContent="₦"+original.toLocaleString("en-NG");const badge=document.createElement("strong");badge.style.cssText="background:#16834a;color:#fff;padding:3px 7px;border-radius:4px;font-size:12px";badge.textContent="-"+discount+"%";deal.append(was,badge);}
   const place = document.createElement("small");
   place.textContent = item.location || "Nigeria";
@@ -2224,7 +2227,7 @@ async function loadHomepageProducts(){
  if(!host||!message)return;
  const heading=message.querySelector("h3");
  const description=message.querySelector("p");
- const {data,error}=await db.from("listings").select("id,title,description,price,category,location,image_url").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false}).limit(12);
+ const {data,error}=await db.from("listings").select("id,title,description,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false}).limit(12);
  if(error){
   heading.textContent="Products are temporarily unavailable";
   description.textContent="We could not load the latest product listings. Please refresh the page and try again.";
@@ -2239,73 +2242,28 @@ async function loadHomepageProducts(){
  host.innerHTML="";
  data.forEach(item=>renderProductCard(item,host));
 }
-const DAVIMART_FLASH_CONFIG_FILE = "flash-sale-countdown.png";
-async function loadFlashSaleCountdown() {
-  const display = document.getElementById("dmSaleCountdown");
-  const note = document.querySelector(".dm-sale-note");
-  if (!display) return;
-  const url = db.storage.from(DAVIMART_BANNER_BUCKET).getPublicUrl(DAVIMART_FLASH_CONFIG_FILE).data.publicUrl;
-  let endTime = null;
-  try {
-    const response = await fetch(url + "?v=" + Date.now(), { cache: "no-store" });
-    if (response.ok) {
-      const config = await response.json();
-      const parsed = new Date(config.endsAt).getTime();
-      if (Number.isFinite(parsed)) endTime = parsed;
-    }
-  } catch (error) {
-    console.warn("Flash sale countdown settings could not be loaded.", error);
-  }
-  if (!endTime) {
-    display.innerHTML = "<b>--</b><i>:</i><b>--</b><i>:</i><b>--</b><i>:</i><b>--</b>";
-    if (note) note.textContent = "The countdown will begin when a sale campaign is scheduled.";
-    return;
-  }
-  const panel=document.getElementById("dmFlashSalePanel");
-  if(panel && panel.dataset.hasImages==="true")panel.hidden=false;
-  if (note) note.textContent = "Hurry! Shop available offers before this sale ends.";
-  const tick = () => {
-    const remaining = endTime - Date.now();
-    if (remaining <= 0) {
-      display.innerHTML = '<b style="min-width:auto">Sale Ended</b>';
-      if (note) note.textContent = "This flash sale has ended. Watch this space for the next offer.";
-      return false;
-    }
-    const days = Math.floor(remaining / 86400000);
-    const hours = Math.floor((remaining % 86400000) / 3600000);
-    const minutes = Math.floor((remaining % 3600000) / 60000);
-    const seconds = Math.floor((remaining % 60000) / 1000);
-    display.innerHTML = [days,hours,minutes,seconds].map(n => "<b>" + String(n).padStart(2,"0") + "</b>").join("<i>:</i>");
-    return true;
-  };
-  if (tick()) {
-    const timer = window.setInterval(() => { if (!tick()) window.clearInterval(timer); }, 1000);
-  }
-}
-async function loadFlashSaleImages() {
-  const grid=document.getElementById("dmFlashSaleGrid");
-  if(!grid)return;
-  const {data:files,error}=await db.storage.from(DAVIMART_BANNER_BUCKET).list("",{limit:100});
-  if(error||!files)return;
-  const images=files.filter(file=>file.name.startsWith("flash-sale-")&&/\.(jpg|jpeg|png|webp)$/i.test(file.name))
-    .sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0)).slice(0,4);
-  if(!images.length)return;
-  grid.innerHTML="";
-  const panel=document.getElementById("dmFlashSalePanel");
-  if(panel)panel.dataset.hasImages="true";
-  images.forEach((file,index)=>{
-    const url=db.storage.from(DAVIMART_BANNER_BUCKET).getPublicUrl(file.name).data.publicUrl;
-    const card=document.createElement("article");card.className="dm-deal-card dm-deal-placeholder";
-    const art=document.createElement("div");art.className="dm-deal-art";
-    const img=document.createElement("img");img.src=url+"?v="+encodeURIComponent(file.updated_at||file.created_at||Date.now());
-    img.alt="DAVIMART flash sale offer "+(index+1);img.loading="lazy";
-    img.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:9px";
-    art.appendChild(img);
-    const tag=document.createElement("span");tag.className="dm-deal-tag";tag.textContent="FLASH SALE";
-    const title=document.createElement("b");title.textContent="Special offer";
-    const note=document.createElement("small");note.textContent="Limited-time deal";
-    card.append(art,tag,title,note);grid.appendChild(card);
-  });
+async function loadFlashSaleProducts(){
+ const panel=document.getElementById("dmFlashSalePanel"),grid=document.getElementById("dmFlashSaleGrid"),display=document.getElementById("dmSaleCountdown"),note=document.querySelector(".dm-sale-note");
+ if(!panel||!grid||!display)return;
+ const {data,error}=await db.from("listings").select("id,title,description,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false}).limit(200);
+ if(error){panel.hidden=true;if(note)note.textContent="Flash Sale offers could not be loaded right now.";return;}
+ const now=Date.now(),deals=(data||[]).map(item=>({item,pricing:getDavimartPrice(item),end:Date.parse(item.listing_details?.flash_sale_ends_at||"")})).filter(x=>x.pricing.flashActive&&x.end>now).sort((a,b)=>a.end-b.end).slice(0,4);
+ if(!deals.length){panel.hidden=true;return;}
+ grid.replaceChildren();panel.hidden=false;
+ deals.forEach(({item,pricing,end})=>{
+  const card=document.createElement("a");card.className="dm-deal-card dm-flash-product-card";card.href="product.html?id="+encodeURIComponent(item.id);
+  if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title||"Flash Sale product";img.loading="lazy";card.appendChild(img);}else{const art=document.createElement("div");art.className="dm-deal-art";art.textContent="🛍️";card.appendChild(art);}
+  const tag=document.createElement("span");tag.className="dm-deal-tag";tag.textContent="FLASH SALE";
+  const title=document.createElement("b");title.textContent=item.title||"Product";
+  const price=document.createElement("strong");price.className="dm-flash-price";price.textContent="₦"+Number(pricing.price).toLocaleString("en-NG");
+  const was=document.createElement("s");was.textContent="₦"+Number(pricing.original||0).toLocaleString("en-NG");
+  const timer=document.createElement("small");timer.className="dm-flash-timer";timer.dataset.endsAt=String(end);
+  card.append(tag,title,price,was,timer);grid.appendChild(card);
+ });
+ if(note)note.textContent="Time-limited discounts from approved sellers. The regular price applies before and after each offer.";
+ if(window.__davimartFlashTimer)clearInterval(window.__davimartFlashTimer);
+ const tick=()=>{const time=Date.now(),activeEnds=deals.map(x=>x.end).filter(x=>x>time);if(!activeEnds.length){clearInterval(window.__davimartFlashTimer);loadFlashSaleProducts();return;}const nearest=Math.min(...activeEnds),remaining=nearest-time,days=Math.floor(remaining/86400000),hours=Math.floor((remaining%86400000)/3600000),minutes=Math.floor((remaining%3600000)/60000),seconds=Math.floor((remaining%60000)/1000);display.innerHTML=[days,hours,minutes,seconds].map(n=>"<b>"+String(n).padStart(2,"0")+"</b>").join("<i>:</i>");grid.querySelectorAll(".dm-flash-timer").forEach(el=>{const left=Number(el.dataset.endsAt)-time;if(left<=0){el.textContent="Offer ended";el.closest("a")?.remove();}else{const h=Math.floor(left/3600000),m=Math.floor((left%3600000)/60000),s=Math.floor((left%60000)/1000);el.textContent="Ends in "+(h?String(h).padStart(2,"0")+":":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");}});};
+ tick();window.__davimartFlashTimer=setInterval(tick,1000);
 }
 function openDavimartBannerViewer(url, isVideo) {
   let viewer = document.getElementById("dmBannerViewer");
@@ -2495,8 +2453,7 @@ loadHomepageProperties();
 loadHomepageServices();
 loadHomepageBanner();
 loadDavitechBanner();
-loadFlashSaleImages();
-loadFlashSaleCountdown();
+loadFlashSaleProducts();
 
 async function updateSellerDashboardVisibility(session) {
   const button = document.getElementById("sellerDashboardBtn");
