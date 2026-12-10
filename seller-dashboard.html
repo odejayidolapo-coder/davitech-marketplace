@@ -110,7 +110,7 @@
 <label for="title">Listing title</label><input id="title" required maxlength="120" placeholder="Give your listing a clear title">
 <label for="description">Description</label><textarea id="description" required maxlength="3000" placeholder="Describe what buyers or customers should know"></textarea>
 <label for="price">Selling price (₦)</label><input id="price" type="number" min="0" step="0.01" required placeholder="Enter current selling price">
-<label for="category">Category</label><input id="category" required maxlength="80" placeholder="e.g. Phones, Cleaning, Houses">
+<label for="category">Category</label><input id="category" required maxlength="80" placeholder="e.g. Phones, Cleaning, Houses"><p class="muted">For vehicle listings, choose the Vehicles &amp; Automotive shortcut below or enter Vehicles &amp; Automotive here.</p>
 <label for="location">Location</label><input id="location" required maxlength="180" placeholder="Town, city and state">
 <div id="productFields" class="detail-fields">
 <h3>Product information</h3>
@@ -121,6 +121,12 @@
 <label for="productStock">Available quantity</label><input id="productStock" type="number" min="1" step="1" value="1">
 <label for="deliveryAreas">Delivery areas and fees</label><textarea id="deliveryAreas" maxlength="1000" placeholder="Where can you deliver? State delivery fees or collection options."></textarea>
 <label for="returnPolicy">Return / warranty information</label><textarea id="returnPolicy" maxlength="1000" placeholder="State your return policy and warranty, if any."></textarea>
+</div>
+<div id="vehicleFields" class="detail-fields" hidden>
+<h3>Vehicle information</h3>
+<label for="vehicleSubcategory">Vehicle type</label><select id="vehicleSubcategory"><option value="Cars">Cars</option><option value="Motorcycles &amp; Tricycles">Motorcycles &amp; Tricycles</option><option value="Trucks &amp; Buses">Trucks &amp; Buses</option><option value="Vans">Vans</option><option value="Auto Parts &amp; Accessories">Auto Parts &amp; Accessories</option><option value="Other Vehicles">Other Vehicles</option></select>
+<div class="form-grid"><div><label for="vehicleMake">Make</label><input id="vehicleMake" maxlength="80" placeholder="e.g. Toyota"></div><div><label for="vehicleModel">Model</label><input id="vehicleModel" maxlength="100" placeholder="e.g. Corolla"></div><div><label for="vehicleYear">Year</label><input id="vehicleYear" type="number" min="1900" step="1" placeholder="e.g. 2018"></div><div><label for="vehicleCondition">Condition</label><select id="vehicleCondition"><option value="used">Used</option><option value="new">New</option><option value="foreign_used">Foreign used</option><option value="locally_used">Locally used</option><option value="refurbished">Refurbished</option></select></div><div><label for="vehicleMileage">Mileage (km) — optional</label><input id="vehicleMileage" type="number" min="0" step="1" placeholder="e.g. 85000"></div><div><label for="vehicleTransmission">Transmission</label><select id="vehicleTransmission"><option value="">Not applicable / not specified</option><option value="automatic">Automatic</option><option value="manual">Manual</option><option value="semi_automatic">Semi-automatic</option></select></div><div><label for="vehicleFuel">Fuel type</label><select id="vehicleFuel"><option value="">Not specified</option><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="electric">Electric</option><option value="hybrid">Hybrid</option><option value="gas">Gas / LPG</option></select></div></div>
+<p class="muted">Provide accurate vehicle details. Do not list a vehicle you are not authorised to sell.</p>
 </div>
 <div id="serviceFields" class="detail-fields" hidden>
 <h3>Service information</h3>
@@ -154,7 +160,7 @@
 </div>
 <button class="btn primary" type="submit" id="submitListing">Submit for review</button><p id="formStatus" class="status" role="status"></p>
 </form></section>
-<section class="panel"><h2>Seller Centre</h2><p class="muted">Use your one seller account to manage listings in all three marketplace areas.</p><div class="grid listing-shortcuts"><button class="stat category-shortcut" type="button" data-listing-type="product"><b>Products</b><span>Goods and inventory</span><small>+ Create product listing</small></button><button class="stat category-shortcut" type="button" data-listing-type="service"><b>Services</b><span>Services, bookings and enquiries</span><small>+ Create service listing</small></button><button class="stat category-shortcut" type="button" data-listing-type="property"><b>Properties</b><span>Sale, rent and lease</span><small>+ Create property listing</small></button></div></section>
+<section class="panel"><h2>Seller Centre</h2><p class="muted">Use your one seller account to manage listings in all three marketplace areas.</p><div class="grid listing-shortcuts"><button class="stat category-shortcut" type="button" data-listing-type="product"><b>Products</b><span>Goods and inventory</span><small>+ Create product listing</small></button><button class="stat category-shortcut" type="button" data-listing-type="product" data-listing-category="Vehicles &amp; Automotive"><b>Vehicles &amp; Automotive</b><span>Cars, motorcycles, trucks, vans and auto parts</span><small>+ Create vehicle listing</small></button><button class="stat category-shortcut" type="button" data-listing-type="service"><b>Services</b><span>Services, bookings and enquiries</span><small>+ Create service listing</small></button><button class="stat category-shortcut" type="button" data-listing-type="property"><b>Properties</b><span>Sale, rent and lease</span><small>+ Create property listing</small></button></div></section>
 <section class="panel"><h2>Orders & Sales</h2><p class="muted">View paid orders for your products, see buyer delivery details, accept orders and update fulfilment progress.</p><a class="btn primary" href="seller-orders.html">Open Seller Orders</a></section><section class="panel"><h2>Messages</h2><p class="muted">Reply to buyers and contact DAVIMART admin.</p><a class="btn gold" href="messages.html">Open messages</a></section><section class="panel" id="sellerPayoutPanel">
 <h2>Bank details & seller earnings</h2>
 <p class="muted">Add the bank account where DAVIMART should pay you after an eligible order is delivered and reviewed. Only you and the DAVIMART administrator can view these details.</p>
@@ -362,18 +368,25 @@ $("payoutBankForm").onsubmit=async e=>{
  $("savePayoutBank").disabled=false;
 };
 const typeSelect=$("type");
+function isVehicleCategory(){return /vehicle|automotive|auto parts/i.test($("category").value.trim());}
 function syncListingTypeFields(){
  const type=typeSelect.value;
  $("productFields").hidden=type!=="product";
+ $("vehicleFields").hidden=type!=="product"||!isVehicleCategory();
+ $("vehicleMake").required=type==="product"&&isVehicleCategory()&&$("vehicleSubcategory").value!=="Auto Parts & Accessories";
+ $("vehicleModel").required=type==="product"&&isVehicleCategory()&&$("vehicleSubcategory").value!=="Auto Parts & Accessories";
+ $("vehicleYear").required=type==="product"&&isVehicleCategory()&&$("vehicleSubcategory").value!=="Auto Parts & Accessories";
  $("serviceFields").hidden=type!=="service";
  $("propertyFields").hidden=type!=="property";
 }
 typeSelect.addEventListener("change",syncListingTypeFields);
-document.querySelectorAll(".category-shortcut").forEach(button=>{button.addEventListener("click",()=>{typeSelect.value=button.dataset.listingType;syncListingTypeFields();$("listingForm").scrollIntoView({behavior:"smooth",block:"start"});$("title").focus({preventScroll:true});});});
+$("category").addEventListener("input",syncListingTypeFields);
+$("vehicleSubcategory").addEventListener("change",syncListingTypeFields);
+document.querySelectorAll(".category-shortcut").forEach(button=>{button.addEventListener("click",()=>{typeSelect.value=button.dataset.listingType;if(button.dataset.listingCategory)$("category").value=button.dataset.listingCategory;syncListingTypeFields();$("listingForm").scrollIntoView({behavior:"smooth",block:"start"});$("title").focus({preventScroll:true});});});
 syncListingTypeFields();
 function readDetailFields(type){
  const common={contact_phone:$("contactPhone").value.trim(),whatsapp:$("whatsapp").value.trim()};
- if(type==="product"){const original=Number($("productOriginalPrice").value||0),sale=Number($("price").value||0);return {...common,original_price:original>sale&&sale>0?original:null,discount_percent:original>sale&&sale>0?Math.round((original-sale)/original*100):null,condition:$("productCondition").value,brand:$("productBrand").value.trim(),model_specs:$("productModel").value.trim(),stock_quantity:Number($("productStock").value||1),delivery:$("deliveryAreas").value.trim(),returns_warranty:$("returnPolicy").value.trim()};}
+ if(type==="product"){const original=Number($("productOriginalPrice").value||0),sale=Number($("price").value||0);const details={...common,original_price:original>sale&&sale>0?original:null,discount_percent:original>sale&&sale>0?Math.round((original-sale)/original*100):null,condition:$("productCondition").value,brand:$("productBrand").value.trim(),model_specs:$("productModel").value.trim(),stock_quantity:Number($("productStock").value||1),delivery:$("deliveryAreas").value.trim(),returns_warranty:$("returnPolicy").value.trim()};if(isVehicleCategory()){details.vehicle_type=$("vehicleSubcategory").value;details.vehicle_make=$("vehicleMake").value.trim();details.vehicle_model=$("vehicleModel").value.trim();details.vehicle_year=$("vehicleYear").value===""?null:Number($("vehicleYear").value);details.vehicle_condition=$("vehicleCondition").value;details.vehicle_mileage_km=$("vehicleMileage").value===""?null:Number($("vehicleMileage").value);details.vehicle_transmission=$("vehicleTransmission").value;details.vehicle_fuel_type=$("vehicleFuel").value;}return details;}
  if(type==="service")return {...common,service_mode:$("serviceMode").value,areas_covered:$("serviceAreas").value.trim(),pricing_method:$("pricingMethod").value,estimated_duration:$("serviceDuration").value.trim(),working_hours:$("serviceHours").value.trim(),experience_qualifications:$("serviceExperience").value.trim(),booking_requirements:$("bookingRequirements").value.trim(),portfolio_url:$("portfolio").value.trim()};
  return {...common,purpose:$("propertyPurpose").value,property_type:$("propertyType").value,bedrooms:$("bedrooms").value===""?null:Number($("bedrooms").value),bathrooms:$("bathrooms").value===""?null:Number($("bathrooms").value),toilets:$("toilets").value===""?null:Number($("toilets").value),parking_spaces:$("parking").value===""?null:Number($("parking").value),size:$("propertySize").value.trim(),furnishing_facilities:$("furnishing").value.trim(),condition_availability:$("propertyCondition").value.trim(),inspection_arrangements:$("inspection").value.trim(),ownership_declaration:$("ownershipProof").value};
 }
