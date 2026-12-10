@@ -668,7 +668,7 @@ main > .hero {
   padding: 12px;
   text-align: center;
 }
-.dm-flash-product-card{display:flex;flex-direction:column;align-items:center;gap:8px;color:inherit;text-decoration:none;min-width:0}.dm-flash-product-card>img{width:100%;height:125px;object-fit:contain;background:#f7f9fc;border-radius:9px}.dm-flash-product-card .dm-flash-price{color:#102b55;font-size:17px}.dm-flash-product-card s{color:#758096;font-size:12px}.dm-flash-timer{display:block;color:#a32929;font-weight:800;font-size:12px}.dm-flash-all{display:inline-block;margin-top:8px;color:#e4b449;font-weight:800;font-size:12px}
+.dm-flash-product-card{display:flex;flex-direction:column;align-items:center;gap:8px;color:inherit;text-decoration:none;min-width:0}.dm-flash-product-card>img{width:100%;height:125px;object-fit:contain;background:#f7f9fc;border-radius:9px}.dm-flash-product-card .dm-flash-price{color:#102b55;font-size:17px}.dm-flash-product-card s{color:#758096;font-size:12px}.dm-flash-timer{display:block;color:#a32929;font-weight:800;font-size:12px}.dm-flash-empty-state{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:20px;border:1px dashed #d9e1ed;border-radius:12px;background:#f7f9fc;color:#102b55}.dm-flash-empty-icon{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:12px;background:#fff0cf;color:#946300;font-size:24px}.dm-flash-empty-state strong{display:block;font-size:15px}.dm-flash-empty-state p{margin:5px 0 0;color:#68758b;font-size:13px;line-height:1.5}.dm-flash-all{display:inline-block;margin-top:8px;color:#e4b449;font-weight:800;font-size:12px}
 
 .dm-deal-art {
   height: 125px;
@@ -1901,7 +1901,7 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
     </a>
   </div>
 
-  <div class="dm-flash-panel" id="dmFlashSalePanel" hidden>
+  <div class="dm-flash-panel" id="dmFlashSalePanel">
     <div class="dm-section-head dm-flash-head">
       <div><small>DON'T MISS WHAT'S NEXT</small><h2><span class="dm-lightning">ϟ</span> Flash Sale</h2></div>
       <div class="dm-countdown-wrap"><span>SALE COUNTDOWN</span><div class="dm-countdown" id="dmSaleCountdown"><b>--</b><i>:</i><b>--</b><i>:</i><b>--</b><i>:</i><b>--</b></div><a class="dm-flash-all" href="flash-sales.html">View all offers →</a></div>
@@ -2243,13 +2243,26 @@ async function loadHomepageProducts(){
  data.forEach(item=>renderProductCard(item,host));
 }
 async function loadFlashSaleProducts(){
- const panel=document.getElementById("dmFlashSalePanel"),grid=document.getElementById("dmFlashSaleGrid"),display=document.getElementById("dmSaleCountdown"),note=document.querySelector(".dm-sale-note");
+ const panel=document.getElementById("dmFlashSalePanel"),grid=document.getElementById("dmFlashSaleGrid"),display=document.getElementById("dmSaleCountdown"),note=document.querySelector(".dm-sale-note"),countdownWrap=document.querySelector(".dm-countdown-wrap");
  if(!panel||!grid||!display)return;
+ panel.hidden=false;
+ if(window.__davimartFlashTimer){clearInterval(window.__davimartFlashTimer);window.__davimartFlashTimer=null;}
+ const showEmptyState=(message)=>{
+  grid.replaceChildren();
+  const empty=document.createElement("div");empty.className="dm-flash-empty-state";
+  const icon=document.createElement("span");icon.className="dm-flash-empty-icon";icon.textContent="⚡";
+  const copy=document.createElement("div");
+  const heading=document.createElement("strong");heading.textContent="Flash Sales coming soon";
+  const detail=document.createElement("p");detail.textContent=message;
+  copy.append(heading,detail);empty.append(icon,copy);grid.appendChild(empty);
+  if(countdownWrap)countdownWrap.hidden=true;
+ };
  const {data,error}=await db.from("listings").select("id,title,description,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false}).limit(200);
- if(error){panel.hidden=true;if(note)note.textContent="Flash Sale offers could not be loaded right now.";return;}
+ if(error){showEmptyState("We’re preparing limited-time offers. Please check back soon.");if(note)note.textContent="New offers will appear here as soon as sellers schedule approved discounts.";return;}
  const now=Date.now(),deals=(data||[]).map(item=>({item,pricing:getDavimartPrice(item),end:Date.parse(item.listing_details?.flash_sale_ends_at||"")})).filter(x=>x.pricing.flashActive&&x.end>now).sort((a,b)=>a.end-b.end).slice(0,4);
- if(!deals.length){panel.hidden=true;return;}
- grid.replaceChildren();panel.hidden=false;
+ if(!deals.length){showEmptyState("Shop our marketplace and check back for special limited-time discounts.");if(note)note.textContent="Flash Sale offers will appear here when approved sellers schedule their discounts.";return;}
+ if(countdownWrap)countdownWrap.hidden=false;
+ grid.replaceChildren();
  deals.forEach(({item,pricing,end})=>{
   const card=document.createElement("a");card.className="dm-deal-card dm-flash-product-card";card.href="product.html?id="+encodeURIComponent(item.id);
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title||"Flash Sale product";img.loading="lazy";card.appendChild(img);}else{const art=document.createElement("div");art.className="dm-deal-art";art.textContent="🛍️";card.appendChild(art);}
@@ -2261,8 +2274,7 @@ async function loadFlashSaleProducts(){
   card.append(tag,title,price,was,timer);grid.appendChild(card);
  });
  if(note)note.textContent="Time-limited discounts from approved sellers. The regular price applies before and after each offer.";
- if(window.__davimartFlashTimer)clearInterval(window.__davimartFlashTimer);
- const tick=()=>{const time=Date.now(),activeEnds=deals.map(x=>x.end).filter(x=>x>time);if(!activeEnds.length){clearInterval(window.__davimartFlashTimer);loadFlashSaleProducts();return;}const nearest=Math.min(...activeEnds),remaining=nearest-time,days=Math.floor(remaining/86400000),hours=Math.floor((remaining%86400000)/3600000),minutes=Math.floor((remaining%3600000)/60000),seconds=Math.floor((remaining%60000)/1000);display.innerHTML=[days,hours,minutes,seconds].map(n=>"<b>"+String(n).padStart(2,"0")+"</b>").join("<i>:</i>");grid.querySelectorAll(".dm-flash-timer").forEach(el=>{const left=Number(el.dataset.endsAt)-time;if(left<=0){el.textContent="Offer ended";el.closest("a")?.remove();}else{const h=Math.floor(left/3600000),m=Math.floor((left%3600000)/60000),s=Math.floor((left%60000)/1000);el.textContent="Ends in "+(h?String(h).padStart(2,"0")+":":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");}});};
+ const tick=()=>{const time=Date.now(),activeEnds=deals.map(x=>x.end).filter(x=>x>time);if(!activeEnds.length){clearInterval(window.__davimartFlashTimer);window.__davimartFlashTimer=null;loadFlashSaleProducts();return;}const nearest=Math.min(...activeEnds),remaining=nearest-time,days=Math.floor(remaining/86400000),hours=Math.floor((remaining%86400000)/3600000),minutes=Math.floor((remaining%3600000)/60000),seconds=Math.floor((remaining%60000)/1000);display.innerHTML=[days,hours,minutes,seconds].map(n=>"<b>"+String(n).padStart(2,"0")+"</b>").join("<i>:</i>");grid.querySelectorAll(".dm-flash-timer").forEach(el=>{const left=Number(el.dataset.endsAt)-time;if(left<=0){el.textContent="Offer ended";el.closest("a")?.remove();}else{const h=Math.floor(left/3600000),m=Math.floor((left%3600000)/60000),s=Math.floor((left%60000)/1000);el.textContent="Ends in "+(h?String(h).padStart(2,"0")+":":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");}});};
  tick();window.__davimartFlashTimer=setInterval(tick,1000);
 }
 function openDavimartBannerViewer(url, isVideo) {
