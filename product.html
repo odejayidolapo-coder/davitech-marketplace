@@ -235,16 +235,17 @@ async function loadProduct(){
  const shareButton=document.createElement("button");
  shareButton.type="button";shareButton.textContent="↗ Share this product";
  shareButton.style.cssText="width:100%;padding:13px;margin-top:10px;border:1px solid #174b91;border-radius:8px;background:#eef4ff;color:#102b55;font-weight:800;cursor:pointer";
+ const productShareUrl=location.origin+"/product.html?id="+encodeURIComponent(item.id);
+ const productShareText="Available on DAVIMART — "+(item.title||"Product")+" for "+money(item.price)+". "+(item.description||"See product details and contact the seller on DAVIMART.")+"\n\nView this listing on DAVIMART: "+productShareUrl+"\n\nPowered by DAVIMART by DAVITECH.";
  shareButton.onclick=async()=>{
-  const shareUrl=location.origin+"/product.html?id="+encodeURIComponent(item.id);
-  const shareData={title:item.title||"DAVIMART product",text:"See this product on DAVIMART",url:shareUrl};
+  const shareData={title:(item.title||"Product")+" | DAVIMART",text:productShareText,url:productShareUrl};
   try{
    if(navigator.share)await navigator.share(shareData);
-   else{await navigator.clipboard.writeText(shareUrl);shareButton.textContent="✓ Product link copied";}
-  }catch(error){if(error.name!=="AbortError"){try{await navigator.clipboard.writeText(shareUrl);shareButton.textContent="✓ Product link copied";}catch(copyError){alert("Please copy this product page link from your browser address bar.");}}}
+   else{await navigator.clipboard.writeText(productShareText);shareButton.textContent="✓ DAVIMART advert copied";}
+  }catch(error){if(error.name!=="AbortError"){try{await navigator.clipboard.writeText(productShareText);shareButton.textContent="✓ DAVIMART advert copied";}catch(copyError){alert("Please copy this DAVIMART product page link from your browser address bar.");}}}
  };
  const whatsappShare=document.createElement("a");
- whatsappShare.href="https://wa.me/?text="+encodeURIComponent("See "+(item.title||"this product")+" on DAVIMART: "+location.origin+"/product.html?id="+encodeURIComponent(item.id));
+ whatsappShare.href="https://wa.me/?text="+encodeURIComponent(productShareText);
  whatsappShare.target="_blank";whatsappShare.rel="noopener";whatsappShare.textContent="Share on WhatsApp";
  whatsappShare.style.cssText="display:block;text-align:center;margin-top:8px;color:#174b91;font-weight:800;text-decoration:none";
  const {data:storefront}=await db.from("seller_storefronts").select("shop_name,shop_slug").eq("seller_id",item.seller_id).maybeSingle();
