@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b55">
+<meta name="robots" content="index,follow">
+<title>Seller Shop | DAVIMART</title>
+<meta name="description" content="Browse approved products from this seller on DAVIMART.">
+<style>
+*{box-sizing:border-box}body{margin:0;padding-bottom:82px;background:#f5f7fa;color:#17243a;font-family:Arial,sans-serif}
+header{background:#071f50;color:#fff;padding:17px 5%;font-weight:900;font-size:21px}header span{color:#e4b449}
+main{max-width:1100px;margin:auto;padding:20px 15px}.hero{padding:24px;background:linear-gradient(120deg,#102b55,#174b91);color:#fff;border-radius:14px;margin-bottom:20px}
+.hero small{color:#e4b449;font-weight:900;letter-spacing:1px}.hero h1{margin:9px 0;font-size:30px}.hero p{line-height:1.6;margin:0;white-space:pre-wrap}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 20px}.toolbar a,.toolbar button{padding:11px 14px;border-radius:8px;font-weight:800;text-decoration:none;border:0;cursor:pointer}
+.toolbar a{background:#102b55;color:#fff}.toolbar button{background:#e4b449;color:#102b55}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{display:block;background:#fff;border:1px solid #e1e5eb;border-radius:12px;overflow:hidden;color:#17243a;text-decoration:none;box-shadow:0 3px 12px #071f500d}
+.card img{display:block;width:100%;height:175px;object-fit:cover;background:#e9edf3}.body{padding:12px}.body h2{font-size:15px;color:#102b55;margin:0 0 8px}.price{font-weight:900;font-size:18px;color:#102b55}.meta{font-size:12px;color:#667085;margin-top:7px}
+.status,.empty{padding:24px;text-align:center;color:#667085;background:#fff;border:1px solid #e1e5eb;border-radius:12px;line-height:1.6}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:3000;display:flex;justify-content:space-around;padding:9px 3px calc(9px + env(safe-area-inset-bottom));background:#071f50;border-top:2px solid #ffc400}
+.bottom-nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;text-decoration:none;font-size:10px;font-weight:800}.bottom-nav span{font-size:20px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card img{height:140px}.body{padding:9px}.body h2{font-size:14px}.price{font-size:16px}.hero h1{font-size:25px}}
+</style>
+<script src="assets/davimart-ai-sitewide.js" defer></script>
+</head>
+<body>
+<header>DAVIMART <span>by DAVITECH</span><div style="font-size:12px;font-weight:700;margin-top:5px;color:#fff">Official seller storefront · Listed on DAVIMART</div></header>
+<main>
+<a href="shop.html" style="color:#174b91;font-weight:800;text-decoration:none">← Browse DAVIMART</a>
+<section class="hero"><small>DAVIMART SELLER STORE</small><h1 id="shopName">Loading shop…</h1><p id="shopDescription"></p></section>
+<div class="toolbar"><button id="shareShop" type="button">↗ Share this shop</button><a href="account.html">Become a seller</a></div>
+<h2 style="color:#102b55">Approved products</h2>
+<p id="shopStatus" class="status">Loading approved products…</p>
+<section id="productGrid" class="grid"></section>
+</main>
+<nav class="bottom-nav" aria-label="Main navigation"><a href="index.html"><span>⌂</span>Home</a><a href="shop.html"><span>▦</span>Shop</a><a href="services-marketplace.html"><span>▣</span>Services</a><a href="real-estate.html"><span>⌂</span>Properties</a><a href="account.html"><span>♙</span>Account</a></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
+const slug=new URLSearchParams(location.search).get("shop");
+const money=value=>"₦"+Number(value||0).toLocaleString("en-NG");
+const status=document.getElementById("shopStatus"),grid=document.getElementById("productGrid");
+async function loadShop(){
+ if(!slug){status.textContent="This shop link is incomplete.";return;}
+ const {data:store,error}=await db.from("seller_storefronts").select("seller_id,shop_name,shop_slug,description").eq("shop_slug",slug).maybeSingle();
+ if(error||!store){document.getElementById("shopName").textContent="Shop unavailable";status.textContent="This shop is not available right now.";return;}
+ document.title=store.shop_name+" | DAVIMART";
+ document.getElementById("shopName").textContent=store.shop_name;
+ document.getElementById("shopDescription").textContent=store.description||"Explore approved products from this DAVIMART seller.";
+ const shareUrl=location.origin+"/seller-store.html?shop="+encodeURIComponent(store.shop_slug);
+ document.getElementById("shareShop").onclick=async()=>{
+  try{if(navigator.share)await navigator.share({title:store.shop_name+" on DAVIMART",text:"Visit this seller's shop",url:shareUrl});else{await navigator.clipboard.writeText(shareUrl);status.textContent="Shop link copied. Share it with your customers.";}}
+  catch(error){if(error.name!=="AbortError"){try{await navigator.clipboard.writeText(shareUrl);status.textContent="Shop link copied.";}catch(copyError){status.textContent="Copy was blocked. Copy the page address from your browser.";}}}
+ };
+ const {data:items,error:itemsError}=await db.from("listings").select("id,title,price,category,location,image_url").eq("seller_id",store.seller_id).eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false}).limit(60);
+ if(itemsError){status.textContent="Products could not be loaded. Please try again later.";return;}
+ grid.innerHTML="";
+ if(!items?.length){status.className="empty";status.textContent="This shop has no approved products yet. Please check back soon.";return;}
+ status.textContent=items.length+" approved product"+(items.length===1?"":"s");
+ items.forEach(item=>{
+  const link=document.createElement("a");link.className="card";link.href="product.html?id="+encodeURIComponent(item.id);
+  if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title||"Product";img.loading="lazy";link.appendChild(img);}
+  const body=document.createElement("div");body.className="body";
+  const title=document.createElement("h2");title.textContent=item.title||"Product";
+  const price=document.createElement("div");price.className="price";price.textContent=money(item.price);
+  const meta=document.createElement("div");meta.className="meta";meta.textContent=(item.category||"General")+" · "+(item.location||"Nigeria");
+  body.append(title,price,meta);link.appendChild(body);grid.appendChild(link);
+ });
+}
+loadShop();
+</script>
+</body></html>

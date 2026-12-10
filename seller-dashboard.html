@@ -64,6 +64,7 @@
 <header><strong>DAVIMART SELLER CENTRE</strong><a href="index.html">← Back to marketplace</a></header>
 <main>
 <div id="checking" class="panel">Checking your seller account…</div>
+<script>window.__davimartSellerWatchdog=setTimeout(function(){var e=document.getElementById("checking");if(e&&!e.hidden&&e.textContent.includes("Checking your seller account"))e.textContent="This is taking longer than expected. Seller Centre will show a sign-in or connection message shortly. If it stays here, return to Account and sign in again.";},5000);</script>
 <div id="denied" class="panel" hidden><h2>Seller access not available</h2><p id="deniedText">Sign in with your approved seller account to continue.</p><a class="btn primary" href="index.html">Return to DAVIMART</a></div>
 <div id="sellerApp" hidden>
 <section class="panel" id="agreementGate" hidden>
@@ -82,6 +83,27 @@
 
 <div class="panel"><h1>Seller Dashboard</h1><p id="sellerWelcome" class="muted">Manage your DAVIMART products and listings.</p>
 <div class="grid"><div class="stat"><b id="totalCount">0</b>Total listings</div><div class="stat"><b id="pendingCount">0</b>Awaiting review</div><div class="stat"><b id="approvedCount">0</b>Published</div></div></div>
+
+<section class="panel" id="storefrontPanel">
+ <h2>Your public shop</h2>
+ <p class="muted">Choose the shop name buyers will see. Your legal name and private account details will not appear on this public page. Only approved products are shown.</p>
+ <form id="storefrontForm">
+  <label for="storefrontName">Public shop name</label>
+  <input id="storefrontName" maxlength="80" minlength="2" required placeholder="e.g. Kaykay Technologies">
+  <p class="muted">DAVIMART automatically creates and manages your unique shop link. You only need to choose your public shop name.</p>
+  <label for="storefrontDescription">Short shop description (optional)</label>
+  <textarea id="storefrontDescription" maxlength="500" placeholder="Tell buyers what your shop offers."></textarea>
+  <button class="btn primary" id="saveStorefront" type="submit">Save public shop</button>
+  <p id="storefrontStatus" class="status" role="status" aria-live="polite"></p>
+ </form>
+ <div id="storefrontShare" hidden style="margin-top:14px;padding:14px;background:#f5f7fb;border-radius:10px">
+  <strong>Your public shop link</strong>
+  <p><a id="storefrontOpen" href="#" target="_blank" rel="noopener">Open your shop</a></p>
+  <button class="btn gold" id="copyStorefrontLink" type="button">Copy shop link</button>
+  <a id="storefrontWhatsapp" class="btn primary" href="#" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;margin-left:6px">Share on WhatsApp</a>
+ </div>
+</section>
+
 <section class="panel"><h2>Create a listing</h2><p class="muted">One seller account can publish products, services and properties. Complete the fields for the type you choose. Every new listing is reviewed before publication.</p>
 <form id="listingForm">
 <label for="type">What are you listing?</label><select id="type"><option value="product">Product — items for sale</option><option value="service">Service — work you offer</option><option value="property">Property — sale, rent or lease</option></select>
@@ -151,7 +173,7 @@
 </div>
 </div></main>
 <script>
-const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
+const db=window.supabase?.createClient ? window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p") : null;
 const IMAGE_BUCKET="listing-images";
 const SELLER_AGREEMENT_VERSION="2.1";
 const SELLER_AGREEMENT_TITLE="DAVIMART Seller & Supplier Partnership Agreement";
@@ -225,6 +247,65 @@ $("photo").onchange=async()=>{
   productImageCompressing=false;$("submitListing").disabled=false;
  }
 };
+
+function makeStoreSlug(value){
+ return String(value||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40).replace(/-+$/g,"");
+}
+function generatedStoreSlug(shopName,sellerId){
+ const base=makeStoreSlug(shopName)||"davimart-shop";
+ const suffix=String(sellerId||"").replace(/-/g,"").slice(0,8).toLowerCase();
+ return (base+"-"+(suffix||"seller")).slice(0,50);
+}
+function renderStorefrontShare(store){
+ const url=location.origin+"/seller-store.html?shop="+encodeURIComponent(store.shop_slug);
+ $("storefrontShare").hidden=false;
+ $("storefrontOpen").href=url;
+ $("storefrontOpen").textContent=url;
+ $("storefrontWhatsapp").href="https://wa.me/?text="+encodeURIComponent("Shop at "+store.shop_name+" on DAVIMART — Nigeria's marketplace for products and services. Browse approved products here: "+url+"\n\nPowered by DAVIMART by DAVITECH.");
+ $("copyStorefrontLink").onclick=async()=>{
+  try{await navigator.clipboard.writeText(url);$("storefrontStatus").textContent="Your DAVIMART shop link has been copied. Share it with customers.";}
+  catch(error){$("storefrontStatus").textContent="Copy was blocked. Open the DAVIMART shop link and copy it from your browser address bar.";}
+ };
+}
+async function loadStorefront(){
+ const {data,error}=await db.from("seller_storefronts").select("shop_name,shop_slug,description").eq("seller_id",currentUser.id).maybeSingle();
+ if(error){$("storefrontStatus").textContent="Your public shop settings could not be loaded. Please refresh and try again.";return;}
+ if(!data)return;
+ $("storefrontName").value=data.shop_name||"";
+ $("storefrontDescription").value=data.description||"";
+ renderStorefrontShare(data);
+}
+$("storefrontForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const shopName=$("storefrontName").value.trim();
+ const description=$("storefrontDescription").value.trim();
+ const button=$("saveStorefront");
+ if(shopName.length<2||shopName.length>80){
+  $("storefrontStatus").textContent="Enter a public shop name between 2 and 80 characters.";
+  return;
+ }
+ button.disabled=true;
+ $("storefrontStatus").textContent="Creating your DAVIMART shop…";
+ try{
+  const {data:current,error:currentError}=await db.from("seller_storefronts").select("shop_slug").eq("seller_id",currentUser.id).maybeSingle();
+  if(currentError)throw currentError;
+  let shopSlug=current?.shop_slug||generatedStoreSlug(shopName,currentUser.id);
+  if(!current){
+   const {data:collision,error:lookupError}=await db.from("seller_storefronts").select("seller_id").eq("shop_slug",shopSlug).maybeSingle();
+   if(lookupError)throw lookupError;
+   if(collision)shopSlug=generatedStoreSlug(shopName,currentUser.id+"-davimart");
+  }
+  const {data,error}=await db.from("seller_storefronts").upsert({
+   seller_id:currentUser.id,shop_name:shopName,shop_slug:shopSlug,description,updated_at:new Date().toISOString()
+  },{onConflict:"seller_id"}).select("shop_name,shop_slug,description").single();
+  if(error)throw error;
+  $("storefrontStatus").textContent="Your DAVIMART shop is ready. Your unique link was generated automatically.";
+  renderStorefrontShare(data);
+ }catch(error){
+  $("storefrontStatus").textContent=error.message||"We could not save your shop. Please try again.";
+ }finally{button.disabled=false;}
+});
+
 async function loadMyListings(){
  $("myListings").textContent="Loading your listings…";
  const {data,error}=await db.from("listings").select("id,title,description,price,category,listing_type,listing_details,location,status,image_url,created_at").eq("seller_id",currentUser.id).order("created_at",{ascending:false});
@@ -292,7 +373,7 @@ document.querySelectorAll(".category-shortcut").forEach(button=>{button.addEvent
 syncListingTypeFields();
 function readDetailFields(type){
  const common={contact_phone:$("contactPhone").value.trim(),whatsapp:$("whatsapp").value.trim()};
- if(type==="product"){const original=Number($("productOriginalPrice").value||0),sale=Number($("price").value||0);return {...common,original_price:original>sale&&sale>0?original:null,discount_percent:original>sale&&sale>0?Math.round((original-sale)/original*100):null,condition:$("productCondition").value,brand:$("productBrand").value.trim(),model_specs:$("productModel").value.trim(),stock_quantity:Number($("productStock").value||1),delivery:$("deliveryAreas").value.trim(),returns_warranty:$("returnPolicy").value.trim()};
+ if(type==="product"){const original=Number($("productOriginalPrice").value||0),sale=Number($("price").value||0);return {...common,original_price:original>sale&&sale>0?original:null,discount_percent:original>sale&&sale>0?Math.round((original-sale)/original*100):null,condition:$("productCondition").value,brand:$("productBrand").value.trim(),model_specs:$("productModel").value.trim(),stock_quantity:Number($("productStock").value||1),delivery:$("deliveryAreas").value.trim(),returns_warranty:$("returnPolicy").value.trim()};}
  if(type==="service")return {...common,service_mode:$("serviceMode").value,areas_covered:$("serviceAreas").value.trim(),pricing_method:$("pricingMethod").value,estimated_duration:$("serviceDuration").value.trim(),working_hours:$("serviceHours").value.trim(),experience_qualifications:$("serviceExperience").value.trim(),booking_requirements:$("bookingRequirements").value.trim(),portfolio_url:$("portfolio").value.trim()};
  return {...common,purpose:$("propertyPurpose").value,property_type:$("propertyType").value,bedrooms:$("bedrooms").value===""?null:Number($("bedrooms").value),bathrooms:$("bathrooms").value===""?null:Number($("bathrooms").value),toilets:$("toilets").value===""?null:Number($("toilets").value),parking_spaces:$("parking").value===""?null:Number($("parking").value),size:$("propertySize").value.trim(),furnishing_facilities:$("furnishing").value.trim(),condition_availability:$("propertyCondition").value.trim(),inspection_arrangements:$("inspection").value.trim(),ownership_declaration:$("ownershipProof").value};
 }
@@ -320,8 +401,11 @@ $("listingForm").onsubmit=async e=>{
  $("submitListing").disabled=false;
 };
 (async()=>{
- const {data:{user},error}=await db.auth.getUser();
- $("checking").hidden=true;
+ try {
+ if(!db) throw new Error("DAVIMART secure sign-in service did not load. Check your internet connection and refresh this page.");
+ const authResult=await Promise.race([db.auth.getUser(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Seller sign-in check timed out after 5 seconds. Please return to DAVIMART Account, sign in again, then reopen Seller Centre.")),5000))]);
+ const {data:{user},error}=authResult;
+ $("checking").hidden=true;clearTimeout(window.__davimartSellerWatchdog);
  if(error||!user){$("denied").hidden=false;$("deniedText").textContent="Please sign in to your DAVIMART account first.";return;}
  currentUser=user;
  const {data:profile,error:profileError}=await db.from("profiles").select("full_name,seller_status").eq("id",user.id).single();
@@ -333,9 +417,13 @@ $("listingForm").onsubmit=async e=>{
  $("agreementText").textContent=SELLER_AGREEMENT_CONTENT;
  const {data:acceptance,error:acceptanceError}=await db.from("seller_agreement_acceptances").select("id,agreement_version,accepted_by_name,accepted_at").eq("seller_id",user.id).eq("agreement_version",SELLER_AGREEMENT_VERSION).maybeSingle();
  if(acceptanceError){$("agreementGate").hidden=false;$("agreementStatus").textContent="We could not verify your agreement status: "+acceptanceError.message+". Please refresh or contact DAVIMART support.";$("acceptAgreementBtn").disabled=true;return;}
- if(acceptance){$("sellerWorkspace").hidden=false;await loadMyListings();await loadSellerCommissionRate();await loadSellerPayouts();}
+ if(acceptance){$("sellerWorkspace").hidden=false;await loadMyListings();await loadStorefront();await loadSellerCommissionRate();await loadSellerPayouts();}
  else $("agreementGate").hidden=false;
-})();;
+} catch(bootError) {
+ $("checking").hidden=false;
+ $("checking").textContent=bootError?.message||"DAVIMART could not check your seller account. Please refresh and try again.";clearTimeout(window.__davimartSellerWatchdog);
+ }
+})();
 $("agreementForm").onsubmit=async event=>{
  event.preventDefault();
  const signer=$("agreementSigner").value.trim();
@@ -357,6 +445,7 @@ $("agreementForm").onsubmit=async event=>{
   $("agreementGate").hidden=true;
   $("sellerWorkspace").hidden=false;
   await loadMyListings();
+  await loadStorefront();
   await loadSellerCommissionRate();
   await loadSellerPayouts();
  }catch(error){
