@@ -73,6 +73,7 @@ main{max-width:1100px;margin:auto;padding:18px 15px}
 <a class="category-card" href="home-kitchen.html"><img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=700&q=80" alt="Home furniture and decor"><strong>🏠 Home &amp; Kitchen</strong></a>
 <a class="category-card" href="fashion.html"><img src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=700&q=80" alt="Women's fashion dress"><strong>👗 Fashion</strong></a>
 <a class="category-card" href="beauty.html"><img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=700&q=80" alt="Beauty and makeup products"><strong>💄 Beauty</strong></a>
+<a class="category-card" href="shop.html?category=vehicles"><img src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=700&q=80" alt="Car for sale"><strong>🚗 Vehicles &amp; Automotive</strong></a>
 <a class="category-card" href="other-products.html"><img src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?auto=format&fit=crop&w=700&q=80" alt="Shoes and accessories"><strong>🛍️ Other Products</strong></a>
 </div>
 </section>
@@ -108,6 +109,7 @@ const category=params.get("category");
 const query=params.get("q");
 const categoryRoutes=[
  {url:"real-estate.html",terms:/\\b(property|properties|real estate|house|houses|land|plot|apartment|flat|rent|rental|short let|shop for rent|office space)\\b/i},
+ {url:"shop.html?category=vehicles",terms:/\\b(vehicle|vehicles|automotive|car|cars|suv|motorcycle|motorbike|bike|truck|bus|van)\\b/i},
  {url:"fashion.html",terms:/dress|fashion|cloth|apparel|shoe|footwear|trouser|jean|shirt|wear|bag|accessor/i},
  {url:"phones.html",terms:/phone|tablet|mobile|smartphone|iphone|samsung galaxy/i},
  {url:"computers.html",terms:/computer|laptop|desktop|printer|monitor|keyboard|mouse/i},
