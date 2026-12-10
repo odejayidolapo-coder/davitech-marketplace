@@ -106,7 +106,7 @@
 
 <section class="panel"><h2>Create a listing</h2><p class="muted">One seller account can publish products, services and properties. Complete the fields for the type you choose. Every new listing is reviewed before publication.</p>
 <form id="listingForm">
-<label for="type">What are you listing?</label><select id="type"><option value="product">Product — items for sale</option><option value="service">Service — work you offer</option><option value="property">Property — sale, rent or lease</option></select>
+<label for="type">What are you listing?</label><select id="type"><option value="product">Product — items for sale</option><option value="vehicle">Vehicles &amp; Automotive — vehicles and auto parts</option><option value="service">Service — work you offer</option><option value="property">Property — sale, rent or lease</option></select>
 <label for="title">Listing title</label><input id="title" required maxlength="120" placeholder="Give your listing a clear title">
 <label for="description">Description</label><textarea id="description" required maxlength="3000" placeholder="Describe what buyers or customers should know"></textarea>
 <label for="price">Selling price (₦)</label><input id="price" type="number" min="0" step="0.01" required placeholder="Enter current selling price">
@@ -368,14 +368,16 @@ $("payoutBankForm").onsubmit=async e=>{
  $("savePayoutBank").disabled=false;
 };
 const typeSelect=$("type");
-function isVehicleCategory(){return /vehicle|automotive|auto parts/i.test($("category").value.trim());}
+function isVehicleCategory(){return typeSelect.value==="vehicle"||/vehicle|automotive|auto parts/i.test($("category").value.trim());}
 function syncListingTypeFields(){
- const type=typeSelect.value;
+ const selectedType=typeSelect.value;
+ const type=selectedType==="vehicle"?"product":selectedType;
  $("productFields").hidden=type!=="product";
+ if(selectedType==="vehicle")$("category").value="Vehicles & Automotive";
  $("vehicleFields").hidden=type!=="product"||!isVehicleCategory();
- $("vehicleMake").required=type==="product"&&isVehicleCategory()&&$("vehicleSubcategory").value!=="Auto Parts & Accessories";
- $("vehicleModel").required=type==="product"&&isVehicleCategory()&&$("vehicleSubcategory").value!=="Auto Parts & Accessories";
- $("vehicleYear").required=type==="product"&&isVehicleCategory()&&$("vehicleSubcategory").value!=="Auto Parts & Accessories";
+ $("vehicleMake").required=selectedType==="vehicle"&&$("vehicleSubcategory").value!=="Auto Parts & Accessories";
+ $("vehicleModel").required=selectedType==="vehicle"&&$("vehicleSubcategory").value!=="Auto Parts & Accessories";
+ $("vehicleYear").required=selectedType==="vehicle"&&$("vehicleSubcategory").value!=="Auto Parts & Accessories";
  $("serviceFields").hidden=type!=="service";
  $("propertyFields").hidden=type!=="property";
 }
@@ -385,13 +387,14 @@ $("vehicleSubcategory").addEventListener("change",syncListingTypeFields);
 document.querySelectorAll(".category-shortcut").forEach(button=>{button.addEventListener("click",()=>{typeSelect.value=button.dataset.listingType;if(button.dataset.listingCategory)$("category").value=button.dataset.listingCategory;syncListingTypeFields();$("listingForm").scrollIntoView({behavior:"smooth",block:"start"});$("title").focus({preventScroll:true});});});
 syncListingTypeFields();
 function readDetailFields(type){
+  if(type==="vehicle")type="product";
  const common={contact_phone:$("contactPhone").value.trim(),whatsapp:$("whatsapp").value.trim()};
  if(type==="product"){const original=Number($("productOriginalPrice").value||0),sale=Number($("price").value||0);const details={...common,original_price:original>sale&&sale>0?original:null,discount_percent:original>sale&&sale>0?Math.round((original-sale)/original*100):null,condition:$("productCondition").value,brand:$("productBrand").value.trim(),model_specs:$("productModel").value.trim(),stock_quantity:Number($("productStock").value||1),delivery:$("deliveryAreas").value.trim(),returns_warranty:$("returnPolicy").value.trim()};if(isVehicleCategory()){details.vehicle_type=$("vehicleSubcategory").value;details.vehicle_make=$("vehicleMake").value.trim();details.vehicle_model=$("vehicleModel").value.trim();details.vehicle_year=$("vehicleYear").value===""?null:Number($("vehicleYear").value);details.vehicle_condition=$("vehicleCondition").value;details.vehicle_mileage_km=$("vehicleMileage").value===""?null:Number($("vehicleMileage").value);details.vehicle_transmission=$("vehicleTransmission").value;details.vehicle_fuel_type=$("vehicleFuel").value;}return details;}
  if(type==="service")return {...common,service_mode:$("serviceMode").value,areas_covered:$("serviceAreas").value.trim(),pricing_method:$("pricingMethod").value,estimated_duration:$("serviceDuration").value.trim(),working_hours:$("serviceHours").value.trim(),experience_qualifications:$("serviceExperience").value.trim(),booking_requirements:$("bookingRequirements").value.trim(),portfolio_url:$("portfolio").value.trim()};
  return {...common,purpose:$("propertyPurpose").value,property_type:$("propertyType").value,bedrooms:$("bedrooms").value===""?null:Number($("bedrooms").value),bathrooms:$("bathrooms").value===""?null:Number($("bathrooms").value),toilets:$("toilets").value===""?null:Number($("toilets").value),parking_spaces:$("parking").value===""?null:Number($("parking").value),size:$("propertySize").value.trim(),furnishing_facilities:$("furnishing").value.trim(),condition_availability:$("propertyCondition").value.trim(),inspection_arrangements:$("inspection").value.trim(),ownership_declaration:$("ownershipProof").value};
 }
 $("listingForm").onsubmit=async e=>{
- e.preventDefault();const originalPrice=Number($("productOriginalPrice").value||0),sellingPrice=Number($("price").value||0);if($("type").value==="product"&&originalPrice>0&&(originalPrice<=sellingPrice||sellingPrice<=0)){$("formStatus").textContent="The original price must be higher than the selling price to show a discount.";return;}if(productImageCompressing){$("formStatus").textContent="Please wait for image compression to finish.";return;}if($("photo").files[0]&&!compressedProductImage){$("formStatus").textContent="The product image could not be compressed. Please choose it again or select another image.";return;}$("submitListing").disabled=true;$("formStatus").textContent="Submitting your listing…";
+ e.preventDefault();const originalPrice=Number($("productOriginalPrice").value||0),sellingPrice=Number($("price").value||0);if(($("type").value==="product"||$("type").value==="vehicle")&&originalPrice>0&&(originalPrice<=sellingPrice||sellingPrice<=0)){$("formStatus").textContent="The original price must be higher than the selling price to show a discount.";return;}if(productImageCompressing){$("formStatus").textContent="Please wait for image compression to finish.";return;}if($("photo").files[0]&&!compressedProductImage){$("formStatus").textContent="The product image could not be compressed. Please choose it again or select another image.";return;}$("submitListing").disabled=true;$("formStatus").textContent="Submitting your listing…";
  let imageUrl=null;const file=compressedProductImage;
  if(file){
   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){$("formStatus").textContent="The compressed product image must be JPG or WEBP and under 5 MB.";$("submitListing").disabled=false;return;}
@@ -408,7 +411,7 @@ $("listingForm").onsubmit=async e=>{
   galleryUrls.push(db.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl);
  }
  const details=readDetailFields($("type").value);details.gallery_urls=galleryUrls;
- const {error}=await db.from("listings").insert({seller_id:currentUser.id,title:$("title").value.trim(),description:$("description").value.trim(),price:Number($("price").value),category:$("category").value.trim(),listing_type:$("type").value,listing_details:details,location:$("location").value.trim(),image_url:imageUrl,status:"pending"});
+ const {error}=await db.from("listings").insert({seller_id:currentUser.id,title:$("title").value.trim(),description:$("description").value.trim(),price:Number($("price").value),category:$("category").value.trim(),listing_type:$("type").value==="vehicle"?"product":$("type").value,listing_details:details,location:$("location").value.trim(),image_url:imageUrl,status:"pending"});
  $("formStatus").textContent=error?"Could not submit listing: "+error.message:"Listing submitted. It will appear in the marketplace after admin approval.";
  if(!error){$("listingForm").reset();$("photoPreview").innerHTML="";$("extraPhotos").value="";compressedExtraImages=[];$("photoCompressionStatus").textContent="Product images are compressed on your device before upload.";compressedProductImage=null;await loadMyListings();}
  $("submitListing").disabled=false;
