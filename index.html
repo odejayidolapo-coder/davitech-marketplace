@@ -1936,10 +1936,10 @@ html.davimart-ai-widget-mode #dmAiPanel{position:fixed!important;right:0!importa
   <!-- Category shortcuts are already displayed above the product feed. -->
 
   <div id="homepageProducts" class="product-grid" aria-live="polite"></div>
-  <div class="empty" id="listingMessage">
+  <div class="empty" id="listingMessage" role="status" aria-live="polite">
     <div style="font-size:35px">🛍️</div>
-    <h3>New listings are coming soon</h3>
-    <p>There are no published product listings here yet. Please check back soon.</p>
+    <h3>Explore DAVIMART products</h3>
+    <p>Browse approved listings from sellers on DAVIMART. Current availability is updated from the live marketplace.</p>
     <button class="btn outline" onclick="showMessage('seller')">Become a seller</button>
   </div>
 </div>
@@ -2219,11 +2219,23 @@ async function loadHomepageServices(){
  });
 }
 async function loadHomepageProducts(){
- const host=document.getElementById("homepageProducts");if(!host)return;
+ const host=document.getElementById("homepageProducts");
+ const message=document.getElementById("listingMessage");
+ if(!host||!message)return;
+ const heading=message.querySelector("h3");
+ const description=message.querySelector("p");
  const {data,error}=await db.from("listings").select("id,title,description,price,category,location,image_url").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false}).limit(12);
- if(error){host.textContent="Products could not be loaded right now.";return;}
- if(!data?.length)return;
- document.getElementById("listingMessage").style.display="none";
+ if(error){
+  heading.textContent="Products are temporarily unavailable";
+  description.textContent="We could not load the latest product listings. Please refresh the page and try again.";
+  return;
+ }
+ if(!data?.length){
+  heading.textContent="No approved products yet";
+  description.textContent="There are currently no approved product listings available. New listings will appear here after DAVIMART reviews and approves them.";
+  return;
+ }
+ message.style.display="none";
  host.innerHTML="";
  data.forEach(item=>renderProductCard(item,host));
 }
