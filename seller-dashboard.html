@@ -64,6 +64,7 @@
 <header><strong>DAVIMART SELLER CENTRE</strong><a href="index.html">← Back to marketplace</a></header>
 <main>
 <div id="checking" class="panel">Checking your seller account…</div>
+<script>window.__davimartSellerWatchdog=setTimeout(function(){var e=document.getElementById("checking");if(e&&!e.hidden&&e.textContent.includes("Checking your seller account"))e.textContent="This is taking longer than expected. Seller Centre will show a sign-in or connection message shortly. If it stays here, return to Account and sign in again.";},5000);</script>
 <div id="denied" class="panel" hidden><h2>Seller access not available</h2><p id="deniedText">Sign in with your approved seller account to continue.</p><a class="btn primary" href="index.html">Return to DAVIMART</a></div>
 <div id="sellerApp" hidden>
 <section class="panel" id="agreementGate" hidden>
@@ -404,9 +405,9 @@ $("listingForm").onsubmit=async e=>{
 (async()=>{
  try {
  if(!db) throw new Error("DAVIMART secure sign-in service did not load. Check your internet connection and refresh this page.");
- const authResult=await Promise.race([db.auth.getUser(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Your seller session is taking too long to load. Refresh the page; if this continues, sign in again from the main DAVIMART website.")),12000))]);
+ const authResult=await Promise.race([db.auth.getUser(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Seller sign-in check timed out after 5 seconds. Please return to DAVIMART Account, sign in again, then reopen Seller Centre.")),5000))]);
  const {data:{user},error}=authResult;
- $("checking").hidden=true;
+ $("checking").hidden=true;clearTimeout(window.__davimartSellerWatchdog);
  if(error||!user){$("denied").hidden=false;$("deniedText").textContent="Please sign in to your DAVIMART account first.";return;}
  currentUser=user;
  const {data:profile,error:profileError}=await db.from("profiles").select("full_name,seller_status").eq("id",user.id).single();
@@ -422,7 +423,7 @@ $("listingForm").onsubmit=async e=>{
  else $("agreementGate").hidden=false;
 } catch(bootError) {
  $("checking").hidden=false;
- $("checking").textContent=bootError?.message||"DAVIMART could not check your seller account. Please refresh and try again.";
+ $("checking").textContent=bootError?.message||"DAVIMART could not check your seller account. Please refresh and try again.";clearTimeout(window.__davimartSellerWatchdog);
  }
 })();
 $("agreementForm").onsubmit=async event=>{
