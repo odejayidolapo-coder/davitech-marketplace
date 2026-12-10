@@ -174,7 +174,7 @@
 </div>
 </div></main>
 <script>
-const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
+const db=window.supabase?.createClient ? window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p") : null;
 const IMAGE_BUCKET="listing-images";
 const SELLER_AGREEMENT_VERSION="2.1";
 const SELLER_AGREEMENT_TITLE="DAVIMART Seller & Supplier Partnership Agreement";
@@ -402,7 +402,10 @@ $("listingForm").onsubmit=async e=>{
  $("submitListing").disabled=false;
 };
 (async()=>{
- const {data:{user},error}=await db.auth.getUser();
+ try {
+ if(!db) throw new Error("DAVIMART secure sign-in service did not load. Check your internet connection and refresh this page.");
+ const authResult=await Promise.race([db.auth.getUser(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Your seller session is taking too long to load. Refresh the page; if this continues, sign in again from the main DAVIMART website.")),12000))]);
+ const {data:{user},error}=authResult;
  $("checking").hidden=true;
  if(error||!user){$("denied").hidden=false;$("deniedText").textContent="Please sign in to your DAVIMART account first.";return;}
  currentUser=user;
@@ -417,7 +420,11 @@ $("listingForm").onsubmit=async e=>{
  if(acceptanceError){$("agreementGate").hidden=false;$("agreementStatus").textContent="We could not verify your agreement status: "+acceptanceError.message+". Please refresh or contact DAVIMART support.";$("acceptAgreementBtn").disabled=true;return;}
  if(acceptance){$("sellerWorkspace").hidden=false;await loadMyListings();await loadStorefront();await loadSellerCommissionRate();await loadSellerPayouts();}
  else $("agreementGate").hidden=false;
-})();;
+} catch(bootError) {
+ $("checking").hidden=false;
+ $("checking").textContent=bootError?.message||"DAVIMART could not check your seller account. Please refresh and try again.";
+ }
+})();
 $("agreementForm").onsubmit=async event=>{
  event.preventDefault();
  const signer=$("agreementSigner").value.trim();
