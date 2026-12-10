@@ -12,7 +12,8 @@ phones:/phone|tablet|mobile|smartphone/i,
 computers:/computer|laptop|desktop|printer|monitor|keyboard|mouse/i,
 electronics:/electronic|power.?bank|audio|television|\\btv\\b|camera|gadget|speaker/i,
 "home-kitchen":/home|kitchen|furniture|appliance|decor|bedding|cookware/i,
-beauty:/beauty|cosmetic|skin.?care|make.?up|hair.?care|perfume|fragrance/i
+beauty:/beauty|cosmetic|skin.?care|make.?up|hair.?care|perfume|fragrance/i,
+vehicles:/vehicle|automotive|car|cars|suv|motorcycle|motorbike|bike|truck|bus|van/i
 };
 function belongs(p){var c=String(p.category||"");if(category==="all")return true;if(category==="other-products")return !Object.keys(patterns).some(function(k){return patterns[k].test(c)});return !!patterns[category]&&patterns[category].test(c)}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
