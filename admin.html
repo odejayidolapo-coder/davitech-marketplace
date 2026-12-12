@@ -431,8 +431,7 @@ async function loadCancellationRequests(){
  }
  if(!requests?.length){status.textContent="No cancellation requests yet.";return;}
  const requestIds=requests.map(r=>r.id);
- const {data:bankDetails,error:bankDetailsError}=await db.from("order_refund_bank_details")
-  .select("request_id,bank_name,account_number,account_name,buyer_confirmed").in("request_id",requestIds);
+ const {data:bankDetails,error:bankDetailsError}=await db.rpc("admin_get_refund_bank_details",{p_request_ids:requestIds});
  const bankMap=new Map((bankDetails||[]).map(b=>[b.request_id,b]));
  const ids=[...new Set(requests.map(r=>r.order_id))];
  const {data:orders,error:orderError}=await db.from("orders").select("id,status,payment_status,total,inventory_status,created_at,customer_name,customer_email,paystack_reference").in("id",ids);
