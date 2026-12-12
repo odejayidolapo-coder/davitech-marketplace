@@ -7,30 +7,10 @@ Deno.serve(async(req:Request)=>{
  try{
   const secret=Deno.env.get("PAYSTACK_SECRET_KEY"),url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!secret||!url||!service)return new Response("Not configured",{status:503});
-  const raw=await req.text(),enc=new TextEncoder();
-  const modern=req.headers.get("paystack-signature")||"";
-  const legacy=req.headers.get("x-paystack-signature")||"";
-  let valid=false;
-  if(modern){
-    const signingSecret=Deno.env.get("PAYSTACK_WEBHOOK_SECRET");
-    if(!signingSecret)return new Response("Webhook signing secret is not configured",{status:503});
-    const parts=modern.split(",").map(x=>x.trim());
-    const timestamp=parts.find(x=>x.startsWith("t="))?.slice(2);
-    const seconds=Number(timestamp);
-    if(timestamp&&/^\d+$/.test(timestamp)&&Number.isFinite(seconds)&&Math.abs(Date.now()/1000-seconds)<=300){
-      const signingKey=await crypto.subtle.importKey("raw",enc.encode(signingSecret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);
-      const digest=hex(new Uint8Array(await crypto.subtle.sign("HMAC",signingKey,enc.encode(timestamp+"."+raw))));
-      valid=parts.filter(x=>x.startsWith("v1=")).some(x=>{
-        const value=x.slice(3),colon=value.indexOf(":");
-        const candidate=colon>=0?value.slice(colon+1):value;
-        return /^[0-9a-f]{128}$/.test(candidate)&&constantTimeEqual(digest,candidate);
-      });
-    }
-  }else if(legacy){
-    const signingKey=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);
-    const digest=hex(new Uint8Array(await crypto.subtle.sign("HMAC",signingKey,enc.encode(raw))));
-    valid=/^[0-9a-f]{128}$/i.test(legacy)&&constantTimeEqual(digest,legacy.toLowerCase());
-  }
+  const raw=await req.text(),signature=req.headers.get("x-paystack-signature")||"";
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);
+  const digest=hex(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(raw))));
+  const valid=/^[0-9a-f]{128}$/i.test(signature)&&constantTimeEqual(digest,signature.toLowerCase());
   if(!valid)return new Response("Invalid signature",{status:401});
   const event=JSON.parse(raw);
   const eventType=String(event.event||"");
