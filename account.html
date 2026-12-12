@@ -347,9 +347,10 @@ body.camera-open .camera-box.camera-live{padding-bottom:calc(64px + env(safe-are
 </nav>
 
 <script>
+const refundTestPreview = location.hostname.startsWith("davitech-marketplace-git-feature-com-") && location.hostname.endsWith(".vercel.app");
 const db = window.supabase.createClient(
-"https://vaghptbqfjvfhjdhpxrz.supabase.co",
-"sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"
+refundTestPreview ? "https://dksdvsmvkdwmddwampqz.supabase.co" : "https://vaghptbqfjvfhjdhpxrz.supabase.co",
+refundTestPreview ? "sb_publishable_iDxADP8aN2GMzZyVN7MkyA_Qq5rHqM_" : "sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"
 );
 
 const authPanel = document.getElementById("authPanel");
