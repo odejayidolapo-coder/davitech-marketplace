@@ -42,19 +42,23 @@ const KEY="davimart_cart";
 const root=document.getElementById("cartRoot");
 const money=n=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(n)||0);
 function readCart(){try{const data=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(data)?data:[]}catch(e){return[]}}
-function saveCart(items){localStorage.setItem(KEY,JSON.stringify(items));window.dispatchEvent(new Event("davimart-cart-updated"))}
+function saveCart(items,notify=true){localStorage.setItem(KEY,JSON.stringify(items));if(notify)window.dispatchEvent(new Event("davimart-cart-updated"))}
+let renderVersion=0;
 async function render(){
+ const thisRender=++renderVersion;
  const items=readCart().filter(x=>x&&x.id);
  let stockCheckFailed=false;
  if(items.length){
   try{
    const result=await Promise.race([db.from("listings").select("id,listing_type,status,listing_details").in("id",items.map(x=>x.id)),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Cart stock check timed out")),8000))]);
    if(result.error||!Array.isArray(result.data))throw result.error||new Error("Cart stock check returned no data");
+   if(thisRender!==renderVersion)return;
    const byId=new Map(result.data.map(x=>[x.id,x]));
    items.forEach(item=>{const listing=byId.get(item.id);if(!listing||listing.status!=="approved"||listing.listing_type!=="product"){item.stock_quantity=0;item.unavailable=true;}else{item.stock_quantity=Math.max(0,Math.floor(Number(listing.listing_details?.stock_quantity??1)||0));item.unavailable=false;}item.quantity=Math.min(item.stock_quantity,Math.max(0,Number(item.quantity)||0));});
-   saveCart(items);
-  }catch(error){stockCheckFailed=true;console.warn("DAVIMART cart stock check failed:",error);}
+   saveCart(items,false);
+  }catch(error){if(thisRender!==renderVersion)return;stockCheckFailed=true;console.warn("DAVIMART cart stock check failed:",error);}
  }
+ if(thisRender!==renderVersion)return;
  if(!items.length){root.innerHTML='<section class="items empty"><div style="font-size:44px">🛒</div><h2>Your cart is empty</h2><p class="muted">You have not added any products yet.</p><a href="index.html">Explore products</a></section>';return}
  const count=items.reduce((n,x)=>n+Math.max(0,Number(x.quantity)||0),0);
  const total=items.reduce((n,x)=>n+(Number(x.price)||0)*Math.max(0,Number(x.quantity)||0),0);
@@ -84,8 +88,8 @@ async function render(){
  root.replaceChildren(list,summary);
  document.getElementById("checkoutButton").addEventListener("click",()=>location.href="checkout.html");
 }
-function change(id,delta){const items=readCart();const item=items.find(x=>x.id===id);if(!item)return;const stock=Math.max(0,Math.floor(Number(item.stock_quantity??1)||0));item.quantity=Math.max(0,Math.min(stock,(Number(item.quantity)||0)+delta));saveCart(items);render()}
-function removeItem(id){saveCart(readCart().filter(x=>x.id!==id));render()}
+function change(id,delta){const items=readCart();const item=items.find(x=>x.id===id);if(!item)return;const stock=Math.max(0,Math.floor(Number(item.stock_quantity??1)||0));item.quantity=Math.max(0,Math.min(stock,(Number(item.quantity)||0)+delta));saveCart(items)}
+function removeItem(id){saveCart(readCart().filter(x=>x.id!==id))}
 window.addEventListener("storage",render);window.addEventListener("davimart-cart-updated",render);render();
 </script>
 
