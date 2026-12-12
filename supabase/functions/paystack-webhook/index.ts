@@ -1,43 +1,18 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
-
 const hex=(bytes:Uint8Array)=>Array.from(bytes).map(b=>b.toString(16).padStart(2,"0")).join("");
 const constantTimeEqual=(a:string,b:string)=>{if(a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0};
-
-async function verifySigningSecret(raw:string,header:string,secret:string){
- const fields=header.split(",").map(x=>x.trim());
- const timestamp=fields.find(x=>x.startsWith("t="))?.slice(2)||"";
- const seconds=Number(timestamp);
- if(!/^\d+$/.test(timestamp)||!Number.isSafeInteger(seconds)||Math.abs(Math.floor(Date.now()/1000)-seconds)>300)return false;
- const signatures=fields.filter(x=>x.startsWith("v1=")).map(x=>x.slice(3).split(":").at(-1)||"").filter(x=>/^[0-9a-f]{128}$/i.test(x));
- if(!signatures.length)return false;
- const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);
- const digest=hex(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(timestamp+"."+raw))));
- return signatures.some(signature=>constantTimeEqual(digest,signature.toLowerCase()));
-}
 async function verifyLegacySecret(raw:string,signature:string,secret:string){
  if(!/^[0-9a-f]{128}$/i.test(signature))return false;
  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);
  const digest=hex(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(raw))));
  return constantTimeEqual(digest,signature.toLowerCase());
 }
-
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return new Response("Method not allowed",{status:405});
  try{
-  const secret=Deno.env.get("PAYSTACK_SECRET_KEY"),signingSecret=Deno.env.get("PAYSTACK_WEBHOOK_SIGNING_SECRET");
-  const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const secret=Deno.env.get("PAYSTACK_SECRET_KEY"),url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!secret||!url||!service)return new Response("Not configured",{status:503});
-  const raw=await req.text();
-  const modernHeader=req.headers.get("Paystack-Signature")||"";
-  const legacyHeader=req.headers.get("x-paystack-signature")||"";
-  let valid=false;
-  if(modernHeader&&signingSecret){
-   valid=await verifySigningSecret(raw,modernHeader,signingSecret);
-  }else{
-   valid=await verifyLegacySecret(raw,legacyHeader,secret);
-  }
-  if(!valid)return new Response("Invalid signature",{status:401});
+  const raw=await req.text(),signature=req.headers.get("x-paystack-signature")||"";
+  if(!await verifyLegacySecret(raw,signature,secret))return new Response("Invalid signature",{status:401});
   const event=JSON.parse(raw);
   const eventType=String(event.event||"");
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -74,7 +49,7 @@ Deno.serve(async(req:Request)=>{
   if(!order)return new Response("Order not found",{status:404});
   const {data:attemptRecord,error:attemptRecordError}=await admin.from("payment_events").select("payload").eq("reference",reference).in("event_type",["attempt.initializing","attempt.initialized","attempt.initialization_failed"]).order("created_at",{ascending:false}).limit(1).maybeSingle();
   if(attemptRecordError)throw attemptRecordError;
-  const isLatest=!attemptRecord||!attemptRecord.payload?.reference||attemptRecord.payload.reference===reference;
+  const isLatest=order.paystack_reference===reference;
   const status=String(event.data.status||"").toLowerCase();
   const expectedAmount=Number(attemptRecord?.payload?.amount??order.total);
   const amountMatches=Number.isFinite(expectedAmount)&&Number(event.data.amount)===Math.round(expectedAmount*100)&&event.data.currency==="NGN";
