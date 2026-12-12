@@ -49,7 +49,7 @@ async function loadNotifications(){
   const {data,error}=await db.from("notifications").select("id,title,message,is_read,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(100);
   if(error)throw error;
   if(!data?.length){list.innerHTML='<div class="empty"><strong>You’re all caught up</strong><p>You don’t have any notifications yet.</p></div>';return;}
-  list.innerHTML=data.map(n=>'<article class="notice '+(n.is_read?"read":"unread")+'"><span class="dot" aria-hidden="true"></span><div><h2>'+escapeText(n.title||"DAVIMART update")+'</h2><p>'+escapeText(n.message||"")+'</p><time>'+escapeText(formatDate(n.created_at))+'</time></div></article>').join("");
+  list.innerHTML=data.map(n=>'<article class="notice '+(n.is_read?"read":"unread")+'" data-id="'+escapeText(n.id)+'"><span class="dot" aria-hidden="true"></span><div><h2>'+escapeText(n.title||"DAVIMART update")+'</h2><p>'+escapeText(n.message||"")+'</p><time>'+escapeText(formatDate(n.created_at))+'</time></div></article>').join("");
   const unreadIds=data.filter(n=>!n.is_read).map(n=>n.id);
   if(unreadIds.length){
    const {error:updateError}=await db.from("notifications").update({is_read:true}).in("id",unreadIds).eq("user_id",user.id);
