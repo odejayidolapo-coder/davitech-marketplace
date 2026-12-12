@@ -605,36 +605,21 @@ function renderBuyerOrderCard(order){
   requestStatus.className="order-meta";
   requestStatus.textContent=req.status==="pending"?"Cancellation request: Awaiting admin review":req.status==="approved"?"Cancellation approved — refund processing is required":"Cancellation request rejected"+(req.admin_note?": "+req.admin_note:"");
   card.appendChild(requestStatus);
- } else if(order.payment_status==="success"&&["paid","processing"].includes(order.status)&&order.inventory_status==="deducted"&&items.length>0&&items.every(item=>item.seller_fulfillment_status==="awaiting_acceptance")){
-  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel order and request refund";
-  const cancelNote=document.createElement("p");cancelNote.className="order-meta";cancelNote.textContent="Available only before the seller accepts the order. Paystack must confirm the refund; bank credit may take up to 10 business days after processing.";
+ } else if(order.payment_status==="success"&&["paid","processing"].includes(order.status)&&order.inventory_status==="deducted"&&items.length>0&&items.every(item=>!["shipped","delivered"].includes(String(item.seller_fulfillment_status||"").toLowerCase()))){
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Request cancellation and refund";
+  const cancelNote=document.createElement("p");cancelNote.className="order-meta";cancelNote.textContent="Available before shipment. DAVIMART admin will review your request. Your order will be placed on hold while it is reviewed; no refund is submitted until approval.";
   cancel.addEventListener("click",async()=>{
-   const reason=prompt("Why would you like to cancel this order? (At least 5 characters)");
+   const reason=prompt("Why would you like to request a cancellation and refund? (At least 5 characters)");
    if(reason===null)return;
    if(reason.trim().length<5){alert("Please enter a reason of at least 5 characters.");return;}
-   if(!window.confirm("Cancel this paid order before seller acceptance and submit a Paystack refund?"))return;
-   cancel.disabled=true;cancel.textContent="Cancelling and submitting refund…";
+   if(!window.confirm("Submit this request for DAVIMART admin review? Your order will be put on hold; this does not immediately cancel the order or issue a refund."))return;
+   cancel.disabled=true;cancel.textContent="Submitting request…";
    const {data,error}=await db.rpc("request_immediate_order_cancellation",{p_order_id:order.id,p_reason:reason.trim()});
-   if(error||!data?.ok){alert(error?.message||"Could not cancel this order. Please refresh and try again.");cancel.disabled=false;cancel.textContent="Cancel order and request refund";return;}
-   const {data:refundResult,error:refundError}=await db.functions.invoke("davimart-process-refund",{body:{request_id:data.request_id}});
-   if(refundError||refundResult?.error){
-    alert("The order was cancelled, but Paystack refund submission needs DAVIMART admin follow-up. Do not place another cancellation request. "+(refundResult?.error||refundError?.message||""));
-   }
+   if(error||!data?.ok){alert(error?.message||"Could not submit this request. Please refresh and try again.");cancel.disabled=false;cancel.textContent="Request cancellation and refund";return;}
+   alert("Your request has been submitted for admin review. Your order is on hold. Request count in the last 30 days: "+data.request_count_30d+".");
    await loadBuyerOrders(order.buyer_id);
   });
   card.append(cancel,cancelNote);
- } else if(order.payment_status==="success"&&["paid","processing"].includes(order.status)&&order.inventory_status==="deducted"){
-  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Request cancellation";
-  cancel.addEventListener("click",async()=>{
-   const reason=prompt("Why would you like to cancel this order? (At least 5 characters)");
-   if(reason===null)return;
-   if(reason.trim().length<5){alert("Please enter a reason of at least 5 characters.");return;}
-   cancel.disabled=true;cancel.textContent="Submitting…";
-   const {error}=await db.from("order_cancellation_requests").insert({order_id:order.id,buyer_id:order.buyer_id,reason:reason.trim()});
-   if(error){alert("Could not submit cancellation request: "+error.message);cancel.disabled=false;cancel.textContent="Request cancellation";return;}
-   await loadBuyerOrders(order.buyer_id);
-  });
-  card.appendChild(cancel);
  } else if(order.status==="shipped"||order.status==="delivered"){
   const note=document.createElement("p");note.className="order-meta";note.textContent="Cancellation is unavailable after shipment. Please contact DAVIMART support.";card.appendChild(note);
  }
