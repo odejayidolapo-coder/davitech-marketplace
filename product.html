@@ -79,8 +79,9 @@ body.product-viewer-open{overflow:hidden}
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const root=document.getElementById("productRoot");
+if(!window.supabase?.createClient){root.textContent="Product details could not start. Please check your connection and refresh.";throw new Error("Supabase client library did not load.");}
+const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const id=new URLSearchParams(location.search).get("id");
 const money=value=>"₦"+Number(value||0).toLocaleString("en-NG");
 function renderRelatedProducts(items, host) {
@@ -97,6 +98,7 @@ function renderRelatedProducts(items, host) {
 }
 async function loadRelatedProducts(item) {
  const section=document.getElementById("relatedProducts");
+ try{
  let matches=[];
  if(item.category){
   const sameCategory=await db.from("listings").select("id,title,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","product").eq("category",item.category).neq("id",item.id).order("created_at",{ascending:false}).limit(8);
@@ -113,6 +115,7 @@ async function loadRelatedProducts(item) {
   }
  }
  renderRelatedProducts(matches.slice(0,8),section);
+ }catch(error){console.warn("DAVIMART related products unavailable:",error);if(section)section.textContent="More products could not be loaded right now.";}
 }
 async function loadReviews(item){
  const summary=document.getElementById("reviewSummary");
@@ -183,7 +186,8 @@ async function loadReviewsList(listingId,summary,list){
 }
 async function loadProduct(){
  if(!id){root.textContent="No product was selected. Please return to shopping.";return;}
- const {data:item,error}=await db.from("listings").select("id,title,description,price,category,location,image_url,listing_details,seller_id").eq("id",id).eq("status","approved").eq("listing_type","product").maybeSingle();
+ try{
+ const {data:item,error}=await Promise.race([db.from("listings").select("id,title,description,price,category,location,image_url,listing_details,seller_id").eq("id",id).eq("status","approved").eq("listing_type","product").maybeSingle(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Product request timed out")),15000))]);
  if(error||!item){root.textContent="This product is unavailable or could not be loaded. Please return to shopping.";return;}
  document.title=(item.title||"Product")+" | DAVIMART";
  root.className="product-layout";
@@ -305,6 +309,7 @@ async function loadProduct(){
  related.append(relatedHeading,relatedGrid);
  document.querySelector("main").appendChild(related);
  loadRelatedProducts(item);
+}catch(error){console.error("DAVIMART product details failed:",error);root.className="status";root.textContent="Product details could not be loaded right now. Please check your internet connection and refresh the page.";}
 }
 loadProduct();
 </script>
