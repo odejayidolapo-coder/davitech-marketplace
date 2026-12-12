@@ -201,8 +201,134 @@ begin
                where oi.listing_id is null
                   or l.id is null
                   or l.listing_type<>'product'
-                  or coalesce(nullif(l.listing_details->>'stock_quantity',''),'1') !~ '^[0-9]+$'
-                  or coalesce(nullif(l.listing_details->>'stock_quantity',''),'1')::numeric + oi.quantity > 2147483647
+                  or case
+                       when coalesce(nullif(l.listing_details->>'stock_quantity',''),'1') ~ '^[0-9]+
+             )
+        into v_item_count,v_problem_count
+      from public.order_items oi
+      left join public.listings l on l.id=oi.listing_id
+      where oi.order_id=v_order.id;
+
+      if v_item_count=0 or v_problem_count>0 then
+        update public.order_refunds
+        set inventory_restore_status='manual_required',inventory_restored_at=null,updated_at=now()
+        where id=v_refund.id;
+      else
+        update public.order_refunds
+        set inventory_restore_status='processing',updated_at=now()
+        where id=v_refund.id;
+
+        for v_item in
+          select oi.listing_id,oi.quantity
+          from public.order_items oi
+          where oi.order_id=v_order.id
+          order by oi.listing_id,oi.id
+        loop
+          select * into v_listing
+          from public.listings
+          where id=v_item.listing_id
+          for update;
+
+          v_stock_text:=coalesce(nullif(v_listing.listing_details->>'stock_quantity',''),'1');
+          v_stock:=v_stock_text::integer;
+
+          update public.listings
+          set listing_details=jsonb_set(
+            coalesce(listing_details,'{}'::jsonb),
+            '{stock_quantity}',to_jsonb(v_stock+v_item.quantity),true
+          )
+          where id=v_item.listing_id;
+        end loop;
+
+        v_inventory_complete:=true;
+        update public.order_refunds
+        set inventory_restore_status='complete',inventory_restored_at=now(),updated_at=now()
+        where id=v_refund.id;
+      end if;
+    elsif v_refund.inventory_restore_status='complete' then
+      v_inventory_complete:=true;
+    else
+      update public.order_refunds
+      set inventory_restore_status='manual_required',inventory_restored_at=null,updated_at=now()
+      where id=v_refund.id;
+    end if;
+
+    update public.orders
+    set status='refunded',payment_status='reversed',
+        inventory_status=case when v_inventory_complete then 'not_applicable' else 'refund_required' end,
+        updated_at=now()
+    where id=v_order.id;
+
+    insert into public.notifications(user_id,title,message,notification_type,action_url)
+    values(v_order.buyer_id,'Refund processed — #'||v_code,
+      'Paystack has marked your DAVIMART refund as processed. Your bank or payment provider may take up to 10 business days to credit the funds. Refund reference: '||v_refund.refund_reference,
+      'order_update','account.html');
+
+    for v_seller in
+      select distinct seller_id from public.order_items
+      where order_id=v_order.id and seller_id is not null
+    loop
+      insert into public.notifications(user_id,title,message,notification_type,action_url)
+      values(v_seller.seller_id,'Order refunded — #'||v_code,
+        'Paystack confirmed the refund for this cancelled order. Do not fulfil or dispatch it.',
+        'order_update','seller-orders.html');
+    end loop;
+
+    if not v_inventory_complete then
+      insert into public.notifications(user_id,title,message,notification_type,action_url)
+      values('4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid,
+        'Inventory follow-up required — #'||v_code,
+        'The Paystack refund was processed, but inventory restoration requires manual review. Check the order and refund record before adjusting stock.',
+        'order_update','admin.html');
+    end if;
+
+    return jsonb_build_object('ok',true,'status','processed','order_id',v_order.id,
+      'inventory_restore_status',case when v_inventory_complete then 'complete' else 'manual_required' end);
+  end if;
+
+  if p_status='failed' then
+    update public.orders
+    set payment_status='success',status='cancelled',inventory_status='refund_required',updated_at=now()
+    where id=v_order.id;
+  end if;
+
+  v_message:=case p_status
+    when 'pending' then 'Paystack has received the refund request. The refund is not completed yet.'
+    when 'processing' then 'Paystack is processing the refund. The refund is not completed yet.'
+    when 'needs-attention' then 'Paystack needs additional information before this refund can proceed. DAVIMART has been alerted.'
+    when 'failed' then 'Paystack could not complete this refund. The payment remains successful and DAVIMART must follow up. Do not dispatch this cancelled order.'
+    else 'Refund status updated: '||p_status end;
+
+  insert into public.notifications(user_id,title,message,notification_type,action_url)
+  values(v_order.buyer_id,'Refund update — #'||v_code,v_message,'order_update','account.html');
+
+  for v_seller in
+    select distinct seller_id from public.order_items
+    where order_id=v_order.id and seller_id is not null
+  loop
+    insert into public.notifications(user_id,title,message,notification_type,action_url)
+    values(v_seller.seller_id,'Refund update — #'||v_code,
+      'The cancellation/refund for order #'||v_code||' is now '||replace(p_status,'-',' ')||
+      '. Do not dispatch this cancelled order. Check Seller Orders for details.',
+      'order_update','seller-orders.html');
+  end loop;
+
+  if p_status in ('needs-attention','failed') then
+    insert into public.notifications(user_id,title,message,notification_type,action_url)
+    values('4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid,
+      'Refund needs admin attention — #'||v_code,v_message,'order_update','admin.html');
+  end if;
+
+  return jsonb_build_object('ok',true,'status',p_status,'order_id',v_order.id);
+end;
+$function$;
+
+revoke all on function public.apply_paystack_refund_event(text,text,bigint,text,bigint,jsonb) from public,anon,authenticated;
+grant execute on function public.apply_paystack_refund_event(text,text,bigint,text,bigint,jsonb) to service_role;
+
+                       then coalesce(nullif(l.listing_details->>'stock_quantity',''),'1')::numeric + oi.quantity > 2147483647
+                       else true
+                     end
              )
         into v_item_count,v_problem_count
       from public.order_items oi
