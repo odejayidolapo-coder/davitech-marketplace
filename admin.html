@@ -186,7 +186,7 @@ input[type=file]{max-width:100%;margin:14px 0}#previewGrid{display:grid;grid-tem
 </section>
 <section class="panel" id="cancellationsPanel" hidden>
 <h2>Order cancellation requests</h2>
-<p>Review buyer requests for paid orders that have not shipped. Approval marks the order cancelled and flags it for a Paystack refund; the refund must still be processed and verified separately.</p>
+<p>Review paid-order cancellation requests. Process refunds only for approved requests. DAVIMART records Paystack status and marks a refund complete only after Paystack confirms it.</p>
 <div class="actions"><button class="btn btn-light" type="button" id="refreshCancellationRequests">Refresh requests</button></div>
 <p id="cancellationAdminStatus" role="status">Open this section to load requests.</p>
 <div id="cancellationRequestsTable"></div>
@@ -194,15 +194,18 @@ input[type=file]{max-width:100%;margin:14px 0}#previewGrid{display:grid;grid-tem
 </div></div></div>
 </main>
 <script>
-const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
+const refundProductionHosts = ["davitech-marketplace.vercel.app","davitech-marketplace-odejayidolapo-coder.vercel.app","davitech-marketplace-git-main-odejayidolapo-coder.vercel.app"];
+const refundTestPreview = location.hostname.endsWith(".vercel.app") && !refundProductionHosts.includes(location.hostname);
+const db=window.supabase.createClient(refundTestPreview ? "https://dksdvsmvkdwmddwampqz.supabase.co" : "https://vaghptbqfjvfhjdhpxrz.supabase.co",refundTestPreview ? "sb_publishable_iDxADP8aN2GMzZyVN7MkyA_Qq5rHqM_" : "sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const ADMIN_ID="4aa054c0-97c2-45c3-8c3a-9bf87f2c365c";
+const isAdminUser = user => refundTestPreview ? user?.app_metadata?.role === "admin" : user?.id === ADMIN_ID;
 const BUCKET="homepage-banners";
 const LISTING_BUCKET="listing-images";
 const checking=document.getElementById("checking"),denied=document.getElementById("denied"),dashboard=document.getElementById("dashboard");
 (async()=>{
  const {data:{user},error}=await db.auth.getUser();
  checking.classList.add("hidden");
- if(error||!user||user.id!==ADMIN_ID){denied.classList.remove("hidden");return;}
+ if(error||!user||!isAdminUser(user)){denied.classList.remove("hidden");return;}
  dashboard.classList.remove("hidden");
 })();
 const bannerPanel=document.getElementById("bannerPanel");
@@ -251,7 +254,7 @@ async function loadBannerGallery(){
 }
 async function removeOneBanner(name){
   const {data:{user}}=await db.auth.getUser();
-  if(!user||user.id!==ADMIN_ID){status.textContent="Access denied.";return;}
+  if(!user||!isAdminUser(user)){status.textContent="Access denied.";return;}
   if(!confirm("Remove this homepage banner?"))return;
   const {error}=await db.storage.from(BUCKET).remove([name]);
   status.textContent=error?"Could not remove banner: "+error.message:"Banner removed.";
@@ -261,8 +264,8 @@ async function removeOneBanner(name){
 const davitechBannerFiles=document.getElementById("davitechBannerFiles"),davitechBannerPreview=document.getElementById("davitechBannerPreview"),davitechBannerStatus=document.getElementById("davitechBannerStatus"),davitechBannerGallery=document.getElementById("davitechBannerGallery");
 const davitechBannerTypes=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"];
 davitechBannerFiles.onchange=()=>{davitechBannerPreview.innerHTML="";const files=Array.from(davitechBannerFiles.files||[]);for(const file of files){if(!davitechBannerTypes.includes(file.type)||file.size>10*1024*1024){davitechBannerStatus.textContent="Use JPG, PNG, WEBP, GIF, MP4 or WEBM files under 10 MB each.";davitechBannerFiles.value="";davitechBannerPreview.innerHTML="";return;}const url=URL.createObjectURL(file);if(file.type.startsWith("video/")){const v=document.createElement("video");v.src=url;v.muted=true;v.controls=true;v.playsInline=true;davitechBannerPreview.appendChild(v);}else{const img=document.createElement("img");img.src=url;img.alt=file.name;davitechBannerPreview.appendChild(img);}}davitechBannerStatus.textContent=files.length?files.length+" DAVITECH media file(s) selected.":"Choose images or videos.";};
-async function loadDavitechBannerGallery(){davitechBannerGallery.textContent="Loading DAVITECH media…";const {data:files,error}=await db.storage.from(BUCKET).list("",{limit:100});if(error){davitechBannerGallery.textContent="Could not load media: "+error.message;return;}const media=(files||[]).filter(f=>f.name.startsWith("davitech-banner-")&&/\.(jpg|jpeg|png|webp|gif|mp4|webm)$/i.test(f.name)).sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));davitechBannerGallery.innerHTML="";if(!media.length){davitechBannerGallery.textContent="No DAVITECH banner media uploaded yet.";return;}for(const file of media){const url=db.storage.from(BUCKET).getPublicUrl(file.name).data.publicUrl+"?v="+encodeURIComponent(file.updated_at||file.created_at||Date.now());const card=document.createElement("div");card.className="banner-card";const video=/\.(mp4|webm)$/i.test(file.name);const preview=document.createElement(video?"video":"img");preview.src=url;if(video){preview.muted=true;preview.controls=true;preview.playsInline=true;}else preview.alt="DAVITECH banner image";const label=document.createElement("small");label.textContent=file.name;const remove=document.createElement("button");remove.type="button";remove.textContent="Remove media";remove.onclick=async()=>{const {data:{user}}=await db.auth.getUser();if(!user||user.id!==ADMIN_ID){davitechBannerStatus.textContent="Access denied.";return;}if(!confirm("Remove this DAVITECH banner media?"))return;const {error}=await db.storage.from(BUCKET).remove([file.name]);davitechBannerStatus.textContent=error?"Could not remove media: "+error.message:"DAVITECH banner media removed.";await loadDavitechBannerGallery();};card.append(preview,label,remove);davitechBannerGallery.appendChild(card);}}
-document.getElementById("uploadDavitechBanner").onclick=async()=>{const files=Array.from(davitechBannerFiles.files||[]);if(!files.length){davitechBannerStatus.textContent="Choose at least one image or video first.";return;}const {data:{user}}=await db.auth.getUser();if(!user||user.id!==ADMIN_ID){davitechBannerStatus.textContent="Access denied.";return;}davitechBannerStatus.textContent="Uploading DAVITECH banner media…";let uploaded=0;for(const file of files){const ext=file.name.split(".").pop().toLowerCase(),path="davitech-banner-"+Date.now()+"-"+Math.random().toString(36).slice(2,9)+"."+ext;const {error}=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type,cacheControl:"0"});if(error){davitechBannerStatus.textContent="Uploaded "+uploaded+" of "+files.length+". Upload failed: "+error.message;await loadDavitechBannerGallery();return;}uploaded++;}davitechBannerStatus.textContent=uploaded+" DAVITECH media file(s) uploaded successfully.";davitechBannerFiles.value="";davitechBannerPreview.innerHTML="";await loadDavitechBannerGallery();};
+async function loadDavitechBannerGallery(){davitechBannerGallery.textContent="Loading DAVITECH media…";const {data:files,error}=await db.storage.from(BUCKET).list("",{limit:100});if(error){davitechBannerGallery.textContent="Could not load media: "+error.message;return;}const media=(files||[]).filter(f=>f.name.startsWith("davitech-banner-")&&/\.(jpg|jpeg|png|webp|gif|mp4|webm)$/i.test(f.name)).sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));davitechBannerGallery.innerHTML="";if(!media.length){davitechBannerGallery.textContent="No DAVITECH banner media uploaded yet.";return;}for(const file of media){const url=db.storage.from(BUCKET).getPublicUrl(file.name).data.publicUrl+"?v="+encodeURIComponent(file.updated_at||file.created_at||Date.now());const card=document.createElement("div");card.className="banner-card";const video=/\.(mp4|webm)$/i.test(file.name);const preview=document.createElement(video?"video":"img");preview.src=url;if(video){preview.muted=true;preview.controls=true;preview.playsInline=true;}else preview.alt="DAVITECH banner image";const label=document.createElement("small");label.textContent=file.name;const remove=document.createElement("button");remove.type="button";remove.textContent="Remove media";remove.onclick=async()=>{const {data:{user}}=await db.auth.getUser();if(!user||!isAdminUser(user)){davitechBannerStatus.textContent="Access denied.";return;}if(!confirm("Remove this DAVITECH banner media?"))return;const {error}=await db.storage.from(BUCKET).remove([file.name]);davitechBannerStatus.textContent=error?"Could not remove media: "+error.message:"DAVITECH banner media removed.";await loadDavitechBannerGallery();};card.append(preview,label,remove);davitechBannerGallery.appendChild(card);}}
+document.getElementById("uploadDavitechBanner").onclick=async()=>{const files=Array.from(davitechBannerFiles.files||[]);if(!files.length){davitechBannerStatus.textContent="Choose at least one image or video first.";return;}const {data:{user}}=await db.auth.getUser();if(!user||!isAdminUser(user)){davitechBannerStatus.textContent="Access denied.";return;}davitechBannerStatus.textContent="Uploading DAVITECH banner media…";let uploaded=0;for(const file of files){const ext=file.name.split(".").pop().toLowerCase(),path="davitech-banner-"+Date.now()+"-"+Math.random().toString(36).slice(2,9)+"."+ext;const {error}=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type,cacheControl:"0"});if(error){davitechBannerStatus.textContent="Uploaded "+uploaded+" of "+files.length+". Upload failed: "+error.message;await loadDavitechBannerGallery();return;}uploaded++;}davitechBannerStatus.textContent=uploaded+" DAVITECH media file(s) uploaded successfully.";davitechBannerFiles.value="";davitechBannerPreview.innerHTML="";await loadDavitechBannerGallery();};
 
 
 const STORE_LOGO_FILE="davimart-logo";
@@ -274,7 +277,7 @@ async function loadStoreLogo(){currentStoreLogo.textContent="Loading current log
 document.getElementById("refreshStoreLogo").onclick=loadStoreLogo;
 document.getElementById("removeStoreLogo").onclick=async()=>{
  const {data:{user}}=await db.auth.getUser();
- if(!user||user.id!==ADMIN_ID){storeLogoStatus.textContent="Access denied.";return;}
+ if(!user||!isAdminUser(user)){storeLogoStatus.textContent="Access denied.";return;}
  if(!confirm("Remove the currently published DAVIMART logo? The default DAVIMART header branding will be used instead."))return;
  storeLogoStatus.textContent="Removing the published logo…";
  const {error}=await db.storage.from(BUCKET).remove([STORE_LOGO_FILE]);
@@ -284,7 +287,7 @@ document.getElementById("removeStoreLogo").onclick=async()=>{
  storeLogoStatus.textContent="Custom logo removed. The default DAVIMART branding will be used.";
  await loadStoreLogo();
 };
-document.getElementById("uploadStoreLogo").onclick=async()=>{const file=storeLogoFile.files&&storeLogoFile.files[0];if(!file){storeLogoStatus.textContent="Choose a logo image first.";return;}if(!storeLogoTypes.includes(file.type)||file.size>5*1024*1024){storeLogoStatus.textContent="Choose a JPG, PNG or WEBP image under 5 MB.";return;}const {data:{user}}=await db.auth.getUser();if(!user||user.id!==ADMIN_ID){storeLogoStatus.textContent="Access denied.";return;}storeLogoStatus.textContent="Uploading DAVIMART logo…";const {error}=await db.storage.from(BUCKET).upload(STORE_LOGO_FILE,file,{upsert:true,contentType:file.type,cacheControl:"0"});if(error){storeLogoStatus.textContent="Logo upload failed: "+error.message;return;}storeLogoStatus.textContent="DAVIMART logo uploaded successfully. Refresh the homepage to see it.";storeLogoFile.value="";storeLogoPreview.textContent="No logo selected";await loadStoreLogo();};
+document.getElementById("uploadStoreLogo").onclick=async()=>{const file=storeLogoFile.files&&storeLogoFile.files[0];if(!file){storeLogoStatus.textContent="Choose a logo image first.";return;}if(!storeLogoTypes.includes(file.type)||file.size>5*1024*1024){storeLogoStatus.textContent="Choose a JPG, PNG or WEBP image under 5 MB.";return;}const {data:{user}}=await db.auth.getUser();if(!user||!isAdminUser(user)){storeLogoStatus.textContent="Access denied.";return;}storeLogoStatus.textContent="Uploading DAVIMART logo…";const {error}=await db.storage.from(BUCKET).upload(STORE_LOGO_FILE,file,{upsert:true,contentType:file.type,cacheControl:"0"});if(error){storeLogoStatus.textContent="Logo upload failed: "+error.message;return;}storeLogoStatus.textContent="DAVIMART logo uploaded successfully. Refresh the homepage to see it.";storeLogoFile.value="";storeLogoPreview.textContent="No logo selected";await loadStoreLogo();};
 
 const flashSaleFiles=document.getElementById("flashSaleFiles");
 const flashSalePreview=document.getElementById("flashSalePreview");
@@ -323,7 +326,7 @@ async function loadFlashSaleGallery(){
     const remove=document.createElement("button");remove.type="button";remove.textContent="Remove image";
     remove.onclick=async()=>{
       const {data:{user}}=await db.auth.getUser();
-      if(!user||user.id!==ADMIN_ID){flashSaleStatus.textContent="Access denied.";return;}
+      if(!user||!isAdminUser(user)){flashSaleStatus.textContent="Access denied.";return;}
       if(!confirm("Remove this flash sale image?"))return;
       const {error}=await db.storage.from(BUCKET).remove([file.name]);
       flashSaleStatus.textContent=error?"Could not remove image: "+error.message:"Flash sale image removed.";
@@ -336,7 +339,7 @@ document.getElementById("uploadFlashSale").onclick=async()=>{
   const files=Array.from(flashSaleFiles.files||[]);
   if(!files.length){flashSaleStatus.textContent="Choose at least one image first.";return;}
   const {data:{user}}=await db.auth.getUser();
-  if(!user||user.id!==ADMIN_ID){flashSaleStatus.textContent="Access denied.";return;}
+  if(!user||!isAdminUser(user)){flashSaleStatus.textContent="Access denied.";return;}
   const {data:existing,error:listError}=await db.storage.from(BUCKET).list("",{limit:100});
   if(listError){flashSaleStatus.textContent="Could not check existing images: "+listError.message;return;}
   const current=(existing||[]).filter(f=>f.name.startsWith("flash-sale-")&&/\.(jpg|jpeg|png|webp)$/i.test(f.name));
@@ -375,7 +378,7 @@ async function loadFlashSaleCountdownSettings(){
 }
 async function saveFlashSaleCountdown(){
   const {data:{user}}=await db.auth.getUser();
-  if(!user||user.id!==ADMIN_ID){flashSaleCountdownStatus.textContent="Access denied.";return;}
+  if(!user||!isAdminUser(user)){flashSaleCountdownStatus.textContent="Access denied.";return;}
   if(!flashSaleEndInput.value){flashSaleCountdownStatus.textContent="Choose the sale end date and time.";return;}
   const endDate=new Date(flashSaleEndInput.value);
   if(!Number.isFinite(endDate.getTime())||endDate.getTime()<=Date.now()){flashSaleCountdownStatus.textContent="Choose a future date and time.";return;}
@@ -387,7 +390,7 @@ async function saveFlashSaleCountdown(){
 }
 async function clearFlashSaleCountdown(){
   const {data:{user}}=await db.auth.getUser();
-  if(!user||user.id!==ADMIN_ID){flashSaleCountdownStatus.textContent="Access denied.";return;}
+  if(!user||!isAdminUser(user)){flashSaleCountdownStatus.textContent="Access denied.";return;}
   if(!confirm("Clear the scheduled flash sale countdown?"))return;
   const {error}=await db.storage.from(BUCKET).remove([FLASH_COUNTDOWN_FILE]);
   flashSaleCountdownStatus.textContent=error?"Could not clear countdown: "+error.message:"Countdown cleared. The homepage will show that no sale is scheduled.";
@@ -421,35 +424,94 @@ document.getElementById("refreshListings").onclick=loadListings;
 async function loadCancellationRequests(){
  const host=document.getElementById("cancellationRequestsTable"),status=document.getElementById("cancellationAdminStatus");
  status.textContent="Loading cancellation requests…";host.textContent="";
- const {data:requests,error}=await db.from("order_cancellation_requests").select("id,order_id,buyer_id,reason,status,admin_note,created_at,reviewed_at").order("created_at",{ascending:false}).limit(100);
- if(error){status.textContent="Could not load cancellation requests: "+error.message;return;}
+ const {data:requests,error}=await db.from("order_cancellation_requests").select("id,order_id,buyer_id,reason,status,admin_note,created_at,reviewed_at,auto_approved,request_count_30d,requires_enhanced_review,evidence_path").order("created_at",{ascending:false}).limit(100);
+ if(error){
+  const schemaNotReady=/column .*order_cancellation_requests\.(request_count_30d|requires_enhanced_review|evidence_path).* does not exist|could not find the .*column/i.test(error.message||"");
+  status.textContent=schemaNotReady
+   ?"Refund review is not enabled in this preview yet. Its database migration has not been applied. No refund request was changed. Do not submit, approve, reject or process refunds here."
+   :"Could not load cancellation requests: "+error.message;
+  return;
+ }
  if(!requests?.length){status.textContent="No cancellation requests yet.";return;}
+ const requestIds=requests.map(r=>r.id);
+ const {data:bankDetails,error:bankDetailsError}=await db.rpc("admin_get_refund_bank_details",{p_request_ids:requestIds});
+ const bankMap=new Map((bankDetails||[]).map(b=>[b.request_id,b]));
  const ids=[...new Set(requests.map(r=>r.order_id))];
  const {data:orders,error:orderError}=await db.from("orders").select("id,status,payment_status,total,inventory_status,created_at,customer_name,customer_email,paystack_reference").in("id",ids);
  if(orderError){status.textContent="Requests loaded, but order details failed: "+orderError.message;return;}
- const orderMap=new Map((orders||[]).map(o=>[o.id,o]));
+ const {data:refunds,error:refundError}=await db.from("order_refunds").select("order_id,status,refund_reference,amount_kobo,provider_message,inventory_restore_status").in("order_id",ids);
+ if(refundError){status.textContent="Requests loaded, but refund details failed: "+refundError.message;return;}
+ const orderMap=new Map((orders||[]).map(o=>[o.id,o])),refundMap=new Map((refunds||[]).map(r=>[r.order_id,r]));
+ const refs=[...new Set((orders||[]).map(o=>o.paystack_reference).filter(Boolean))];
+ const sellerResult=await db.from("order_items").select("order_id,seller_id").in("order_id",ids);
+ const sellerIds=[...new Set((sellerResult.data||[]).map(x=>x.seller_id).filter(Boolean))];
+ const profileResult=sellerIds.length?await db.from("profiles").select("id,full_name,email").in("id",sellerIds):{data:[],error:null};
+ const paymentResult=refs.length?await db.from("payment_events").select("reference,event_type,payload,created_at").in("reference",refs).in("event_type",["charge.success","charge.success.verified"]).order("created_at",{ascending:false}):{data:[],error:null};
+ const profileMap=new Map((profileResult.data||[]).map(p=>[p.id,p]));
+ const sellerMap=new Map();
+ (sellerResult.data||[]).forEach(x=>{const p=profileMap.get(x.seller_id);if(!p)return;const label=p.full_name||p.email||x.seller_id;const list=sellerMap.get(x.order_id)||[];if(!list.includes(label))list.push(label);sellerMap.set(x.order_id,list);});
+ const paymentMap=new Map();
+ (paymentResult.data||[]).forEach(e=>{if(paymentMap.has(e.reference))return;const payload=e.payload||{};if(payload.status==="success"&&payload.currency==="NGN"&&/^[0-9]+$/.test(String(payload.amount||"")))paymentMap.set(e.reference,Number(payload.amount)/100);});
  const rows=requests.map(req=>{
-  const order=orderMap.get(req.order_id),tr=document.createElement("tr");
+  const order=orderMap.get(req.order_id),refund=refundMap.get(req.order_id),tr=document.createElement("tr");
   cellText(tr,String(req.id).slice(0,8).toUpperCase());
   cellText(tr,order?.customer_name||order?.customer_email||req.buyer_id);
   cellText(tr,String(req.order_id).slice(0,8).toUpperCase());
+  cellText(tr,(sellerMap.get(req.order_id)||[]).join(", ")||"Seller details unavailable");
   cellText(tr,order?"₦"+Number(order.total||0).toLocaleString("en-NG"):"Order unavailable");
-  cellText(tr,order?.status||"—");
-  cellText(tr,order?.payment_status||"—");
-  cellText(tr,req.reason);
+  const verified=order?.paystack_reference?paymentMap.get(order.paystack_reference):null;
+  cellText(tr,verified===undefined?"No verified Paystack success event":"Verified: ₦"+Number(verified).toLocaleString("en-NG"));
+  cellText(tr,order?.status||"—");cellText(tr,order?.payment_status||"—");cellText(tr,req.reason);
+  const bankCell=document.createElement("td"),bank=bankMap.get(req.id);
+  if(bank){
+   const bankInfo=document.createElement("div");
+   bankInfo.textContent=bank.bank_name+" · "+bank.account_name+(bank.buyer_confirmed?" · Buyer confirmed":" · Confirmation missing");
+   const reveal=document.createElement("button");reveal.type="button";reveal.className="btn btn-light";
+   reveal.textContent="Reveal account number";
+   const accountNumber=document.createElement("span");accountNumber.textContent=" ••••••"+bank.account_number.slice(-4);
+   reveal.onclick=()=>{const shown=accountNumber.dataset.revealed==="true";accountNumber.textContent=shown?" ••••••"+bank.account_number.slice(-4):" "+bank.account_number;accountNumber.dataset.revealed=shown?"false":"true";reveal.textContent=shown?"Reveal account number":"Hide account number";};
+   bankCell.append(bankInfo,accountNumber,reveal);
+  }else bankCell.textContent="Bank details unavailable";
+  tr.appendChild(bankCell);
+  const evidenceCell=document.createElement("td");
+  if(req.evidence_path){
+   const viewEvidence=document.createElement("button");viewEvidence.type="button";viewEvidence.className="btn btn-light";viewEvidence.textContent="View evidence";
+   viewEvidence.onclick=async()=>{
+    viewEvidence.disabled=true;viewEvidence.textContent="Preparing…";
+    const {data,error}=await db.storage.from("davimart-refund-evidence").createSignedUrl(req.evidence_path,60);
+    if(error||!data?.signedUrl){status.textContent="Evidence could not be opened: "+(error?.message||"Access denied");viewEvidence.disabled=false;viewEvidence.textContent="View evidence";return;}
+    window.open(data.signedUrl,"_blank","noopener");
+    viewEvidence.disabled=false;viewEvidence.textContent="View evidence";
+   };
+   evidenceCell.appendChild(viewEvidence);
+  }else evidenceCell.textContent="Evidence missing";
+  tr.appendChild(evidenceCell);
   cellText(tr,new Date(req.created_at).toLocaleString());
-  cellText(tr,req.status+(req.admin_note?" — "+req.admin_note:""));
+  cellText(tr,req.status+(req.requires_enhanced_review?" · ENHANCED REVIEW":"")+(req.request_count_30d>=3?" · 3+ requests in 30 days":req.request_count_30d===2?" · 2 requests in 30 days":" · first request")+(req.admin_note?" — "+req.admin_note:""));
   const td=document.createElement("td");
   if(req.status==="pending"){
-   const approve=document.createElement("button");approve.className="action-approve";approve.textContent="Approve";
-   approve.onclick=()=>reviewCancellation(req.id,"approved");
-   const reject=document.createElement("button");reject.className="action-reject";reject.textContent="Reject";
-   reject.onclick=()=>reviewCancellation(req.id,"rejected");td.append(approve,reject);
-  }else td.textContent="Reviewed";
+   const approve=document.createElement("button");approve.className="action-approve";approve.textContent="Approve";approve.onclick=()=>reviewCancellation(req.id,"approved");
+   const reject=document.createElement("button");reject.className="action-reject";reject.textContent="Reject";reject.onclick=()=>reviewCancellation(req.id,"rejected");
+   td.append(approve,reject);
+  }else if(req.status==="approved"&&(!refund||["queued","pending","processing","needs-attention"].includes(refund.status))){
+   const process=document.createElement("button");process.className="action-approve";process.textContent=refund?"Reconcile Paystack refund":"Process Paystack refund";
+   process.onclick=()=>processCancellationRefund(req.id);td.append(process);
+  }else if(refund){td.textContent="Refund: "+refund.status+(refund.inventory_restore_status==="manual_required"?" · stock review":"");}
+  else td.textContent="Reviewed";
   tr.appendChild(td);return tr;
  });
- makeTable("cancellationRequestsTable",["Request","Buyer","Order","Total","Order status","Payment","Reason","Requested","Decision","Action"],rows);
- status.textContent=requests.length+" cancellation request(s) found.";
+ makeTable("cancellationRequestsTable",["Request","Buyer","Order","Seller(s)","Order total","Verified Paystack payment","Order status","Payment status","Reason","Refund bank details (admin only)","Receipt/evidence","Requested","Decision","Refund/action"],rows);
+ status.textContent=requests.length+" cancellation request(s) found."+
+   (sellerResult.error||profileResult.error||paymentResult.error||bankDetailsError?" Some supporting seller/payment/bank details could not be loaded; verify in Paystack before approval.":"");
+}
+async function processCancellationRefund(requestId){
+ if(!confirm("Submit or reconcile this approved order refund with Paystack? No duplicate refund will be created."))return;
+ const status=document.getElementById("cancellationAdminStatus");
+ status.textContent="Checking Paystack refund status…";
+ const {data,error}=await db.functions.invoke("davimart-process-refund",{body:{request_id:requestId}});
+ if(error||data?.error){status.textContent="Paystack refund was not verified: "+(data?.error||error?.message||"Unknown error")+". Check the Paystack dashboard before any retry.";await loadCancellationRequests();return;}
+ status.textContent="Paystack refund status: "+data.status+". Reference: "+data.refund_reference+".";
+ await loadCancellationRequests();
 }
 async function reviewCancellation(requestId,decision){
  const promptText=decision==="approved"?"Optional admin note (refund will still need separate Paystack processing):":"Reason for rejecting this request:";
@@ -487,7 +549,7 @@ document.getElementById("adminProductForm").onsubmit=async(e)=>{
  e.preventDefault();
  const status=document.getElementById("adminProductStatus"),file=document.getElementById("adminProductImage").files[0];
  const {data:{user}}=await db.auth.getUser();
- if(!user||user.id!==ADMIN_ID){status.textContent="Access denied.";return;}
+ if(!user||!isAdminUser(user)){status.textContent="Access denied.";return;}
  status.textContent="Publishing product…";
  let imageUrl=null;
  if(file){
@@ -523,7 +585,7 @@ document.getElementById("savePayoutCommission").onclick=async()=>{
  if(!Number.isFinite(rate)||rate<0||rate>100){status.textContent="Enter a commission rate from 0 to 100.";return;}
  if(!confirm("Save DAVIMART commission at "+rate+"% for future seller payouts?"))return;
  const {data:{user}}=await db.auth.getUser();
- if(!user||user.id!==ADMIN_ID){status.textContent="Access denied.";return;}
+ if(!user||!isAdminUser(user)){status.textContent="Access denied.";return;}
  const {error}=await db.from("marketplace_payout_settings").upsert({id:true,commission_rate:rate,is_configured:true,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:"id"});
  status.textContent=error?"Could not save commission: "+error.message:"Commission rate saved. This rate will be used for payouts recorded from now on.";
 };
@@ -568,7 +630,7 @@ async function recordSellerPayout(item,bank,profile){
  if(!reference||reference.trim().length<3){alert("No payout was recorded. Enter a valid transfer reference after the transfer succeeds.");return;}
  if(!confirm("Confirm that you have successfully transferred ₦"+net.toLocaleString("en-NG",{minimumFractionDigits:2})+" to "+bank.account_name+"? This creates a permanent payout record."))return;
  const {data:{user}}=await db.auth.getUser();
- if(!user||user.id!==ADMIN_ID){alert("Access denied.");return;}
+ if(!user||!isAdminUser(user)){alert("Access denied.");return;}
  const {error}=await db.from("seller_payouts").insert({
   seller_id:item.seller_id,order_item_id:item.id,order_id:item.order_id,
   gross_amount:Number(item.line_total),commission_rate:rate,commission_amount:roundedCommission,net_amount:net,
@@ -795,7 +857,7 @@ document.getElementById("sendNotification").onclick=async()=>{
 document.getElementById("publish").onclick=async()=>{
   const files=Array.from(fileInput.files||[]);
   if(!files.length){status.textContent="Choose at least one image or video first.";return;}
-  const {data:{user}}=await db.auth.getUser();if(!user||user.id!==ADMIN_ID){status.textContent="Access denied.";return;}
+  const {data:{user}}=await db.auth.getUser();if(!user||!isAdminUser(user)){status.textContent="Access denied.";return;}
   status.textContent="Uploading "+files.length+" banner file(s)…";
   let uploaded=0;
   for(const file of files){
@@ -808,7 +870,7 @@ document.getElementById("publish").onclick=async()=>{
   fileInput.value="";previewGrid.innerHTML="";await loadBannerGallery();
 };
 document.getElementById("removeAll").onclick=async()=>{
-  const {data:{user}}=await db.auth.getUser();if(!user||user.id!==ADMIN_ID){status.textContent="Access denied.";return;}
+  const {data:{user}}=await db.auth.getUser();if(!user||!isAdminUser(user)){status.textContent="Access denied.";return;}
   if(!confirm("Remove all custom homepage banners and restore the original laptop and phone artwork?"))return;
   status.textContent="Restoring default artwork…";
   const {data:files,error:listError}=await db.storage.from(BUCKET).list("",{limit:100});

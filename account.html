@@ -347,9 +347,11 @@ body.camera-open .camera-box.camera-live{padding-bottom:calc(64px + env(safe-are
 </nav>
 
 <script>
+const refundProductionHosts = ["davitech-marketplace.vercel.app","davitech-marketplace-odejayidolapo-coder.vercel.app","davitech-marketplace-git-main-odejayidolapo-coder.vercel.app"];
+const refundTestPreview = location.hostname.endsWith(".vercel.app") && !refundProductionHosts.includes(location.hostname);
 const db = window.supabase.createClient(
-"https://vaghptbqfjvfhjdhpxrz.supabase.co",
-"sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"
+refundTestPreview ? "https://dksdvsmvkdwmddwampqz.supabase.co" : "https://vaghptbqfjvfhjdhpxrz.supabase.co",
+refundTestPreview ? "sb_publishable_iDxADP8aN2GMzZyVN7MkyA_Qq5rHqM_" : "sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"
 );
 
 const authPanel = document.getElementById("authPanel");
@@ -529,6 +531,14 @@ function renderBuyerOrderCard(order){
  top.append(title,badge);card.appendChild(top);
  const meta=document.createElement("p");meta.className="order-meta";meta.textContent="Placed: "+new Date(order.created_at).toLocaleString()+" · Payment: "+(order.payment_status||"pending")+" · Total: "+new Intl.NumberFormat("en-NG",{style:"currency",currency:order.currency||"NGN",maximumFractionDigits:2}).format(Number(order.total||0));card.appendChild(meta);
  const items=order.items||[];
+ if(order.refund){
+  const refundNote=document.createElement("p");refundNote.className="order-meta";
+  const labels={queued:"Awaiting Paystack submission",pending:"Refund submitted — awaiting processor",processing:"Paystack is processing the refund","needs-attention":"Refund needs DAVIMART admin attention",failed:"Paystack could not complete the refund",processed:"Paystack processed the refund"};
+  refundNote.textContent="Refund status: "+(labels[order.refund.status]||order.refund.status)+". Reference: "+order.refund.refund_reference+". "+(order.refund.provider_message||"");
+  if(order.refund.status==="processed"&&order.refund.inventory_restore_status==="complete")refundNote.textContent+=" Product stock has been restored.";
+  if(order.refund.status==="processed"&&order.refund.inventory_restore_status==="manual_required")refundNote.textContent+=" DAVIMART is checking the product stock record.";
+  card.appendChild(refundNote);
+ }
  if(Object.prototype.hasOwnProperty.call(order,"buyer_confirmed_at") && order.payment_status==="success" && order.status==="delivered" && !order.buyer_confirmed_at){
   const confirm=document.createElement("button");confirm.type="button";confirm.className="continue-payment";confirm.textContent="Confirm I received this order";
   const confirmNote=document.createElement("p");confirmNote.className="order-meta";confirmNote.textContent="Confirm only after every item in this order has arrived. This confirmation is required for referral rewards.";
@@ -597,18 +607,50 @@ function renderBuyerOrderCard(order){
   requestStatus.className="order-meta";
   requestStatus.textContent=req.status==="pending"?"Cancellation request: Awaiting admin review":req.status==="approved"?"Cancellation approved — refund processing is required":"Cancellation request rejected"+(req.admin_note?": "+req.admin_note:"");
   card.appendChild(requestStatus);
- } else if(order.payment_status==="success"&&["paid","processing"].includes(order.status)&&order.inventory_status==="deducted"){
-  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Request cancellation";
+ } else if(order.payment_status==="success"&&["paid","processing"].includes(order.status)&&order.inventory_status==="deducted"&&items.length>0&&items.every(item=>!["shipped","delivered"].includes(String(item.seller_fulfillment_status||"").toLowerCase()))){
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Request cancellation and refund";
+  const cancelNote=document.createElement("p");cancelNote.className="order-meta";cancelNote.textContent="Available before shipment. DAVIMART admin will review your request. Your order will be placed on hold while it is reviewed; no refund is submitted until approval.";
   cancel.addEventListener("click",async()=>{
-   const reason=prompt("Why would you like to cancel this order? (At least 5 characters)");
-   if(reason===null)return;
-   if(reason.trim().length<5){alert("Please enter a reason of at least 5 characters.");return;}
-   cancel.disabled=true;cancel.textContent="Submitting…";
-   const {error}=await db.from("order_cancellation_requests").insert({order_id:order.id,buyer_id:order.buyer_id,reason:reason.trim()});
-   if(error){alert("Could not submit cancellation request: "+error.message);cancel.disabled=false;cancel.textContent="Request cancellation";return;}
-   await loadBuyerOrders(order.buyer_id);
+   const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp,application/pdf";
+   picker.onchange=async()=>{
+    const file=picker.files?.[0];if(!file)return;
+    const allowed=["image/jpeg","image/png","image/webp","application/pdf"];
+    if(!allowed.includes(file.type)||file.size>5*1024*1024){alert("Attach a JPEG, PNG, WebP or PDF receipt/evidence file under 5 MB.");return;}
+    const reason=prompt("Why would you like to request a cancellation and refund? (At least 5 characters)");
+    if(reason===null)return;
+    if(reason.trim().length<5){alert("Please enter a reason of at least 5 characters.");return;}
+    const bankName=prompt("Enter the name of your bank:");
+    if(bankName===null)return;
+    if(bankName.trim().length<2||bankName.trim().length>100){alert("Please enter a valid bank name.");return;}
+    const accountNumber=prompt("Enter your 10-digit bank account number:");
+    if(accountNumber===null)return;
+    if(!/^\d{10}$/.test(accountNumber.trim())){alert("Nigerian bank account numbers must contain exactly 10 digits.");return;}
+    const accountName=prompt("Enter the account holder name exactly as shown by your bank:");
+    if(accountName===null)return;
+    if(accountName.trim().length<3||accountName.trim().length>120){alert("Please enter the account holder name.");return;}
+    if(!window.confirm("Confirm that this is your own bank account and that its account-holder name matches the buyer who placed this order. Your bank details will be visible only to authorized DAVIMART admins. They may be used if Paystack requires bank details to complete a refund. Continue?"))return;
+    if(!window.confirm("Submit your reason, receipt and bank details for DAVIMART admin review? Your order will be put on hold; no refund is submitted yet."))return;
+    cancel.disabled=true;cancel.textContent="Uploading evidence…";
+    const ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"})[file.type];
+    const evidencePath=order.buyer_id+"/"+order.id+"/"+crypto.randomUUID()+"."+ext;
+    const {error:uploadError}=await db.storage.from("davimart-refund-evidence").upload(evidencePath,file,{upsert:false,contentType:file.type});
+    if(uploadError){alert("Evidence could not be uploaded: "+uploadError.message);cancel.disabled=false;cancel.textContent="Request cancellation and refund";return;}
+    cancel.textContent="Submitting request…";
+    const {data,error}=await db.rpc("request_immediate_order_cancellation",{
+     p_order_id:order.id,p_reason:reason.trim(),p_evidence_path:evidencePath,
+     p_bank_name:bankName.trim(),p_account_number:accountNumber.trim(),
+     p_account_name:accountName.trim(),p_buyer_confirmed:true
+    });
+    if(error||!data?.ok){
+     await db.storage.from("davimart-refund-evidence").remove([evidencePath]);
+     alert(error?.message||"Could not submit this request. Please refresh and try again.");cancel.disabled=false;cancel.textContent="Request cancellation and refund";return;
+    }
+    alert("Your request and evidence have been submitted for admin review. Your order is on hold. Request count in the last 30 days: "+data.request_count_30d+".");
+    await loadBuyerOrders(order.buyer_id);
+   };
+   picker.click();
   });
-  card.appendChild(cancel);
+  card.append(cancel,cancelNote);
  } else if(order.status==="shipped"||order.status==="delivered"){
   const note=document.createElement("p");note.className="order-meta";note.textContent="Cancellation is unavailable after shipment. Please contact DAVIMART support.";card.appendChild(note);
  }
@@ -632,12 +674,16 @@ async function loadBuyerOrders(userId){
  const visibleOrders=uniqueOrders.filter(order=>!hiddenOrderIds.has(order.id));
  if(!visibleOrders.length){status.textContent="No purchases to show. Removed orders remain safely in DAVIMART records.";const empty=document.createElement("div");empty.className="order-empty";empty.textContent="Your visible orders will appear here after you place a purchase on DAVIMART.";host.appendChild(empty);return;}
  const orderIds=visibleOrders.map(o=>o.id);
- const {data:requests,error:requestError}=await db.from("order_cancellation_requests").select("id,order_id,status,reason,admin_note,created_at").in("order_id",orderIds);
+ const {data:requests,error:requestError}=await db.from("order_cancellation_requests").select("id,order_id,status,reason,admin_note,created_at,auto_approved").in("order_id",orderIds);
  if(loadVersion!==buyerOrdersLoadVersion)return;
  if(requestError){status.textContent="Orders loaded, but cancellation request status could not be checked: "+requestError.message;return;}
+ const {data:refunds,error:refundError}=await db.from("order_refunds").select("order_id,status,refund_reference,amount_kobo,provider_message,inventory_restore_status").in("order_id",orderIds);
+ if(loadVersion!==buyerOrdersLoadVersion)return;
+ if(refundError){status.textContent="Orders loaded, but refund status could not be checked: "+refundError.message;return;}
  const requestByOrder=new Map((requests||[]).map(r=>[r.order_id,r]));
+ const refundByOrder=new Map((refunds||[]).map(r=>[r.order_id,r]));
  status.textContent=visibleOrders.length+" order"+(visibleOrders.length===1?"":"s")+" found.";
- visibleOrders.forEach(order=>{order.items=order.order_items||[];order.cancellationRequest=requestByOrder.get(order.id)||null;host.appendChild(renderBuyerOrderCard(order));});
+ visibleOrders.forEach(order=>{order.items=order.order_items||[];order.cancellationRequest=requestByOrder.get(order.id)||null;order.refund=refundByOrder.get(order.id)||null;host.appendChild(renderBuyerOrderCard(order));});
 }
 document.getElementById("refreshBuyerOrders").addEventListener("click",async()=>{const {data:{user}}=await db.auth.getUser();if(user)await loadBuyerOrders(user.id);});
 async function handlePaystackReturn(){

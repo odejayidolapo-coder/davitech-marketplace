@@ -11,10 +11,30 @@ Deno.serve(async(req:Request)=>{
   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);
   const digest=hex(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(raw))));
   if(!constantTimeEqual(digest,signature))return new Response("Invalid signature",{status:401});
-  const event=JSON.parse(raw);if(!event.data?.reference)return new Response("Ignored", {status:200});
+  const event=JSON.parse(raw);
   const eventType=String(event.event||"");
-  if(!["charge.success","charge.failed","charge.abandoned"].includes(eventType))return new Response("Ignored",{status:200});
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  if(eventType.startsWith("refund.")){
+   const d=event.data||{};
+   const transactionReference=String(d.transaction_reference||d.transaction?.reference||"");
+   const status=String(d.status||eventType.slice("refund.".length));
+   const amount=Number(d.amount);
+   const currency=String(d.currency||d.transaction?.currency||"");
+   if(!transactionReference||!Number.isSafeInteger(amount)||amount<=0||currency!=="NGN")
+    return new Response("Refund event is missing valid transaction details",{status:400});
+   if(!["pending","processing","needs-attention","failed","processed"].includes(status))
+    return new Response("Unsupported refund status",{status:400});
+   const {data,error}=await admin.rpc("apply_paystack_refund_event",{
+    p_transaction_reference:transactionReference,p_status:status,p_amount_kobo:amount,
+    p_currency:currency,p_refund_id:d.id!==undefined&&d.id!==null&&Number.isSafeInteger(Number(d.id))?Number(d.id):null,
+    p_payload:{...d,refund_reference:d.refund_reference||null}
+   });
+   if(error)throw error;
+   if(!data?.ok)return new Response("Refund event requires reconciliation: "+String(data?.reason||"unknown"),{status:500});
+   return new Response("Refund event processed",{status:200});
+  }
+  if(!event.data?.reference)return new Response("Ignored", {status:200});
+  if(!["charge.success","charge.failed","charge.abandoned"].includes(eventType))return new Response("Ignored",{status:200});
   const reference=String(event.data.reference);
   let order:any=null;
   const {data:current,error:currentError}=await admin.from("orders").select("id,total,payment_status,status,inventory_status,paystack_reference").eq("paystack_reference",reference).maybeSingle();
