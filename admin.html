@@ -186,7 +186,7 @@ input[type=file]{max-width:100%;margin:14px 0}#previewGrid{display:grid;grid-tem
 </section>
 <section class="panel" id="cancellationsPanel" hidden>
 <h2>Order cancellation requests</h2>
-<p>Review buyer requests for paid orders that have not shipped. Approval marks the order cancelled and flags it for a Paystack refund; the refund must still be processed and verified separately.</p>
+<p>Review paid-order cancellation requests. Process refunds only for approved requests. DAVIMART records Paystack status and marks a refund complete only after Paystack confirms it.</p>
 <div class="actions"><button class="btn btn-light" type="button" id="refreshCancellationRequests">Refresh requests</button></div>
 <p id="cancellationAdminStatus" role="status">Open this section to load requests.</p>
 <div id="cancellationRequestsTable"></div>
@@ -418,40 +418,52 @@ document.getElementById("refreshUsers").onclick=loadUsers;
 document.getElementById('refreshUsers').addEventListener('click',loadSellerApplications);
 document.getElementById("refreshListings").onclick=loadListings;
 
-async function loadCancellationRequests(){
+async functioasync function loadCancellationRequests(){
  const host=document.getElementById("cancellationRequestsTable"),status=document.getElementById("cancellationAdminStatus");
  status.textContent="Loading cancellation requests…";host.textContent="";
- const {data:requests,error}=await db.from("order_cancellation_requests").select("id,order_id,buyer_id,reason,status,admin_note,created_at,reviewed_at").order("created_at",{ascending:false}).limit(100);
+ const {data:requests,error}=await db.from("order_cancellation_requests").select("id,order_id,buyer_id,reason,status,admin_note,created_at,reviewed_at,auto_approved").order("created_at",{ascending:false}).limit(100);
  if(error){status.textContent="Could not load cancellation requests: "+error.message;return;}
  if(!requests?.length){status.textContent="No cancellation requests yet.";return;}
  const ids=[...new Set(requests.map(r=>r.order_id))];
  const {data:orders,error:orderError}=await db.from("orders").select("id,status,payment_status,total,inventory_status,created_at,customer_name,customer_email,paystack_reference").in("id",ids);
  if(orderError){status.textContent="Requests loaded, but order details failed: "+orderError.message;return;}
- const orderMap=new Map((orders||[]).map(o=>[o.id,o]));
+ const {data:refunds,error:refundError}=await db.from("order_refunds").select("order_id,status,refund_reference,amount_kobo,provider_message,inventory_restore_status").in("order_id",ids);
+ if(refundError){status.textContent="Requests loaded, but refund details failed: "+refundError.message;return;}
+ const orderMap=new Map((orders||[]).map(o=>[o.id,o])),refundMap=new Map((refunds||[]).map(r=>[r.order_id,r]));
  const rows=requests.map(req=>{
-  const order=orderMap.get(req.order_id),tr=document.createElement("tr");
+  const order=orderMap.get(req.order_id),refund=refundMap.get(req.order_id),tr=document.createElement("tr");
   cellText(tr,String(req.id).slice(0,8).toUpperCase());
   cellText(tr,order?.customer_name||order?.customer_email||req.buyer_id);
   cellText(tr,String(req.order_id).slice(0,8).toUpperCase());
   cellText(tr,order?"₦"+Number(order.total||0).toLocaleString("en-NG"):"Order unavailable");
-  cellText(tr,order?.status||"—");
-  cellText(tr,order?.payment_status||"—");
-  cellText(tr,req.reason);
+  cellText(tr,order?.status||"—");cellText(tr,order?.payment_status||"—");cellText(tr,req.reason);
   cellText(tr,new Date(req.created_at).toLocaleString());
-  cellText(tr,req.status+(req.admin_note?" — "+req.admin_note:""));
+  cellText(tr,req.status+(req.auto_approved?" (pre-acceptance auto-approved)":"")+(req.admin_note?" — "+req.admin_note:""));
   const td=document.createElement("td");
   if(req.status==="pending"){
-   const approve=document.createElement("button");approve.className="action-approve";approve.textContent="Approve";
-   approve.onclick=()=>reviewCancellation(req.id,"approved");
-   const reject=document.createElement("button");reject.className="action-reject";reject.textContent="Reject";
-   reject.onclick=()=>reviewCancellation(req.id,"rejected");td.append(approve,reject);
-  }else td.textContent="Reviewed";
+   const approve=document.createElement("button");approve.className="action-approve";approve.textContent="Approve";approve.onclick=()=>reviewCancellation(req.id,"approved");
+   const reject=document.createElement("button");reject.className="action-reject";reject.textContent="Reject";reject.onclick=()=>reviewCancellation(req.id,"rejected");
+   td.append(approve,reject);
+  }else if(req.status==="approved"&&(!refund||["queued","needs-attention"].includes(refund.status))){
+   const process=document.createElement("button");process.className="action-approve";process.textContent=refund?"Reconcile Paystack refund":"Process Paystack refund";
+   process.onclick=()=>processCancellationRefund(req.id);td.append(process);
+  }else if(refund){td.textContent="Refund: "+refund.status+(refund.inventory_restore_status==="manual_required"?" · stock review":"");}
+  else td.textContent="Reviewed";
   tr.appendChild(td);return tr;
  });
- makeTable("cancellationRequestsTable",["Request","Buyer","Order","Total","Order status","Payment","Reason","Requested","Decision","Action"],rows);
+ makeTable("cancellationRequestsTable",["Request","Buyer","Order","Total","Order status","Payment","Reason","Requested","Decision","Refund/action"],rows);
  status.textContent=requests.length+" cancellation request(s) found.";
 }
-async function reviewCancellation(requestId,decision){
+async function processCancellationRefund(requestId){
+ if(!confirm("Submit or reconcile this approved order refund with Paystack? No duplicate refund will be created."))return;
+ const status=document.getElementById("cancellationAdminStatus");
+ status.textContent="Checking Paystack refund status…";
+ const {data,error}=await db.functions.invoke("davimart-process-refund",{body:{request_id:requestId,reconcile_only:true}});
+ if(error||data?.error){status.textContent="Paystack refund was not verified: "+(data?.error||error?.message||"Unknown error")+". Check the Paystack dashboard before any retry.";await loadCancellationRequests();return;}
+ status.textContent="Paystack refund status: "+data.status+". Reference: "+data.refund_reference+".";
+ await loadCancellationRequests();
+}
+n reviewCancellation(requestId,decision){
  const promptText=decision==="approved"?"Optional admin note (refund will still need separate Paystack processing):":"Reason for rejecting this request:";
  const note=prompt(promptText,"");
  if(note===null)return;
