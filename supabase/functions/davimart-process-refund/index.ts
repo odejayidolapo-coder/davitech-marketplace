@@ -35,7 +35,7 @@ Deno.serve(async(req:Request)=>{
     const status=String(provider?.status||"");
     if(!["pending","processing","needs-attention","failed","processed"].includes(status))
       throw new Error("Paystack returned an unrecognized refund status. Manual reconciliation is required.");
-    const rawAmount=provider?.deducted_amount??provider?.amount;
+    const rawAmount=provider?.amount;
     const providerAmount=rawAmount===undefined||rawAmount===null?null:Number(rawAmount);
     const currency=String(provider?.currency||"");
     if(providerAmount!==amount||currency!=="NGN")
