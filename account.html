@@ -622,7 +622,7 @@ function renderBuyerOrderCard(order){
     if(bankName.trim().length<2||bankName.trim().length>100){alert("Please enter a valid bank name.");return;}
     const accountNumber=prompt("Enter your 10-digit bank account number:");
     if(accountNumber===null)return;
-    if(!/^\\d{10}$/.test(accountNumber.trim())){alert("Nigerian bank account numbers must contain exactly 10 digits.");return;}
+    if(!/^\d{10}$/.test(accountNumber.trim())){alert("Nigerian bank account numbers must contain exactly 10 digits.");return;}
     const accountName=prompt("Enter the account holder name exactly as shown by your bank:");
     if(accountName===null)return;
     if(accountName.trim().length<3||accountName.trim().length>120){alert("Please enter the account holder name.");return;}
