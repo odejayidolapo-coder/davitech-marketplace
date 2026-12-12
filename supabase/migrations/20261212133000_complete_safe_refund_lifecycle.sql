@@ -1,12 +1,46 @@
--- Complete safe DAVIMART cancellation and Paystack refund lifecycle.
+-- Complete the safeguarded buyer cancellation and Paystack refund lifecycle.
 alter table public.order_cancellation_requests
   add column if not exists auto_approved boolean not null default false;
 
 alter table public.order_refunds
-  add column if not exists inventory_restored_at timestamptz;
+  add column if not exists restore_inventory boolean not null default false,
+  add column if not exists inventory_restored_at timestamptz,
+  add column if not exists inventory_restore_status text not null default 'not_required',
+  add column if not exists submission_attempted_at timestamptz;
 
--- Allow only the secure RPC below to perform a paid cancellation while every seller item
--- is still awaiting acceptance. Ordinary buyer updates remain blocked.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.order_refunds'::regclass
+      and conname='order_refunds_inventory_restore_status_check'
+  ) then
+    alter table public.order_refunds
+      add constraint order_refunds_inventory_restore_status_check
+      check (inventory_restore_status in ('not_required','pending','complete','manual_required'));
+  end if;
+end $$;
+
+-- Keep refund internals private. Buyers/admins can read only safe status fields.
+alter table public.order_refunds enable row level security;
+revoke all on public.order_refunds from anon, authenticated;
+grant all on public.order_refunds to service_role;
+grant select (order_id,status,amount_kobo,refund_reference,provider_message,
+              inventory_restore_status,created_at,updated_at)
+  on public.order_refunds to authenticated;
+drop policy if exists "Buyers and admins can view safe refund status" on public.order_refunds;
+create policy "Buyers and admins can view safe refund status"
+  on public.order_refunds for select to authenticated
+  using (
+    exists (
+      select 1 from public.orders o
+      where o.id=order_refunds.order_id and o.buyer_id=(select auth.uid())
+    )
+    or (select auth.uid())='4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
+  );
+
+-- Retain the existing buyer-only receipt confirmation and unpaid cancellation rules.
+-- Add one narrow exception for the secure immediate-cancellation RPC below.
 create or replace function private.guard_buyer_order_confirmation()
 returns trigger
 language plpgsql
@@ -23,7 +57,6 @@ begin
   if auth.uid() is not null
      and auth.uid() = old.buyer_id
      and pg_trigger_depth() = 1 then
-
     select count(*),
            count(*) filter (where seller_fulfillment_status='delivered'),
            count(*) > 0 and bool_and(seller_fulfillment_status='awaiting_acceptance')
@@ -106,10 +139,14 @@ declare
   v_all_awaiting boolean;
 begin
   if auth.uid() is null then raise exception 'Sign in is required'; end if;
-  if length(trim(coalesce(p_reason,''))) < 5 then raise exception 'Please provide a cancellation reason of at least 5 characters'; end if;
+  if length(trim(coalesce(p_reason,''))) < 5 then
+    raise exception 'Please provide a cancellation reason of at least 5 characters';
+  end if;
 
-  select * into v_order from public.orders
-    where id=p_order_id and buyer_id=auth.uid() for update;
+  select * into v_order
+  from public.orders
+  where id=p_order_id and buyer_id=auth.uid()
+  for update;
   if not found then raise exception 'Order not found for this buyer'; end if;
   if v_order.payment_status<>'success' or v_order.status<>'paid'
      or v_order.inventory_status<>'deducted'
@@ -124,16 +161,20 @@ begin
     raise exception 'The seller has already accepted or started this order. Please submit a cancellation request for review.';
   end if;
 
-  if exists(select 1 from public.order_cancellation_requests
-    where order_id=v_order.id and status in ('pending','approved')) then
-    raise exception 'A cancellation request already exists for this order';
+  if exists (
+    select 1 from public.order_cancellation_requests
+    where order_id=v_order.id and status in ('pending','approved')
+  ) or exists (
+    select 1 from public.order_refunds where order_id=v_order.id
+  ) then
+    raise exception 'A cancellation or refund record already exists for this order';
   end if;
 
   insert into public.order_cancellation_requests(
     order_id,buyer_id,reason,status,admin_note,reviewed_at,auto_approved
   ) values (
     v_order.id,v_order.buyer_id,trim(p_reason),'approved',
-    'Automatically approved: payment confirmed and all seller items were still awaiting acceptance.',
+    'Automatically approved: payment confirmed and every item was awaiting seller acceptance.',
     now(),true
   ) returning id into v_request_id;
 
@@ -142,15 +183,17 @@ begin
     set status='cancelled',inventory_status='refund_required',updated_at=now()
     where id=v_order.id;
 
-  return jsonb_build_object('ok',true,'request_id',v_request_id,'order_id',v_order.id,
-    'message','Order cancelled. Paystack refund submission is starting.');
+  return jsonb_build_object(
+    'ok',true,'request_id',v_request_id,'order_id',v_order.id,
+    'message','Order cancelled. The Paystack refund request is being submitted.'
+  );
 end;
 $function$;
 revoke all on function public.request_immediate_order_cancellation(uuid,text) from public,anon;
 grant execute on function public.request_immediate_order_cancellation(uuid,text) to authenticated;
 
--- An automatically approved request may be processed by its buyer only while every
--- seller item remains awaiting acceptance. Admins retain the reviewed-cancellation path.
+-- Buyer can prepare only their own automatically approved pre-acceptance cancellation.
+-- Admin can prepare a reviewed cancellation, but no shipped/delivered item is eligible.
 create or replace function public.prepare_order_refund(p_request_id uuid)
 returns jsonb
 language plpgsql
@@ -164,12 +207,17 @@ declare
   v_ref text;
   v_amount bigint;
   v_is_admin boolean := (select auth.uid()) = '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid;
+  v_all_awaiting boolean;
 begin
-  select * into v_request from public.order_cancellation_requests where id=p_request_id for update;
+  select * into v_request
+  from public.order_cancellation_requests
+  where id=p_request_id for update;
   if not found or v_request.status <> 'approved' then
     raise exception 'Only an approved cancellation can be refunded';
   end if;
-  if not v_is_admin and (auth.uid() is null or auth.uid()<>v_request.buyer_id or not v_request.auto_approved) then
+  if not v_is_admin and (
+    auth.uid() is null or auth.uid()<>v_request.buyer_id or not v_request.auto_approved
+  ) then
     raise exception 'Only the buyer of an automatically approved cancellation or an administrator may process this refund';
   end if;
 
@@ -181,6 +229,7 @@ begin
      or nullif(v_order.paystack_reference,'') is null then
     raise exception 'Order is not eligible for a Paystack refund';
   end if;
+
   if exists (
     select 1 from public.order_items
     where order_id=v_order.id
@@ -188,10 +237,11 @@ begin
   ) then
     raise exception 'A shipped or delivered item cannot use automatic cancellation refund';
   end if;
-  if not v_is_admin and exists (
-    select 1 from public.order_items
-    where order_id=v_order.id and seller_fulfillment_status<>'awaiting_acceptance'
-  ) then
+
+  select count(*)>0 and bool_and(seller_fulfillment_status='awaiting_acceptance')
+    into v_all_awaiting
+    from public.order_items where order_id=v_order.id;
+  if not v_is_admin and not v_all_awaiting then
     raise exception 'Immediate buyer refund is only available before seller acceptance';
   end if;
 
@@ -201,33 +251,30 @@ begin
   select * into v_refund from public.order_refunds where order_id=v_order.id for update;
   if not found then
     v_ref := 'DVM-REF-' || upper(replace(gen_random_uuid()::text,'-',''));
-    insert into public.order_refunds(order_id,cancellation_request_id,refund_reference,amount_kobo,status)
-    values(v_order.id,v_request.id,v_ref,v_amount,'queued')
-    returning * into v_refund;
+    insert into public.order_refunds(
+      order_id,cancellation_request_id,refund_reference,amount_kobo,status,
+      restore_inventory,inventory_restore_status
+    ) values (
+      v_order.id,v_request.id,v_ref,v_amount,'queued',
+      v_request.auto_approved,
+      case when v_request.auto_approved then 'pending' else 'manual_required' end
+    ) returning * into v_refund;
   elsif v_refund.cancellation_request_id<>v_request.id or v_refund.amount_kobo<>v_amount then
     raise exception 'An existing refund record does not match this cancellation';
   end if;
 
-  return jsonb_build_object('ok',true,'order_id',v_order.id,'order_reference',v_order.paystack_reference,
-    'refund_reference',v_refund.refund_reference,'amount_kobo',v_refund.amount_kobo,'status',v_refund.status);
+  return jsonb_build_object(
+    'ok',true,'order_id',v_order.id,'order_reference',v_order.paystack_reference,
+    'refund_reference',v_refund.refund_reference,'amount_kobo',v_refund.amount_kobo,
+    'status',v_refund.status
+  );
 end;
 $function$;
 revoke all on function public.prepare_order_refund(uuid) from public,anon;
 grant execute on function public.prepare_order_refund(uuid) to authenticated;
 
--- Read-only refund visibility: buyers can see their own safe status fields; admins can
--- inspect operational fields. Provider payloads remain service-role only.
-grant select (order_id,status,amount_kobo,refund_reference,provider_message,paystack_refund_id,created_at,updated_at)
-  on public.order_refunds to authenticated;
-drop policy if exists "Buyers and admins can view safe refund status" on public.order_refunds;
-create policy "Buyers and admins can view safe refund status"
-  on public.order_refunds for select to authenticated
-  using (
-    exists(select 1 from public.orders o where o.id=order_refunds.order_id and o.buyer_id=auth.uid())
-    or auth.uid()='4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
-  );
-
--- Apply signed Paystack refund webhook events once, with one-time inventory restoration.
+-- Paystack refund events are verified by the webhook before this service-role-only RPC.
+-- Inventory is restored exactly once only for cancellations made before seller acceptance.
 create or replace function public.apply_paystack_refund_event(
   p_transaction_reference text,
   p_status text,
@@ -248,6 +295,8 @@ declare
   v_listing public.listings%rowtype;
   v_stock integer;
   v_stock_text text;
+  v_missing_listing boolean := false;
+  v_inventory_complete boolean := false;
   v_code text;
   v_seller record;
   v_message text;
@@ -260,77 +309,138 @@ begin
     raise exception 'Invalid Paystack refund event';
   end if;
 
-  select * into v_order from public.orders
-    where paystack_reference=p_transaction_reference for update;
+  select * into v_order
+  from public.orders where paystack_reference=p_transaction_reference
+  for update;
   if not found then return jsonb_build_object('ok',false,'reason','order_not_found'); end if;
-  select * into v_refund from public.order_refunds
-    where order_id=v_order.id for update;
+
+  select * into v_refund
+  from public.order_refunds where order_id=v_order.id
+  for update;
   if not found then return jsonb_build_object('ok',false,'reason','refund_not_tracked'); end if;
   if p_amount_kobo<>v_refund.amount_kobo then
-    raise exception 'Paystack refund amount does not match the tracked full refund amount';
+    raise exception 'Paystack refund amount does not match the tracked refund amount';
   end if;
   if v_refund.status='processed' then
-    return jsonb_build_object('ok',true,'already_processed',true,'status','processed');
+    return jsonb_build_object('ok',true,'duplicate',true,'status','processed');
   end if;
   if v_refund.status='failed' and p_status in ('pending','processing','needs-attention') then
     return jsonb_build_object('ok',true,'ignored_stale_event',true,'status','failed');
   end if;
-  if v_refund.status=p_status then
-    return jsonb_build_object('ok',true,'duplicate',true,'status',p_status);
-  end if;
 
-  update public.order_refunds set status=p_status,paystack_refund_id=coalesce(p_refund_id,paystack_refund_id),
-    provider_payload=coalesce(p_payload,'{}'::jsonb),provider_message='Paystack webhook: '||p_status,
-    updated_at=now() where id=v_refund.id;
+  update public.order_refunds
+  set status=p_status,
+      paystack_refund_id=coalesce(p_refund_id,paystack_refund_id),
+      provider_payload=coalesce(p_payload,'{}'::jsonb),
+      provider_message='Paystack refund status: '||p_status,
+      updated_at=now()
+  where id=v_refund.id;
 
   v_code:=upper(left(v_order.id::text,8));
+
   if p_status='processed' then
-    if v_refund.inventory_restored_at is null then
+    if v_refund.restore_inventory and v_refund.inventory_restore_status<>'complete' then
       for v_item in
-        select listing_id,quantity from public.order_items
+        select listing_id,quantity
+        from public.order_items
         where order_id=v_order.id and listing_id is not null
         order by listing_id
       loop
-        select * into v_listing from public.listings where id=v_item.listing_id for update;
-        if found and v_listing.listing_type='product' then
+        select * into v_listing
+        from public.listings where id=v_item.listing_id
+        for update;
+        if not found then
+          v_missing_listing:=true;
+        elsif v_listing.listing_type='product' then
           v_stock_text:=coalesce(v_listing.listing_details->>'stock_quantity','1');
           if v_stock_text ~ '^[0-9]+$' then v_stock:=v_stock_text::integer; else v_stock:=1; end if;
           update public.listings
-            set listing_details=jsonb_set(coalesce(listing_details,'{}'::jsonb),'{stock_quantity}',to_jsonb(v_stock+v_item.quantity),true)
-            where id=v_item.listing_id;
+          set listing_details=jsonb_set(
+            coalesce(listing_details,'{}'::jsonb),
+            '{stock_quantity}',to_jsonb(v_stock+v_item.quantity),true
+          )
+          where id=v_item.listing_id;
         end if;
       end loop;
-      update public.order_refunds set inventory_restored_at=now(),updated_at=now() where id=v_refund.id;
+      v_inventory_complete:=not v_missing_listing;
+      update public.order_refunds
+      set inventory_restore_status=case when v_inventory_complete then 'complete' else 'manual_required' end,
+          inventory_restored_at=case when v_inventory_complete then now() else null end,
+          updated_at=now()
+      where id=v_refund.id;
+    elsif not v_refund.restore_inventory then
+      update public.order_refunds
+      set inventory_restore_status='manual_required',updated_at=now()
+      where id=v_refund.id;
+    else
+      v_inventory_complete:=v_refund.inventory_restore_status='complete';
     end if;
-    update public.orders set status='refunded',payment_status='reversed',
-      inventory_status='not_applicable',updated_at=now() where id=v_order.id;
-    update public.notifications set message=message where false;
-    return jsonb_build_object('ok',true,'status','processed','order_id',v_order.id,'inventory_restored',true);
+
+    update public.orders
+    set status='refunded',payment_status='reversed',
+        inventory_status=case when v_inventory_complete then 'not_applicable' else 'refund_required' end,
+        updated_at=now()
+    where id=v_order.id;
+
+    insert into public.notifications(user_id,title,message,notification_type,action_url)
+    values(v_order.buyer_id,'Refund processed — #'||v_code,
+      'Paystack has marked your DAVIMART refund as processed. Your bank or payment provider may take up to 10 business days to credit the funds. Refund reference: '||v_refund.refund_reference,
+      'order_update','account.html');
+
+    for v_seller in
+      select distinct seller_id from public.order_items
+      where order_id=v_order.id and seller_id is not null
+    loop
+      insert into public.notifications(user_id,title,message,notification_type,action_url)
+      values(v_seller.seller_id,'Order refunded — #'||v_code,
+        'Paystack confirmed the refund for this cancelled order. Do not fulfil or dispatch it.',
+        'order_update','seller-orders.html');
+    end loop;
+
+    if not v_inventory_complete then
+      insert into public.notifications(user_id,title,message,notification_type,action_url)
+      values('4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid,
+        'Inventory follow-up required — #'||v_code,
+        'The Paystack refund was processed, but inventory restoration requires manual review. Check the order and refund record before adjusting stock.',
+        'order_update','admin.html');
+    end if;
+    return jsonb_build_object('ok',true,'status','processed','order_id',v_order.id,
+      'inventory_restore_status',case when v_inventory_complete then 'complete' else 'manual_required' end);
+  end if;
+
+  if p_status='failed' then
+    update public.orders
+    set payment_status='success',status='cancelled',inventory_status='refund_required',updated_at=now()
+    where id=v_order.id;
   end if;
 
   v_message:=case p_status
-    when 'pending' then 'Paystack has received the refund request. It is not completed yet.'
-    when 'processing' then 'Paystack is processing the refund. It is not completed yet.'
-    when 'needs-attention' then 'Paystack needs additional attention before this refund can proceed. DAVIMART is following up.'
-    when 'failed' then 'Paystack could not complete this refund. DAVIMART has been alerted to follow up.'
+    when 'pending' then 'Paystack has received the refund request. The refund is not completed yet.'
+    when 'processing' then 'Paystack is processing the refund. The refund is not completed yet.'
+    when 'needs-attention' then 'Paystack needs additional information before this refund can proceed. DAVIMART has been alerted.'
+    when 'failed' then 'Paystack could not complete this refund. The payment remains successful and DAVIMART must follow up. Do not dispatch this cancelled order.'
     else 'Refund status updated: '||p_status end;
 
   insert into public.notifications(user_id,title,message,notification_type,action_url)
-    values(v_order.buyer_id,'Refund update — #'||v_code,v_message,'order_update','orders.html');
+  values(v_order.buyer_id,'Refund update — #'||v_code,v_message,'order_update','account.html');
+
   for v_seller in
-    select distinct seller_id from public.order_items where order_id=v_order.id and seller_id is not null
+    select distinct seller_id from public.order_items
+    where order_id=v_order.id and seller_id is not null
   loop
     insert into public.notifications(user_id,title,message,notification_type,action_url)
-      values(v_seller.seller_id,'Refund update — #'||v_code,
-        'Order #'||v_code||' containing your listing(s) has a Paystack refund status of '||
-        replace(p_status,'-',' ')||'. Do not dispatch this order. Review Seller Orders for details.',
-        'order_update','seller-orders.html');
+    values(v_seller.seller_id,'Refund update — #'||v_code,
+      'The cancellation/refund for order #'||v_code||' is now '||replace(p_status,'-',' ')||
+      '. Do not dispatch this cancelled order. Check Seller Orders for details.',
+      'order_update','seller-orders.html');
   end loop;
+
   if p_status in ('needs-attention','failed') then
     insert into public.notifications(user_id,title,message,notification_type,action_url)
-      values('4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid,
-        'Refund needs admin attention — #'||v_code,v_message,'order_update','admin.html');
+    values('4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid,
+      'Refund needs admin attention — #'||v_code,v_message,'order_update','admin.html');
   end if;
+
   return jsonb_build_object('ok',true,'status',p_status,'order_id',v_order.id);
 end;
 $function$;
