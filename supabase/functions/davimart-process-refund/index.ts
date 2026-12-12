@@ -69,7 +69,7 @@ Deno.serve(async(req:Request)=>{
   if(existing.status==="processed"||existing.status==="failed"){
     return json({ok:true,refund_reference:ref,status:existing.status,amount_kobo:amount,already_submitted:true});
   }
-  if(existing.status!=="queued"){
+  if(existing.status!=="queued"||existing.submission_attempted_at){
     try{
       const status=await reconcile();
       if(status)return json({ok:true,refund_reference:ref,status,amount_kobo:amount,reconciled:true});
