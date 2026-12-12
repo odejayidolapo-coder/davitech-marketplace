@@ -218,7 +218,16 @@ begin
             v_problem_count:=v_problem_count+1;
           elsif v_listing.listing_type='product' then
             v_stock_text:=coalesce(nullif(v_listing.listing_details->>'stock_quantity',''),'1');
-            if v_stock_text !~ '^[0-9]+
+            if v_stock_text !~ '^[0-9]+$' then
+              v_problem_count:=v_problem_count+1;
+            elsif v_stock_text::numeric+v_item.quantity>2147483647 then
+              v_problem_count:=v_problem_count+1;
+            end if;
+          elsif v_listing.listing_type not in ('service','property') then
+            v_problem_count:=v_problem_count+1;
+          end if;
+        end if;
+      end loop;
 
       if v_item_count=0 or v_problem_count>0 then
         update public.order_refunds
