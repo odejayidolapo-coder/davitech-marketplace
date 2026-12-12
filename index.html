@@ -2273,7 +2273,7 @@ async function loadFlashSaleProducts(){
   const timer=document.createElement("small");timer.className="dm-flash-timer";timer.dataset.endsAt=String(end);
   card.append(tag,title,price,was,timer);grid.appendChild(card);
  });
- if(note)note.textContent="Time-limited discounts from approved sellers. The regular price applies before and after each offer.";
+ if(note)note.textContent="Enjoy limited-time discounts on selected products. Shop before the countdown ends.";
  const tick=()=>{const time=Date.now(),activeEnds=deals.map(x=>x.end).filter(x=>x>time);if(!activeEnds.length){clearInterval(window.__davimartFlashTimer);window.__davimartFlashTimer=null;loadFlashSaleProducts();return;}const nearest=Math.min(...activeEnds),remaining=nearest-time,days=Math.floor(remaining/86400000),hours=Math.floor((remaining%86400000)/3600000),minutes=Math.floor((remaining%3600000)/60000),seconds=Math.floor((remaining%60000)/1000);display.innerHTML=[days,hours,minutes,seconds].map(n=>"<b>"+String(n).padStart(2,"0")+"</b>").join("<i>:</i>");grid.querySelectorAll(".dm-flash-timer").forEach(el=>{const left=Number(el.dataset.endsAt)-time;if(left<=0){el.textContent="Offer ended";el.closest("a")?.remove();}else{const h=Math.floor(left/3600000),m=Math.floor((left%3600000)/60000),s=Math.floor((left%60000)/1000);el.textContent="Ends in "+(h?String(h).padStart(2,"0")+":":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");}});};
  tick();window.__davimartFlashTimer=setInterval(tick,1000);
 }
