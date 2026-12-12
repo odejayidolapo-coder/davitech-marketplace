@@ -609,15 +609,30 @@ function renderBuyerOrderCard(order){
   const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Request cancellation and refund";
   const cancelNote=document.createElement("p");cancelNote.className="order-meta";cancelNote.textContent="Available before shipment. DAVIMART admin will review your request. Your order will be placed on hold while it is reviewed; no refund is submitted until approval.";
   cancel.addEventListener("click",async()=>{
-   const reason=prompt("Why would you like to request a cancellation and refund? (At least 5 characters)");
-   if(reason===null)return;
-   if(reason.trim().length<5){alert("Please enter a reason of at least 5 characters.");return;}
-   if(!window.confirm("Submit this request for DAVIMART admin review? Your order will be put on hold; this does not immediately cancel the order or issue a refund."))return;
-   cancel.disabled=true;cancel.textContent="Submitting request…";
-   const {data,error}=await db.rpc("request_immediate_order_cancellation",{p_order_id:order.id,p_reason:reason.trim()});
-   if(error||!data?.ok){alert(error?.message||"Could not submit this request. Please refresh and try again.");cancel.disabled=false;cancel.textContent="Request cancellation and refund";return;}
-   alert("Your request has been submitted for admin review. Your order is on hold. Request count in the last 30 days: "+data.request_count_30d+".");
-   await loadBuyerOrders(order.buyer_id);
+   const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp,application/pdf";
+   picker.onchange=async()=>{
+    const file=picker.files?.[0];if(!file)return;
+    const allowed=["image/jpeg","image/png","image/webp","application/pdf"];
+    if(!allowed.includes(file.type)||file.size>5*1024*1024){alert("Attach a JPEG, PNG, WebP or PDF receipt/evidence file under 5 MB.");return;}
+    const reason=prompt("Why would you like to request a cancellation and refund? (At least 5 characters)");
+    if(reason===null)return;
+    if(reason.trim().length<5){alert("Please enter a reason of at least 5 characters.");return;}
+    if(!window.confirm("Submit your reason and supporting evidence for DAVIMART admin review? Your order will be put on hold; no refund is submitted yet."))return;
+    cancel.disabled=true;cancel.textContent="Uploading evidence…";
+    const ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"})[file.type];
+    const evidencePath=user.id+"/"+order.id+"/"+crypto.randomUUID()+"."+ext;
+    const {error:uploadError}=await db.storage.from("davimart-refund-evidence").upload(evidencePath,file,{upsert:false,contentType:file.type});
+    if(uploadError){alert("Evidence could not be uploaded: "+uploadError.message);cancel.disabled=false;cancel.textContent="Request cancellation and refund";return;}
+    cancel.textContent="Submitting request…";
+    const {data,error}=await db.rpc("request_immediate_order_cancellation",{p_order_id:order.id,p_reason:reason.trim(),p_evidence_path:evidencePath});
+    if(error||!data?.ok){
+     await db.storage.from("davimart-refund-evidence").remove([evidencePath]);
+     alert(error?.message||"Could not submit this request. Please refresh and try again.");cancel.disabled=false;cancel.textContent="Request cancellation and refund";return;
+    }
+    alert("Your request and evidence have been submitted for admin review. Your order is on hold. Request count in the last 30 days: "+data.request_count_30d+".");
+    await loadBuyerOrders(order.buyer_id);
+   };
+   picker.click();
   });
   card.append(cancel,cancelNote);
  } else if(order.status==="shipped"||order.status==="delivered"){
