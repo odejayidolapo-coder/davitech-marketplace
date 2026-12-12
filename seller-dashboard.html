@@ -348,7 +348,7 @@ function openFlashSaleScheduler(item){
   if(!inputs.startsAt.value||!inputs.endsAt.value||!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||start.getTime()<Date.now()-60000||end.getTime()<=Date.now()||duration<1800000||duration>604800000){status.textContent="Choose a future start and end. The sale must last 30 minutes to 7 days.";return;}
   save.disabled=true;status.textContent="Saving your Flash Sale…";
   try{
-   const {error}=await db.schema("private").rpc("schedule_listing_flash_sale",{
+   const {error}=await db.rpc("schedule_listing_flash_sale",{
     p_listing_id:item.id,p_sale_price:sale,p_original_price:original,
     p_starts_at:start.toISOString(),p_ends_at:end.toISOString()
    });
