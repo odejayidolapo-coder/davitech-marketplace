@@ -74,7 +74,7 @@ begin
 
     v_valid_paid_cancellation :=
       current_setting('davimart.allow_paid_order_cancellation', true) = 'on'
-      and old.status = 'paid'
+      and old.status in ('paid','processing')
       and old.payment_status = 'success'
       and old.inventory_status = 'deducted'
       and nullif(old.paystack_reference,'') is not null
@@ -143,7 +143,7 @@ begin
   where id=p_order_id and buyer_id=auth.uid()
   for update;
   if not found then raise exception 'Order not found for this buyer'; end if;
-  if v_order.payment_status<>'success' or v_order.status<>'paid'
+  if v_order.payment_status<>'success' or v_order.status not in ('paid','processing')
      or v_order.inventory_status<>'deducted'
      or nullif(v_order.paystack_reference,'') is null then
     raise exception 'Immediate cancellation is only available for a paid order not yet accepted by the seller';
