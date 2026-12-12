@@ -38,11 +38,17 @@ Deno.serve(async(req:Request)=>{
     const rawAmount=provider?.amount;
     const providerAmount=rawAmount===undefined||rawAmount===null?null:Number(rawAmount);
     const currency=String(provider?.currency||"");
+    const providerReference=String(provider?.reference||provider?.refund_reference||"");
+    const providerTransaction=String(provider?.transaction_reference||provider?.transaction?.reference||"");
     if(providerAmount!==amount||currency!=="NGN")
       throw new Error("Paystack did not return a matching refund amount and NGN currency. Manual reconciliation is required.");
+    if(providerReference&&providerReference!==ref)
+      throw new Error("Paystack returned a different refund reference. Manual reconciliation is required.");
+    if(providerTransaction&&providerTransaction!==transaction)
+      throw new Error("Paystack refund is linked to a different transaction. Manual reconciliation is required.");
     const {data,error}=await admin.rpc("apply_paystack_refund_event",{
       p_transaction_reference:transaction,p_status:status,p_amount_kobo:amount,p_currency:currency,
-      p_refund_id:Number.isSafeInteger(Number(provider?.id))?Number(provider.id):null,
+      p_refund_id:provider?.id!==undefined&&provider?.id!==null&&Number.isSafeInteger(Number(provider.id))?Number(provider.id):null,
       p_payload:{...provider,refund_reference:provider?.reference||ref,source}
     });
     if(error)throw error;
@@ -109,10 +115,11 @@ Deno.serve(async(req:Request)=>{
       const status=await reconcile();
       if(status)return json({ok:true,refund_reference:ref,status,amount_kobo:amount,recovered:true});
     }catch(lookupError){console.error("Paystack lookup after uncertain POST",lookupError);}
-    await admin.from("order_refunds").update({
+    const {error:stateError}=await admin.from("order_refunds").update({
       status:"needs-attention",provider_message:"Paystack response was uncertain. Check the unique refund reference in Paystack before any retry.",
       updated_at:new Date().toISOString()
     }).eq("refund_reference",ref);
+    if(stateError)throw stateError;
     return json({error:"Paystack's response was uncertain. No second refund was attempted; admin reconciliation is required.",refund_reference:ref},502);
   }
 
@@ -121,10 +128,11 @@ Deno.serve(async(req:Request)=>{
       const status=await reconcile();
       if(status)return json({ok:true,refund_reference:ref,status,amount_kobo:amount,recovered:true});
     }catch(lookupError){console.error("Paystack lookup after rejected POST",lookupError);}
-    await admin.from("order_refunds").update({
+    const {error:stateError}=await admin.from("order_refunds").update({
       status:"needs-attention",provider_message:String(result?.message||"Paystack did not confirm the refund request. Manual reconciliation required."),
       provider_payload:result||{},updated_at:new Date().toISOString()
     }).eq("refund_reference",ref);
+    if(stateError)throw stateError;
     return json({error:String(result?.message||"Paystack did not confirm the refund. Admin reconciliation is required."),
       refund_reference:ref},502);
   }
