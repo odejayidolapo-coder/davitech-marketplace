@@ -8,18 +8,13 @@ alter table public.order_refunds
   add column if not exists inventory_restore_status text not null default 'not_required',
   add column if not exists submission_attempted_at timestamptz;
 
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid='public.order_refunds'::regclass
-      and conname='order_refunds_inventory_restore_status_check'
-  ) then
-    alter table public.order_refunds
-      add constraint order_refunds_inventory_restore_status_check
-      check (inventory_restore_status in ('not_required','pending','processing','complete','manual_required'));
-  end if;
-end $$;
+alter table public.order_refunds
+  drop constraint if exists order_refunds_inventory_restore_status_check;
+alter table public.order_refunds
+  add constraint order_refunds_inventory_restore_status_check
+  check (inventory_restore_status in ('not_required','pending','processing','complete','manual_required'));
+
+
 
 -- Keep refund internals private. Buyers/admins can read only safe status fields.
 alter table public.order_refunds enable row level security;
@@ -324,14 +319,8 @@ begin
   if v_refund.status='processed' then
     return jsonb_build_object('ok',true,'duplicate',true,'status','processed');
   end if;
-  if v_refund.status='failed' and p_status<>'processed' then
+  if v_refund.status='failed' and p_status in ('pending','processing','needs-attention') then
     return jsonb_build_object('ok',true,'ignored_stale_event',true,'status','failed');
-  end if;
-  if v_refund.status='needs-attention' and p_status in ('pending','processing') then
-    return jsonb_build_object('ok',true,'ignored_stale_event',true,'status','needs-attention');
-  end if;
-  if v_refund.status='processing' and p_status='pending' then
-    return jsonb_build_object('ok',true,'ignored_stale_event',true,'status','processing');
   end if;
 
   update public.order_refunds
@@ -345,9 +334,7 @@ begin
   v_code:=upper(left(v_order.id::text,8));
 
   if p_status='processed' then
-    if v_refund.restore_inventory and v_refund.inventory_restore_status='pending' then
-      update public.order_refunds set inventory_restore_status='processing',updated_at=now()
-      where id=v_refund.id;
+    if v_refund.restore_inventory and v_refund.inventory_restore_status<>'complete' then
       for v_item in
         select listing_id,quantity
         from public.order_items
@@ -376,12 +363,12 @@ begin
           inventory_restored_at=case when v_inventory_complete then now() else null end,
           updated_at=now()
       where id=v_refund.id;
-    elsif v_refund.inventory_restore_status='complete' then
-      v_inventory_complete:=true;
+    elsif not v_refund.restore_inventory then
+      update public.order_refunds
+      set inventory_restore_status='manual_required',updated_at=now()
+      where id=v_refund.id;
     else
-      -- A previous attempt either did not require restoration or needs manual
-      -- stock reconciliation. Never add stock twice on a repeated webhook.
-      v_inventory_complete:=false;
+      v_inventory_complete:=v_refund.inventory_restore_status='complete';
     end if;
 
     update public.orders
@@ -454,13 +441,3 @@ end;
 $function$;
 revoke all on function public.apply_paystack_refund_event(text,text,bigint,text,bigint,jsonb) from public,anon,authenticated;
 grant execute on function public.apply_paystack_refund_event(text,text,bigint,text,bigint,jsonb) to service_role;
-
-create table if not exists public.paystack_refund_webhook_events (
-  event_key text primary key,
-  refund_reference text,
-  event_type text not null,
-  received_at timestamptz not null default now()
-);
-alter table public.paystack_refund_webhook_events enable row level security;
-revoke all on public.paystack_refund_webhook_events from public,anon,authenticated;
-grant all on public.paystack_refund_webhook_events to service_role;
