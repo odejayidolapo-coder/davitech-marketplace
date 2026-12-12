@@ -47,7 +47,7 @@ Deno.serve(async(req:Request)=>{
       return new Response("Unsupported refund status",{status:400});
     const {data,error}=await admin.rpc("apply_paystack_refund_event",{
       p_transaction_reference:transactionReference,p_status:status,p_amount_kobo:amount,
-      p_currency:currency,p_refund_id:Number.isSafeInteger(Number(d.id))?Number(d.id):null,
+      p_currency:currency,p_refund_id:d.id!==undefined&&d.id!==null&&Number.isSafeInteger(Number(d.id))?Number(d.id):null,
       p_payload:{...d,refund_reference:d.refund_reference||null}
     });
     if(error)throw error;
