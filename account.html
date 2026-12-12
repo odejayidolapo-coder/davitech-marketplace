@@ -617,14 +617,28 @@ function renderBuyerOrderCard(order){
     const reason=prompt("Why would you like to request a cancellation and refund? (At least 5 characters)");
     if(reason===null)return;
     if(reason.trim().length<5){alert("Please enter a reason of at least 5 characters.");return;}
-    if(!window.confirm("Submit your reason and supporting evidence for DAVIMART admin review? Your order will be put on hold; no refund is submitted yet."))return;
+    const bankName=prompt("Enter the name of your bank:");
+    if(bankName===null)return;
+    if(bankName.trim().length<2||bankName.trim().length>100){alert("Please enter a valid bank name.");return;}
+    const accountNumber=prompt("Enter your 10-digit bank account number:");
+    if(accountNumber===null)return;
+    if(!/^\\d{10}$/.test(accountNumber.trim())){alert("Nigerian bank account numbers must contain exactly 10 digits.");return;}
+    const accountName=prompt("Enter the account holder name exactly as shown by your bank:");
+    if(accountName===null)return;
+    if(accountName.trim().length<3||accountName.trim().length>120){alert("Please enter the account holder name.");return;}
+    if(!window.confirm("Confirm that this is your own bank account and that its account-holder name matches the buyer who placed this order. Your bank details will be visible only to authorized DAVIMART admins. They may be used if Paystack requires bank details to complete a refund. Continue?"))return;
+    if(!window.confirm("Submit your reason, receipt and bank details for DAVIMART admin review? Your order will be put on hold; no refund is submitted yet."))return;
     cancel.disabled=true;cancel.textContent="Uploading evidence…";
     const ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"})[file.type];
     const evidencePath=order.buyer_id+"/"+order.id+"/"+crypto.randomUUID()+"."+ext;
     const {error:uploadError}=await db.storage.from("davimart-refund-evidence").upload(evidencePath,file,{upsert:false,contentType:file.type});
     if(uploadError){alert("Evidence could not be uploaded: "+uploadError.message);cancel.disabled=false;cancel.textContent="Request cancellation and refund";return;}
     cancel.textContent="Submitting request…";
-    const {data,error}=await db.rpc("request_immediate_order_cancellation",{p_order_id:order.id,p_reason:reason.trim(),p_evidence_path:evidencePath});
+    const {data,error}=await db.rpc("request_immediate_order_cancellation",{
+     p_order_id:order.id,p_reason:reason.trim(),p_evidence_path:evidencePath,
+     p_bank_name:bankName.trim(),p_account_number:accountNumber.trim(),
+     p_account_name:accountName.trim(),p_buyer_confirmed:true
+    });
     if(error||!data?.ok){
      await db.storage.from("davimart-refund-evidence").remove([evidencePath]);
      alert(error?.message||"Could not submit this request. Please refresh and try again.");cancel.disabled=false;cancel.textContent="Request cancellation and refund";return;
