@@ -178,6 +178,9 @@ begin
   if v_refund.status='failed' and p_status<>'processed' then
     return jsonb_build_object('ok',true,'ignored_stale_event',true,'status','failed');
   end if;
+  if v_refund.status='needs-attention' and p_status in ('pending','processing') then
+    return jsonb_build_object('ok',true,'ignored_stale_event',true,'status','needs-attention');
+  end if;
   if v_refund.status='processing' and p_status='pending' then
     return jsonb_build_object('ok',true,'ignored_stale_event',true,'status','processing');
   end if;
@@ -451,3 +454,6 @@ $function$;
 
 revoke all on function public.apply_paystack_refund_event(text,text,bigint,text,bigint,jsonb) from public,anon,authenticated;
 grant execute on function public.apply_paystack_refund_event(text,text,bigint,text,bigint,jsonb) to service_role;
+
+-- The buyer/admin status query needs the order key as well as safe display fields.
+grant select (order_id) on public.order_refunds to authenticated;
