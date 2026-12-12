@@ -418,7 +418,7 @@ document.getElementById("refreshUsers").onclick=loadUsers;
 document.getElementById('refreshUsers').addEventListener('click',loadSellerApplications);
 document.getElementById("refreshListings").onclick=loadListings;
 
-async functioasync function loadCancellationRequests(){
+async function loadCancellationRequests(){
  const host=document.getElementById("cancellationRequestsTable"),status=document.getElementById("cancellationAdminStatus");
  status.textContent="Loading cancellation requests…";host.textContent="";
  const {data:requests,error}=await db.from("order_cancellation_requests").select("id,order_id,buyer_id,reason,status,admin_note,created_at,reviewed_at,auto_approved").order("created_at",{ascending:false}).limit(100);
@@ -444,7 +444,7 @@ async functioasync function loadCancellationRequests(){
    const approve=document.createElement("button");approve.className="action-approve";approve.textContent="Approve";approve.onclick=()=>reviewCancellation(req.id,"approved");
    const reject=document.createElement("button");reject.className="action-reject";reject.textContent="Reject";reject.onclick=()=>reviewCancellation(req.id,"rejected");
    td.append(approve,reject);
-  }else if(req.status==="approved"&&(!refund||["queued","needs-attention"].includes(refund.status))){
+  }else if(req.status==="approved"&&(!refund||["queued","pending","processing","needs-attention"].includes(refund.status))){
    const process=document.createElement("button");process.className="action-approve";process.textContent=refund?"Reconcile Paystack refund":"Process Paystack refund";
    process.onclick=()=>processCancellationRefund(req.id);td.append(process);
   }else if(refund){td.textContent="Refund: "+refund.status+(refund.inventory_restore_status==="manual_required"?" · stock review":"");}
@@ -463,7 +463,7 @@ async function processCancellationRefund(requestId){
  status.textContent="Paystack refund status: "+data.status+". Reference: "+data.refund_reference+".";
  await loadCancellationRequests();
 }
-n reviewCancellation(requestId,decision){
+function reviewCancellation(requestId,decision){
  const promptText=decision==="approved"?"Optional admin note (refund will still need separate Paystack processing):":"Reason for rejecting this request:";
  const note=prompt(promptText,"");
  if(note===null)return;
