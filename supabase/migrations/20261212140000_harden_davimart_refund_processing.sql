@@ -199,21 +199,32 @@ begin
     if v_refund.restore_inventory and v_refund.inventory_restore_status='pending' then
       -- Preflight all order lines before adding any stock. The update and status
       -- transition share one DB transaction, so an error rolls everything back.
-      select count(*),
-             count(*) filter (
-               where oi.listing_id is null
-                  or l.id is null
-                  or l.listing_type <> 'product'
-                  or case
-                       when coalesce(nullif(l.listing_details->>'stock_quantity',''),'1') ~ '^[0-9]+$'
-                       then coalesce(nullif(l.listing_details->>'stock_quantity',''),'1')::numeric + oi.quantity > 2147483647
-                       else true
-                     end
-             )
-        into v_item_count,v_problem_count
-      from public.order_items oi
-      left join public.listings l on l.id=oi.listing_id
-      where oi.order_id=v_order.id;
+      v_item_count:=0;
+      v_problem_count:=0;
+      for v_item in
+        select oi.listing_id,oi.quantity
+        from public.order_items oi
+        where oi.order_id=v_order.id
+        order by oi.listing_id,oi.id
+      loop
+        v_item_count:=v_item_count+1;
+        if v_item.listing_id is null then
+          v_problem_count:=v_problem_count+1;
+        else
+          select * into v_listing from public.listings
+          where id=v_item.listing_id for update;
+          if not found or v_listing.listing_type<>'product' then
+            v_problem_count:=v_problem_count+1;
+          else
+            v_stock_text:=coalesce(nullif(v_listing.listing_details->>'stock_quantity',''),'1');
+            if v_stock_text !~ '^[0-9]+$' then
+              v_problem_count:=v_problem_count+1;
+            elsif v_stock_text::numeric+v_item.quantity>2147483647 then
+              v_problem_count:=v_problem_count+1;
+            end if;
+          end if;
+        end if;
+      end loop;
 
       if v_item_count=0 or v_problem_count>0 then
         update public.order_refunds
