@@ -35,10 +35,11 @@ Deno.serve(async(req:Request)=>{
     const status=String(provider?.status||"");
     if(!["pending","processing","needs-attention","failed","processed"].includes(status))
       throw new Error("Paystack returned an unrecognized refund status. Manual reconciliation is required.");
-    const providerAmount=Number(provider?.deducted_amount??provider?.amount??amount);
-    const currency=String(provider?.currency||"NGN");
+    const rawAmount=provider?.deducted_amount??provider?.amount;
+    const providerAmount=rawAmount===undefined||rawAmount===null?null:Number(rawAmount);
+    const currency=String(provider?.currency||"");
     if(providerAmount!==amount||currency!=="NGN")
-      throw new Error("Paystack refund amount or currency did not match the recorded order payment.");
+      throw new Error("Paystack did not return a matching refund amount and NGN currency. Manual reconciliation is required.");
     const {data,error}=await admin.rpc("apply_paystack_refund_event",{
       p_transaction_reference:transaction,p_status:status,p_amount_kobo:amount,p_currency:currency,
       p_refund_id:Number.isSafeInteger(Number(provider?.id))?Number(provider.id):null,
