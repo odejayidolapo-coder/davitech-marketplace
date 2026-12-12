@@ -620,7 +620,7 @@ function renderBuyerOrderCard(order){
     if(!window.confirm("Submit your reason and supporting evidence for DAVIMART admin review? Your order will be put on hold; no refund is submitted yet."))return;
     cancel.disabled=true;cancel.textContent="Uploading evidence…";
     const ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"})[file.type];
-    const evidencePath=user.id+"/"+order.id+"/"+crypto.randomUUID()+"."+ext;
+    const evidencePath=order.buyer_id+"/"+order.id+"/"+crypto.randomUUID()+"."+ext;
     const {error:uploadError}=await db.storage.from("davimart-refund-evidence").upload(evidencePath,file,{upsert:false,contentType:file.type});
     if(uploadError){alert("Evidence could not be uploaded: "+uploadError.message);cancel.disabled=false;cancel.textContent="Request cancellation and refund";return;}
     cancel.textContent="Submitting request…";
