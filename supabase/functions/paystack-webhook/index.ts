@@ -39,7 +39,7 @@ Deno.serve(async(req:Request)=>{
     const d=event.data||{};
     const transactionReference=String(d.transaction_reference||d.transaction?.reference||"");
     const status=String(d.status||eventType.slice("refund.".length));
-    const amount=Number(d.deducted_amount??d.amount);
+    const amount=Number(d.amount);
     const currency=String(d.currency||d.transaction?.currency||"");
     if(!transactionReference||!Number.isSafeInteger(amount)||amount<=0||currency!=="NGN")
       return new Response("Refund event is missing valid transaction details",{status:400});
