@@ -203,9 +203,12 @@ begin
              count(*) filter (
                where oi.listing_id is null
                   or l.id is null
-                  or l.listing_type<>'product'
+                  or l.listing_type <> 'product'
                   or case
-                       when coalesce(nullif(l.listing_details->>'stock_quantity',''),'1') ~ '^[0-9]+
+                       when coalesce(nullif(l.listing_details->>'stock_quantity',''),'1') ~ '^[0-9]+$'
+                       then coalesce(nullif(l.listing_details->>'stock_quantity',''),'1')::numeric + oi.quantity > 2147483647
+                       else true
+                     end
              )
         into v_item_count,v_problem_count
       from public.order_items oi
