@@ -3,6 +3,18 @@
 
 -- Private buyer evidence storage. Files are scoped to buyer/order and readable only by
 -- the buyer and the DAVIMART administrator. Seller accounts cannot read receipts.
+-- Server-side kill switch. The feature stays disabled after migration until explicitly enabled.
+create table if not exists public.davimart_refund_feature_flags (
+  feature_key text primary key,
+  enabled boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+insert into public.davimart_refund_feature_flags(feature_key,enabled)
+values('buyer_refund_requests',false)
+on conflict(feature_key) do nothing;
+alter table public.davimart_refund_feature_flags enable row level security;
+revoke all on table public.davimart_refund_feature_flags from public,anon,authenticated;
+
 alter table public.order_cancellation_requests
   add column if not exists evidence_path text;
 
@@ -86,8 +98,15 @@ declare
   v_seller record;
   v_code text;
   v_evidence_meta jsonb;
+  v_requests_enabled boolean;
 begin
   if auth.uid() is null then raise exception 'Sign in is required'; end if;
+  select enabled into v_requests_enabled
+  from public.davimart_refund_feature_flags
+  where feature_key='buyer_refund_requests';
+  if coalesce(v_requests_enabled,false) is not true then
+    raise exception 'Buyer refund requests are temporarily unavailable. Please contact DAVIMART support.';
+  end if;
   if length(trim(coalesce(p_reason,''))) < 5 then
     raise exception 'Please provide a reason of at least 5 characters';
   end if;
