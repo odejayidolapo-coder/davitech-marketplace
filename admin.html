@@ -463,7 +463,7 @@ async function processCancellationRefund(requestId){
  status.textContent="Paystack refund status: "+data.status+". Reference: "+data.refund_reference+".";
  await loadCancellationRequests();
 }
-function reviewCancellation(requestId,decision){
+async function reviewCancellation(requestId,decision){
  const promptText=decision==="approved"?"Optional admin note (refund will still need separate Paystack processing):":"Reason for rejecting this request:";
  const note=prompt(promptText,"");
  if(note===null)return;
