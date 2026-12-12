@@ -17,7 +17,7 @@ Deno.serve(async(req:Request)=>{
   const {data:{user},error:authError}=await userClient.auth.getUser(token);
   if(authError||!user)return json({error:"A valid sign-in is required."},401);
 
-  const body=await req.json(),requestId=String(body.request_id||""),reconcileOnly=body.reconcile_only===true;
+  const body=await req.json(),requestId=String(body.request_id||"");
   if(!/^[0-9a-f-]{36}$/i.test(requestId))return json({error:"Invalid cancellation request."},400);
   const {data:prepared,error:prepareError}=await userClient.rpc("prepare_order_refund",{p_request_id:requestId});
   if(prepareError)throw prepareError;
@@ -68,7 +68,7 @@ Deno.serve(async(req:Request)=>{
   if(existing.status==="processed"||existing.status==="failed"){
     return json({ok:true,refund_reference:ref,status:existing.status,amount_kobo:amount,already_submitted:true});
   }
-  if(existing.status!=="queued"||reconcileOnly){
+  if(existing.status!=="queued"){
     try{
       const status=await reconcile();
       if(status)return json({ok:true,refund_reference:ref,status,amount_kobo:amount,reconciled:true});
@@ -81,12 +81,17 @@ Deno.serve(async(req:Request)=>{
   // Atomically claim a never-attempted queued refund. A timeout must never cause a blind retry.
   const now=new Date().toISOString();
   const {data:claimed,error:claimError}=await admin.from("order_refunds")
-    .update({status:"processing",submission_attempted_at:now,updated_at:now})
+    .update({submission_attempted_at:now,updated_at:now})
     .eq("refund_reference",ref).eq("status","queued").is("submission_attempted_at",null)
     .select("refund_reference").maybeSingle();
   if(claimError)throw claimError;
-  if(!claimed)return json({ok:true,refund_reference:ref,status:"processing",already_submitted:true,
-    message:"Another request claimed this refund. No duplicate request was sent."});
+  if(!claimed){
+    const {data:latest,error:latestError}=await admin.from("order_refunds")
+      .select("status,refund_reference,amount_kobo").eq("refund_reference",ref).single();
+    if(latestError)throw latestError;
+    return json({ok:true,refund_reference:ref,status:latest.status,amount_kobo:latest.amount_kobo,
+      already_submitted:true,message:"A previous request already claimed this refund. No duplicate request was sent."});
+  }
 
   let response:Response,result:any;
   try{
