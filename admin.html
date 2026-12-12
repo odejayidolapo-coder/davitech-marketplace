@@ -430,6 +430,10 @@ async function loadCancellationRequests(){
   return;
  }
  if(!requests?.length){status.textContent="No cancellation requests yet.";return;}
+ const requestIds=requests.map(r=>r.id);
+ const {data:bankDetails,error:bankDetailsError}=await db.from("order_refund_bank_details")
+  .select("request_id,bank_name,account_number,account_name,buyer_confirmed").in("request_id",requestIds);
+ const bankMap=new Map((bankDetails||[]).map(b=>[b.request_id,b]));
  const ids=[...new Set(requests.map(r=>r.order_id))];
  const {data:orders,error:orderError}=await db.from("orders").select("id,status,payment_status,total,inventory_status,created_at,customer_name,customer_email,paystack_reference").in("id",ids);
  if(orderError){status.textContent="Requests loaded, but order details failed: "+orderError.message;return;}
@@ -456,6 +460,17 @@ async function loadCancellationRequests(){
   const verified=order?.paystack_reference?paymentMap.get(order.paystack_reference):null;
   cellText(tr,verified===undefined?"No verified Paystack success event":"Verified: ₦"+Number(verified).toLocaleString("en-NG"));
   cellText(tr,order?.status||"—");cellText(tr,order?.payment_status||"—");cellText(tr,req.reason);
+  const bankCell=document.createElement("td"),bank=bankMap.get(req.id);
+  if(bank){
+   const bankInfo=document.createElement("div");
+   bankInfo.textContent=bank.bank_name+" · "+bank.account_name+(bank.buyer_confirmed?" · Buyer confirmed":" · Confirmation missing");
+   const reveal=document.createElement("button");reveal.type="button";reveal.className="btn btn-light";
+   reveal.textContent="Reveal account number";
+   const accountNumber=document.createElement("span");accountNumber.textContent=" ••••••"+bank.account_number.slice(-4);
+   reveal.onclick=()=>{const shown=accountNumber.dataset.revealed==="true";accountNumber.textContent=shown?" ••••••"+bank.account_number.slice(-4):" "+bank.account_number;accountNumber.dataset.revealed=shown?"false":"true";reveal.textContent=shown?"Reveal account number":"Hide account number";};
+   bankCell.append(bankInfo,accountNumber,reveal);
+  }else bankCell.textContent="Bank details unavailable";
+  tr.appendChild(bankCell);
   const evidenceCell=document.createElement("td");
   if(req.evidence_path){
    const viewEvidence=document.createElement("button");viewEvidence.type="button";viewEvidence.className="btn btn-light";viewEvidence.textContent="View evidence";
@@ -483,9 +498,9 @@ async function loadCancellationRequests(){
   else td.textContent="Reviewed";
   tr.appendChild(td);return tr;
  });
- makeTable("cancellationRequestsTable",["Request","Buyer","Order","Seller(s)","Order total","Verified Paystack payment","Order status","Payment status","Reason","Receipt/evidence","Requested","Decision","Refund/action"],rows);
+ makeTable("cancellationRequestsTable",["Request","Buyer","Order","Seller(s)","Order total","Verified Paystack payment","Order status","Payment status","Reason","Refund bank details (admin only)","Receipt/evidence","Requested","Decision","Refund/action"],rows);
  status.textContent=requests.length+" cancellation request(s) found."+
-   (sellerResult.error||profileResult.error||paymentResult.error?" Some supporting seller/payment details could not be loaded; verify in Paystack before approval.":"");
+   (sellerResult.error||profileResult.error||paymentResult.error||bankDetailsError?" Some supporting seller/payment/bank details could not be loaded; verify in Paystack before approval.":"");
 }
 async function processCancellationRefund(requestId){
  if(!confirm("Submit or reconcile this approved order refund with Paystack? No duplicate refund will be created."))return;
