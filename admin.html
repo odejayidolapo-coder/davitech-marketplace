@@ -198,13 +198,14 @@ const refundProductionHosts = ["davitech-marketplace.vercel.app","davitech-marke
 const refundTestPreview = location.hostname.endsWith(".vercel.app") && !refundProductionHosts.includes(location.hostname);
 const db=window.supabase.createClient(refundTestPreview ? "https://dksdvsmvkdwmddwampqz.supabase.co" : "https://vaghptbqfjvfhjdhpxrz.supabase.co",refundTestPreview ? "sb_publishable_iDxADP8aN2GMzZyVN7MkyA_Qq5rHqM_" : "sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const ADMIN_ID="4aa054c0-97c2-45c3-8c3a-9bf87f2c365c";
+const isAdminUser = user => refundTestPreview ? user?.app_metadata?.role === "admin" : user?.id === ADMIN_ID;
 const BUCKET="homepage-banners";
 const LISTING_BUCKET="listing-images";
 const checking=document.getElementById("checking"),denied=document.getElementById("denied"),dashboard=document.getElementById("dashboard");
 (async()=>{
  const {data:{user},error}=await db.auth.getUser();
  checking.classList.add("hidden");
- if(error||!user||user.id!==ADMIN_ID){denied.classList.remove("hidden");return;}
+ if(error||!user||!isAdminUser(user)){denied.classList.remove("hidden");return;}
  dashboard.classList.remove("hidden");
 })();
 const bannerPanel=document.getElementById("bannerPanel");
@@ -253,7 +254,7 @@ async function loadBannerGallery(){
 }
 async function removeOneBanner(name){
   const {data:{user}}=await db.auth.getUser();
-  if(!user||user.id!==ADMIN_ID){status.textContent="Access denied.";return;}
+  if(!user||!isAdminUser(user)){status.textContent="Access denied.";return;}
   if(!confirm("Remove this homepage banner?"))return;
   const {error}=await db.storage.from(BUCKET).remove([name]);
   status.textContent=error?"Could not remove banner: "+error.message:"Banner removed.";
@@ -263,8 +264,8 @@ async function removeOneBanner(name){
 const davitechBannerFiles=document.getElementById("davitechBannerFiles"),davitechBannerPreview=document.getElementById("davitechBannerPreview"),davitechBannerStatus=document.getElementById("davitechBannerStatus"),davitechBannerGallery=document.getElementById("davitechBannerGallery");
 const davitechBannerTypes=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"];
 davitechBannerFiles.onchange=()=>{davitechBannerPreview.innerHTML="";const files=Array.from(davitechBannerFiles.files||[]);for(const file of files){if(!davitechBannerTypes.includes(file.type)||file.size>10*1024*1024){davitechBannerStatus.textContent="Use JPG, PNG, WEBP, GIF, MP4 or WEBM files under 10 MB each.";davitechBannerFiles.value="";davitechBannerPreview.innerHTML="";return;}const url=URL.createObjectURL(file);if(file.type.startsWith("video/")){const v=document.createElement("video");v.src=url;v.muted=true;v.controls=true;v.playsInline=true;davitechBannerPreview.appendChild(v);}else{const img=document.createElement("img");img.src=url;img.alt=file.name;davitechBannerPreview.appendChild(img);}}davitechBannerStatus.textContent=files.length?files.length+" DAVITECH media file(s) selected.":"Choose images or videos.";};
-async function loadDavitechBannerGallery(){davitechBannerGallery.textContent="Loading DAVITECH media…";const {data:files,error}=await db.storage.from(BUCKET).list("",{limit:100});if(error){davitechBannerGallery.textContent="Could not load media: "+error.message;return;}const media=(files||[]).filter(f=>f.name.startsWith("davitech-banner-")&&/\.(jpg|jpeg|png|webp|gif|mp4|webm)$/i.test(f.name)).sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));davitechBannerGallery.innerHTML="";if(!media.length){davitechBannerGallery.textContent="No DAVITECH banner media uploaded yet.";return;}for(const file of media){const url=db.storage.from(BUCKET).getPublicUrl(file.name).data.publicUrl+"?v="+encodeURIComponent(file.updated_at||file.created_at||Date.now());const card=document.createElement("div");card.className="banner-card";const video=/\.(mp4|webm)$/i.test(file.name);const preview=document.createElement(video?"video":"img");preview.src=url;if(video){preview.muted=true;preview.controls=true;preview.playsInline=true;}else preview.alt="DAVITECH banner image";const label=document.createElement("small");label.textContent=file.name;const remove=document.createElement("button");remove.type="button";remove.textContent="Remove media";remove.onclick=async()=>{const {data:{user}}=await db.auth.getUser();if(!user||user.id!==ADMIN_ID){davitechBannerStatus.textContent="Access denied.";return;}if(!confirm("Remove this DAVITECH banner media?"))return;const {error}=await db.storage.from(BUCKET).remove([file.name]);davitechBannerStatus.textContent=error?"Could not remove media: "+error.message:"DAVITECH banner media removed.";await loadDavitechBannerGallery();};card.append(preview,label,remove);davitechBannerGallery.appendChild(card);}}
-document.getElementById("uploadDavitechBanner").onclick=async()=>{const files=Array.from(davitechBannerFiles.files||[]);if(!files.length){davitechBannerStatus.textContent="Choose at least one image or video first.";return;}const {data:{user}}=await db.auth.getUser();if(!user||user.id!==ADMIN_ID){davitechBannerStatus.textContent="Access denied.";return;}davitechBannerStatus.textContent="Uploading DAVITECH banner media…";let uploaded=0;for(const file of files){const ext=file.name.split(".").pop().toLowerCase(),path="davitech-banner-"+Date.now()+"-"+Math.random().toString(36).slice(2,9)+"."+ext;const {error}=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type,cacheControl:"0"});if(error){davitechBannerStatus.textContent="Uploaded "+uploaded+" of "+files.length+". Upload failed: "+error.message;await loadDavitechBannerGallery();return;}uploaded++;}davitechBannerStatus.textContent=uploaded+" DAVITECH media file(s) uploaded successfully.";davitechBannerFiles.value="";davitechBannerPreview.innerHTML="";await loadDavitechBannerGallery();};
+async function loadDavitechBannerGallery(){davitechBannerGallery.textContent="Loading DAVITECH media…";const {data:files,error}=await db.storage.from(BUCKET).list("",{limit:100});if(error){davitechBannerGallery.textContent="Could not load media: "+error.message;return;}const media=(files||[]).filter(f=>f.name.startsWith("davitech-banner-")&&/\.(jpg|jpeg|png|webp|gif|mp4|webm)$/i.test(f.name)).sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));davitechBannerGallery.innerHTML="";if(!media.length){davitechBannerGallery.textContent="No DAVITECH banner media uploaded yet.";return;}for(const file of media){const url=db.storage.from(BUCKET).getPublicUrl(file.name).data.publicUrl+"?v="+encodeURIComponent(file.updated_at||file.created_at||Date.now());const card=document.createElement("div");card.className="banner-card";const video=/\.(mp4|webm)$/i.test(file.name);const preview=document.createElement(video?"video":"img");preview.src=url;if(video){preview.muted=true;preview.controls=true;preview.playsInline=true;}else preview.alt="DAVITECH banner image";const label=document.createElement("small");label.textContent=file.name;const remove=document.createElement("button");remove.type="button";remove.textContent="Remove media";remove.onclick=async()=>{const {data:{user}}=await db.auth.getUser();if(!user||!isAdminUser(user)){davitechBannerStatus.textContent="Access denied.";return;}if(!confirm("Remove this DAVITECH banner media?"))return;const {error}=await db.storage.from(BUCKET).remove([file.name]);davitechBannerStatus.textContent=error?"Could not remove media: "+error.message:"DAVITECH banner media removed.";await loadDavitechBannerGallery();};card.append(preview,label,remove);davitechBannerGallery.appendChild(card);}}
+document.getElementById("uploadDavitechBanner").onclick=async()=>{const files=Array.from(davitechBannerFiles.files||[]);if(!files.length){davitechBannerStatus.textContent="Choose at least one image or video first.";return;}const {data:{user}}=await db.auth.getUser();if(!user||!isAdminUser(user)){davitechBannerStatus.textContent="Access denied.";return;}davitechBannerStatus.textContent="Uploading DAVITECH banner media…";let uploaded=0;for(const file of files){const ext=file.name.split(".").pop().toLowerCase(),path="davitech-banner-"+Date.now()+"-"+Math.random().toString(36).slice(2,9)+"."+ext;const {error}=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type,cacheControl:"0"});if(error){davitechBannerStatus.textContent="Uploaded "+uploaded+" of "+files.length+". Upload failed: "+error.message;await loadDavitechBannerGallery();return;}uploaded++;}davitechBannerStatus.textContent=uploaded+" DAVITECH media file(s) uploaded successfully.";davitechBannerFiles.value="";davitechBannerPreview.innerHTML="";await loadDavitechBannerGallery();};
 
 
 const STORE_LOGO_FILE="davimart-logo";
@@ -276,7 +277,7 @@ async function loadStoreLogo(){currentStoreLogo.textContent="Loading current log
 document.getElementById("refreshStoreLogo").onclick=loadStoreLogo;
 document.getElementById("removeStoreLogo").onclick=async()=>{
  const {data:{user}}=await db.auth.getUser();
- if(!user||user.id!==ADMIN_ID){storeLogoStatus.textContent="Access denied.";return;}
+ if(!user||!isAdminUser(user)){storeLogoStatus.textContent="Access denied.";return;}
  if(!confirm("Remove the currently published DAVIMART logo? The default DAVIMART header branding will be used instead."))return;
  storeLogoStatus.textContent="Removing the published logo…";
  const {error}=await db.storage.from(BUCKET).remove([STORE_LOGO_FILE]);
@@ -286,7 +287,7 @@ document.getElementById("removeStoreLogo").onclick=async()=>{
  storeLogoStatus.textContent="Custom logo removed. The default DAVIMART branding will be used.";
  await loadStoreLogo();
 };
-document.getElementById("uploadStoreLogo").onclick=async()=>{const file=storeLogoFile.files&&storeLogoFile.files[0];if(!file){storeLogoStatus.textContent="Choose a logo image first.";return;}if(!storeLogoTypes.includes(file.type)||file.size>5*1024*1024){storeLogoStatus.textContent="Choose a JPG, PNG or WEBP image under 5 MB.";return;}const {data:{user}}=await db.auth.getUser();if(!user||user.id!==ADMIN_ID){storeLogoStatus.textContent="Access denied.";return;}storeLogoStatus.textContent="Uploading DAVIMART logo…";const {error}=await db.storage.from(BUCKET).upload(STORE_LOGO_FILE,file,{upsert:true,contentType:file.type,cacheControl:"0"});if(error){storeLogoStatus.textContent="Logo upload failed: "+error.message;return;}storeLogoStatus.textContent="DAVIMART logo uploaded successfully. Refresh the homepage to see it.";storeLogoFile.value="";storeLogoPreview.textContent="No logo selected";await loadStoreLogo();};
+document.getElementById("uploadStoreLogo").onclick=async()=>{const file=storeLogoFile.files&&storeLogoFile.files[0];if(!file){storeLogoStatus.textContent="Choose a logo image first.";return;}if(!storeLogoTypes.includes(file.type)||file.size>5*1024*1024){storeLogoStatus.textContent="Choose a JPG, PNG or WEBP image under 5 MB.";return;}const {data:{user}}=await db.auth.getUser();if(!user||!isAdminUser(user)){storeLogoStatus.textContent="Access denied.";return;}storeLogoStatus.textContent="Uploading DAVIMART logo…";const {error}=await db.storage.from(BUCKET).upload(STORE_LOGO_FILE,file,{upsert:true,contentType:file.type,cacheControl:"0"});if(error){storeLogoStatus.textContent="Logo upload failed: "+error.message;return;}storeLogoStatus.textContent="DAVIMART logo uploaded successfully. Refresh the homepage to see it.";storeLogoFile.value="";storeLogoPreview.textContent="No logo selected";await loadStoreLogo();};
 
 const flashSaleFiles=document.getElementById("flashSaleFiles");
 const flashSalePreview=document.getElementById("flashSalePreview");
@@ -325,7 +326,7 @@ async function loadFlashSaleGallery(){
     const remove=document.createElement("button");remove.type="button";remove.textContent="Remove image";
     remove.onclick=async()=>{
       const {data:{user}}=await db.auth.getUser();
-      if(!user||user.id!==ADMIN_ID){flashSaleStatus.textContent="Access denied.";return;}
+      if(!user||!isAdminUser(user)){flashSaleStatus.textContent="Access denied.";return;}
       if(!confirm("Remove this flash sale image?"))return;
       const {error}=await db.storage.from(BUCKET).remove([file.name]);
       flashSaleStatus.textContent=error?"Could not remove image: "+error.message:"Flash sale image removed.";
@@ -338,7 +339,7 @@ document.getElementById("uploadFlashSale").onclick=async()=>{
   const files=Array.from(flashSaleFiles.files||[]);
   if(!files.length){flashSaleStatus.textContent="Choose at least one image first.";return;}
   const {data:{user}}=await db.auth.getUser();
-  if(!user||user.id!==ADMIN_ID){flashSaleStatus.textContent="Access denied.";return;}
+  if(!user||!isAdminUser(user)){flashSaleStatus.textContent="Access denied.";return;}
   const {data:existing,error:listError}=await db.storage.from(BUCKET).list("",{limit:100});
   if(listError){flashSaleStatus.textContent="Could not check existing images: "+listError.message;return;}
   const current=(existing||[]).filter(f=>f.name.startsWith("flash-sale-")&&/\.(jpg|jpeg|png|webp)$/i.test(f.name));
@@ -377,7 +378,7 @@ async function loadFlashSaleCountdownSettings(){
 }
 async function saveFlashSaleCountdown(){
   const {data:{user}}=await db.auth.getUser();
-  if(!user||user.id!==ADMIN_ID){flashSaleCountdownStatus.textContent="Access denied.";return;}
+  if(!user||!isAdminUser(user)){flashSaleCountdownStatus.textContent="Access denied.";return;}
   if(!flashSaleEndInput.value){flashSaleCountdownStatus.textContent="Choose the sale end date and time.";return;}
   const endDate=new Date(flashSaleEndInput.value);
   if(!Number.isFinite(endDate.getTime())||endDate.getTime()<=Date.now()){flashSaleCountdownStatus.textContent="Choose a future date and time.";return;}
@@ -389,7 +390,7 @@ async function saveFlashSaleCountdown(){
 }
 async function clearFlashSaleCountdown(){
   const {data:{user}}=await db.auth.getUser();
-  if(!user||user.id!==ADMIN_ID){flashSaleCountdownStatus.textContent="Access denied.";return;}
+  if(!user||!isAdminUser(user)){flashSaleCountdownStatus.textContent="Access denied.";return;}
   if(!confirm("Clear the scheduled flash sale countdown?"))return;
   const {error}=await db.storage.from(BUCKET).remove([FLASH_COUNTDOWN_FILE]);
   flashSaleCountdownStatus.textContent=error?"Could not clear countdown: "+error.message:"Countdown cleared. The homepage will show that no sale is scheduled.";
@@ -548,7 +549,7 @@ document.getElementById("adminProductForm").onsubmit=async(e)=>{
  e.preventDefault();
  const status=document.getElementById("adminProductStatus"),file=document.getElementById("adminProductImage").files[0];
  const {data:{user}}=await db.auth.getUser();
- if(!user||user.id!==ADMIN_ID){status.textContent="Access denied.";return;}
+ if(!user||!isAdminUser(user)){status.textContent="Access denied.";return;}
  status.textContent="Publishing product…";
  let imageUrl=null;
  if(file){
@@ -584,7 +585,7 @@ document.getElementById("savePayoutCommission").onclick=async()=>{
  if(!Number.isFinite(rate)||rate<0||rate>100){status.textContent="Enter a commission rate from 0 to 100.";return;}
  if(!confirm("Save DAVIMART commission at "+rate+"% for future seller payouts?"))return;
  const {data:{user}}=await db.auth.getUser();
- if(!user||user.id!==ADMIN_ID){status.textContent="Access denied.";return;}
+ if(!user||!isAdminUser(user)){status.textContent="Access denied.";return;}
  const {error}=await db.from("marketplace_payout_settings").upsert({id:true,commission_rate:rate,is_configured:true,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:"id"});
  status.textContent=error?"Could not save commission: "+error.message:"Commission rate saved. This rate will be used for payouts recorded from now on.";
 };
@@ -629,7 +630,7 @@ async function recordSellerPayout(item,bank,profile){
  if(!reference||reference.trim().length<3){alert("No payout was recorded. Enter a valid transfer reference after the transfer succeeds.");return;}
  if(!confirm("Confirm that you have successfully transferred ₦"+net.toLocaleString("en-NG",{minimumFractionDigits:2})+" to "+bank.account_name+"? This creates a permanent payout record."))return;
  const {data:{user}}=await db.auth.getUser();
- if(!user||user.id!==ADMIN_ID){alert("Access denied.");return;}
+ if(!user||!isAdminUser(user)){alert("Access denied.");return;}
  const {error}=await db.from("seller_payouts").insert({
   seller_id:item.seller_id,order_item_id:item.id,order_id:item.order_id,
   gross_amount:Number(item.line_total),commission_rate:rate,commission_amount:roundedCommission,net_amount:net,
@@ -856,7 +857,7 @@ document.getElementById("sendNotification").onclick=async()=>{
 document.getElementById("publish").onclick=async()=>{
   const files=Array.from(fileInput.files||[]);
   if(!files.length){status.textContent="Choose at least one image or video first.";return;}
-  const {data:{user}}=await db.auth.getUser();if(!user||user.id!==ADMIN_ID){status.textContent="Access denied.";return;}
+  const {data:{user}}=await db.auth.getUser();if(!user||!isAdminUser(user)){status.textContent="Access denied.";return;}
   status.textContent="Uploading "+files.length+" banner file(s)…";
   let uploaded=0;
   for(const file of files){
@@ -869,7 +870,7 @@ document.getElementById("publish").onclick=async()=>{
   fileInput.value="";previewGrid.innerHTML="";await loadBannerGallery();
 };
 document.getElementById("removeAll").onclick=async()=>{
-  const {data:{user}}=await db.auth.getUser();if(!user||user.id!==ADMIN_ID){status.textContent="Access denied.";return;}
+  const {data:{user}}=await db.auth.getUser();if(!user||!isAdminUser(user)){status.textContent="Access denied.";return;}
   if(!confirm("Remove all custom homepage banners and restore the original laptop and phone artwork?"))return;
   status.textContent="Restoring default artwork…";
   const {data:files,error:listError}=await db.storage.from(BUCKET).list("",{limit:100});
