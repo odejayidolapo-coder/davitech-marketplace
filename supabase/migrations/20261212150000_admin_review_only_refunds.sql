@@ -46,7 +46,7 @@ for select to authenticated
 using (
   bucket_id='davimart-refund-evidence'
   and (
-    (select auth.uid())='4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
+    coalesce((select auth.jwt())->'app_metadata'->>'role','')='admin'
     or (
       (storage.foldername(name))[1]=(select auth.uid())::text
       and exists (
@@ -210,7 +210,7 @@ declare
   v_ref text;
   v_amount bigint;
 begin
-  if (select auth.uid()) is distinct from '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid then
+  if coalesce((select auth.jwt())->'app_metadata'->>'role','') <> 'admin' then
     raise exception 'Admin access required';
   end if;
 
@@ -287,7 +287,7 @@ declare
   v_seller record;
   v_code text;
 begin
-  if (select auth.uid()) is distinct from '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid then
+  if coalesce((select auth.jwt())->'app_metadata'->>'role','') <> 'admin' then
     raise exception 'Admin access required';
   end if;
   if p_decision not in ('approved','rejected') then
