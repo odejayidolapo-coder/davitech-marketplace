@@ -258,7 +258,8 @@ async function loadProduct(){
  whatsappShare.href="https://wa.me/?text="+encodeURIComponent(productShareText);
  whatsappShare.target="_blank";whatsappShare.rel="noopener";whatsappShare.textContent="Share on WhatsApp";
  whatsappShare.style.cssText="display:block;text-align:center;margin-top:8px;color:#174b91;font-weight:800;text-decoration:none";
- const {data:storefront}=await db.from("seller_storefronts").select("shop_name,shop_slug").eq("seller_id",item.seller_id).maybeSingle();
+ let storefront=null;
+ try{const storefrontResult=await Promise.race([db.from("seller_storefronts").select("shop_name,shop_slug").eq("seller_id",item.seller_id).maybeSingle(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Seller storefront request timed out")),5000))]);if(!storefrontResult.error)storefront=storefrontResult.data;}catch(error){console.warn("DAVIMART seller storefront unavailable:",error);}
  let sellerStoreLink=null;
  if(storefront){
   sellerStoreLink=document.createElement("a");
