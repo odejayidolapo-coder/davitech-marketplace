@@ -348,3 +348,75 @@ $function$;
 
 revoke all on function public.apply_paystack_refund_event(text,text,bigint,text,bigint,jsonb) from public,anon,authenticated;
 grant execute on function public.apply_paystack_refund_event(text,text,bigint,text,bigint,jsonb) to service_role;
+
+
+-- Serialize seller acceptance against buyer cancellation by locking both the order
+-- and the item before checking or changing fulfilment state.
+create or replace function public.seller_update_order_item(p_item_id uuid, p_new_status text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_seller_id uuid;
+  v_payment_status text;
+  v_inventory_status text;
+  v_order_status text;
+  v_current_status text;
+  v_allowed boolean := false;
+begin
+  if v_user_id is null then
+    raise exception 'Sign in is required';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_user_id and p.seller_status = 'approved'
+  ) then
+    raise exception 'Approved seller access is required';
+  end if;
+
+  select oi.seller_id, o.payment_status, o.inventory_status, o.status,
+         oi.seller_fulfillment_status
+  into v_seller_id, v_payment_status, v_inventory_status, v_order_status,
+       v_current_status
+  from public.order_items oi
+  join public.orders o on o.id = oi.order_id
+  where oi.id = p_item_id
+  for update of o, oi;
+
+  if not found or v_seller_id <> v_user_id then
+    raise exception 'This order item does not belong to your seller account';
+  end if;
+
+  if v_payment_status <> 'success'
+     or v_inventory_status = 'refund_required'
+     or v_order_status in ('cancelled','refunded') then
+    raise exception 'This payment is not cleared for fulfilment';
+  end if;
+
+  if p_new_status = v_current_status then
+    return jsonb_build_object('success', true, 'status', v_current_status);
+  end if;
+
+  v_allowed :=
+    (v_current_status = 'awaiting_acceptance' and p_new_status = 'accepted')
+    or (v_current_status = 'accepted' and p_new_status = 'processing')
+    or (v_current_status = 'processing' and p_new_status = 'shipped')
+    or (v_current_status = 'shipped' and p_new_status = 'delivered');
+
+  if not v_allowed then
+    raise exception 'Invalid order status change';
+  end if;
+
+  update public.order_items
+  set seller_fulfillment_status = p_new_status
+  where id = p_item_id and seller_id = v_user_id;
+
+  return jsonb_build_object('success', true, 'status', p_new_status);
+end;
+$function$;
+revoke all on function public.seller_update_order_item(uuid,text) from public,anon;
+grant execute on function public.seller_update_order_item(uuid,text) to authenticated;
