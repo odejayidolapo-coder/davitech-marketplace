@@ -45,13 +45,15 @@ function readCart(){try{const data=JSON.parse(localStorage.getItem(KEY)||"[]");r
 function saveCart(items){localStorage.setItem(KEY,JSON.stringify(items));window.dispatchEvent(new Event("davimart-cart-updated"))}
 async function render(){
  const items=readCart().filter(x=>x&&x.id);
+ let stockCheckFailed=false;
  if(items.length){
-  const result=await db.from("listings").select("id,listing_type,status,listing_details").in("id",items.map(x=>x.id));
-  if(!result.error&&Array.isArray(result.data)){
+  try{
+   const result=await Promise.race([db.from("listings").select("id,listing_type,status,listing_details").in("id",items.map(x=>x.id)),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Cart stock check timed out")),8000))]);
+   if(result.error||!Array.isArray(result.data))throw result.error||new Error("Cart stock check returned no data");
    const byId=new Map(result.data.map(x=>[x.id,x]));
    items.forEach(item=>{const listing=byId.get(item.id);if(!listing||listing.status!=="approved"||listing.listing_type!=="product"){item.stock_quantity=0;item.unavailable=true;}else{item.stock_quantity=Math.max(0,Math.floor(Number(listing.listing_details?.stock_quantity??1)||0));item.unavailable=false;}item.quantity=Math.min(item.stock_quantity,Math.max(0,Number(item.quantity)||0));});
    saveCart(items);
-  }
+  }catch(error){stockCheckFailed=true;console.warn("DAVIMART cart stock check failed:",error);}
  }
  if(!items.length){root.innerHTML='<section class="items empty"><div style="font-size:44px">🛒</div><h2>Your cart is empty</h2><p class="muted">You have not added any products yet.</p><a href="index.html">Explore products</a></section>';return}
  const count=items.reduce((n,x)=>n+Math.max(0,Number(x.quantity)||0),0);
@@ -78,7 +80,7 @@ async function render(){
  });
  const summary=document.createElement("aside");summary.className="summary";
  const hasUnavailable=items.some(x=>x.unavailable||Number(x.stock_quantity)<1||Number(x.quantity)<1);
- summary.innerHTML='<h2>Order summary</h2><div class="summary-row"><span>Items ('+count+')</span><strong>'+money(total)+'</strong></div><div class="summary-row"><span>Delivery</span><span>Calculated later</span></div><div class="summary-row grand"><span>Total</span><span>'+money(total)+'</span></div><button class="checkout" type="button" id="checkoutButton" '+(hasUnavailable?'disabled':'')+'>Proceed to Checkout</button><p class="notice">Secure payment is handled by Paystack. Delivery fee will be confirmed separately by the seller.</p>';
+ summary.innerHTML='<h2>Order summary</h2><div class="summary-row"><span>Items ('+count+')</span><strong>'+money(total)+'</strong></div><div class="summary-row"><span>Delivery</span><span>Calculated later</span></div><div class="summary-row grand"><span>Total</span><span>'+money(total)+'</span></div><button class="checkout" type="button" id="checkoutButton" '+(hasUnavailable||stockCheckFailed?'disabled':'')+'>Proceed to Checkout</button><p class="notice">'+(stockCheckFailed?'Could not confirm stock right now. Your cart is saved; refresh when your connection is stable before checkout.':'Secure payment is handled by Paystack. Delivery fee will be confirmed separately by the seller.')+'</p>';
  root.replaceChildren(list,summary);
  document.getElementById("checkoutButton").addEventListener("click",()=>location.href="checkout.html");
 }
