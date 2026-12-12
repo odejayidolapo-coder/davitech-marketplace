@@ -1,15 +1,75 @@
 -- Admin-reviewed refund requests only. This migration is intended for the refund feature branch
 -- and must not be applied to production until isolated tests and rollout review are complete.
 
+-- Private buyer evidence storage. Files are scoped to buyer/order and readable only by
+-- the buyer and the DAVIMART administrator. Seller accounts cannot read receipts.
+alter table public.order_cancellation_requests
+  add column if not exists evidence_path text;
+
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('davimart-refund-evidence','davimart-refund-evidence',false,5242880,
+       array['image/jpeg','image/png','image/webp','application/pdf'])
+on conflict(id) do update set
+  public=false,file_size_limit=5242880,
+  allowed_mime_types=array['image/jpeg','image/png','image/webp','application/pdf'];
+
+drop policy if exists "Refund evidence buyer upload" on storage.objects;
+create policy "Refund evidence buyer upload" on storage.objects
+for insert to authenticated
+with check (
+  bucket_id='davimart-refund-evidence'
+  and (storage.foldername(name))[1]=(select auth.uid())::text
+  and exists (
+    select 1 from public.orders o
+    where o.id=((storage.foldername(name))[2])::uuid
+      and o.buyer_id=(select auth.uid())
+      and o.payment_status='success'
+      and o.status in ('paid','processing')
+  )
+);
+
+drop policy if exists "Refund evidence buyer and admin read" on storage.objects;
+create policy "Refund evidence buyer and admin read" on storage.objects
+for select to authenticated
+using (
+  bucket_id='davimart-refund-evidence'
+  and (
+    (select auth.uid())='4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
+    or (
+      (storage.foldername(name))[1]=(select auth.uid())::text
+      and exists (
+        select 1 from public.orders o
+        where o.id=((storage.foldername(name))[2])::uuid
+          and o.buyer_id=(select auth.uid())
+      )
+    )
+  )
+);
+
+drop policy if exists "Refund evidence buyer cleanup" on storage.objects;
+create policy "Refund evidence buyer cleanup" on storage.objects
+for delete to authenticated
+using (
+  bucket_id='davimart-refund-evidence'
+  and (storage.foldername(name))[1]=(select auth.uid())::text
+  and exists (
+    select 1 from public.orders o
+    where o.id=((storage.foldername(name))[2])::uuid
+      and o.buyer_id=(select auth.uid())
+  )
+);
+
 alter table public.order_cancellation_requests
   add column if not exists request_count_30d integer not null default 1,
   add column if not exists requires_enhanced_review boolean not null default false;
 
 -- A buyer request creates a pending review record only. It never cancels an order
 -- and never calls Paystack. Parent order and item row locks serialize this against seller fulfilment.
-create or replace function public.request_immediate_order_cancellation(
+drop function if exists public.request_immediate_order_cancellation(uuid,text);
+create function public.request_immediate_order_cancellation(
   p_order_id uuid,
-  p_reason text
+  p_reason text,
+  p_evidence_path text
 )
 returns jsonb
 language plpgsql
@@ -25,10 +85,15 @@ declare
   v_request_count integer;
   v_seller record;
   v_code text;
+  v_evidence_meta jsonb;
 begin
   if auth.uid() is null then raise exception 'Sign in is required'; end if;
   if length(trim(coalesce(p_reason,''))) < 5 then
     raise exception 'Please provide a reason of at least 5 characters';
+  end if;
+  if nullif(trim(coalesce(p_evidence_path,'')),'') is null
+     or (storage.foldername(p_evidence_path))[1]<>(select auth.uid())::text then
+    raise exception 'A receipt or supporting evidence file is required';
   end if;
 
   select * into v_order
@@ -36,6 +101,16 @@ begin
   where id=p_order_id and buyer_id=auth.uid()
   for update;
   if not found then raise exception 'Order not found for this buyer'; end if;
+  if (storage.foldername(p_evidence_path))[2]<>v_order.id::text then
+    raise exception 'Evidence file does not belong to this order';
+  end if;
+  select metadata into v_evidence_meta from storage.objects
+  where bucket_id='davimart-refund-evidence' and name=p_evidence_path;
+  if not found
+     or coalesce(v_evidence_meta->>'mimetype','') not in ('image/jpeg','image/png','image/webp','application/pdf')
+     or coalesce((v_evidence_meta->>'size')::bigint,0)>5242880 then
+    raise exception 'Receipt/evidence file is missing or invalid';
+  end if;
   if v_order.payment_status <> 'success'
      or v_order.status not in ('paid','processing')
      or v_order.inventory_status <> 'deducted'
@@ -59,15 +134,16 @@ begin
     raise exception 'A cancellation or refund request already exists for this order';
   end if;
 
+  perform pg_advisory_xact_lock(hashtextextended((select auth.uid())::text,0));
   select count(*)::integer into v_prior_count
   from public.order_cancellation_requests
   where buyer_id=auth.uid() and created_at >= now()-interval '30 days';
   v_request_count:=v_prior_count+1;
 
   insert into public.order_cancellation_requests(
-    order_id,buyer_id,reason,status,auto_approved,request_count_30d,requires_enhanced_review
+    order_id,buyer_id,reason,status,auto_approved,request_count_30d,requires_enhanced_review,evidence_path
   ) values (
-    v_order.id,auth.uid(),trim(p_reason),'pending',false,v_request_count,v_request_count>=2
+    v_order.id,auth.uid(),trim(p_reason),'pending',false,v_request_count,v_request_count>=2,p_evidence_path
   ) returning id into v_request_id;
 
   v_code:=upper(left(v_order.id::text,8));
@@ -97,8 +173,8 @@ begin
   );
 end;
 $function$;
-revoke all on function public.request_immediate_order_cancellation(uuid,text) from public,anon;
-grant execute on function public.request_immediate_order_cancellation(uuid,text) to authenticated;
+revoke all on function public.request_immediate_order_cancellation(uuid,text,text) from public,anon;
+grant execute on function public.request_immediate_order_cancellation(uuid,text,text) to authenticated;
 
 -- Only the administrator can prepare a Paystack refund. The amount must match a
 -- successful Paystack payment event, not a client-supplied receipt or order total.
