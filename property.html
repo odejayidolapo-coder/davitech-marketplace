@@ -5,10 +5,11 @@
 </style><script src="assets/davimart-ai-sitewide.js" defer></script>
 </head><body><div class="top">DAVIMART by DAVITECH — Fast Reliable Affordable</div><header><a class="logo" href="index.html">DAVI<span>MART</span></a><a class="back" href="real-estate.html">← Properties</a></header><main><p class="crumb"><a href="index.html">Home</a> › Properties › Details</p><div id="root" class="muted">Loading property details…</div></main><nav class="bottom" id="bottomActions" hidden><a class="call" id="bottomCall" href="#">Call Agent</a><a class="chat" id="bottomChat" href="#">Chat Agent</a><a class="inspect" id="bottomInspect" href="#">Book Inspection</a></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"),root=document.getElementById("root"),id=new URLSearchParams(location.search).get("id"),money=v=>"₦"+Number(v||0).toLocaleString("en-NG");
+const root=document.getElementById("root");if(!window.supabase?.createClient){root.textContent="Property details could not start. Please check your connection and refresh.";throw new Error("Supabase client library did not load.");}const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"),id=new URLSearchParams(location.search).get("id"),money=v=>"₦"+Number(v||0).toLocaleString("en-NG");
 async function load(){
  if(!id){root.textContent="No property selected.";return;}
- const {data:item,error}=await db.from("listings").select("id,title,description,price,category,location,image_url,listing_details,seller_id").eq("id",id).eq("status","approved").eq("listing_type","property").maybeSingle();
+ try{
+ const {data:item,error}=await Promise.race([db.from("listings").select("id,title,description,price,category,location,image_url,listing_details,seller_id").eq("id",id).eq("status","approved").eq("listing_type","property").maybeSingle(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Property request timed out")),15000))]);
  if(error||!item){root.textContent="This property is unavailable.";return;}
  document.title=(item.title||"Property")+" | DAVIMART";const d=item.listing_details||{},imgs=[...new Set([item.image_url,...(Array.isArray(d.gallery_urls)?d.gallery_urls:[])].filter(Boolean))];root.innerHTML="";
  const layout=document.createElement("div");layout.className="layout";const gallery=document.createElement("section");gallery.className="gallery";const main=document.createElement("div");main.className="gallery-main";const img=document.createElement("img");img.alt=item.title||"Property";img.src=imgs[0]||"";if(!imgs.length)main.textContent="No property photos available";else main.appendChild(img);gallery.appendChild(main);let current=0;
@@ -21,6 +22,7 @@ async function load(){
  const inspect=document.createElement("a");inspect.className="inspect";inspect.textContent="Book Inspection";inspect.href=wa?"https://wa.me/"+wa+"?text="+encodeURIComponent("Hello, I am interested in inspecting "+item.title+" listed on DAVIMART."):"#";if(!wa)inspect.onclick=e=>{e.preventDefault();alert("The agent has not provided a WhatsApp or phone number.");};
  actions.append(call,chat,inspect);panel.append(h,price,meta,grid,actions);layout.append(gallery,panel);root.append(layout,desc);
  document.getElementById("bottomActions").hidden=false;document.getElementById("bottomCall").href=call.href;document.getElementById("bottomChat").onclick=chat.onclick;document.getElementById("bottomInspect").href=inspect.href;document.getElementById("bottomInspect").onclick=inspect.onclick;
+}catch(error){console.error("DAVIMART property details failed:",error);root.textContent="Property details could not be loaded right now. Please check your internet connection and refresh the page.";}
 }
 load();
 </script>
