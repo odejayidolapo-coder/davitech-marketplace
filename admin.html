@@ -194,7 +194,8 @@ input[type=file]{max-width:100%;margin:14px 0}#previewGrid{display:grid;grid-tem
 </div></div></div>
 </main>
 <script>
-const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
+const refundTestPreview = location.hostname.startsWith("davitech-marketplace-git-feature-com-") && location.hostname.endsWith(".vercel.app");
+const db=window.supabase.createClient(refundTestPreview ? "https://dksdvsmvkdwmddwampqz.supabase.co" : "https://vaghptbqfjvfhjdhpxrz.supabase.co",refundTestPreview ? "sb_publishable_iDxADP8aN2GMzZyVN7MkyA_Qq5rHqM_" : "sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const ADMIN_ID="4aa054c0-97c2-45c3-8c3a-9bf87f2c365c";
 const BUCKET="homepage-banners";
 const LISTING_BUCKET="listing-images";
