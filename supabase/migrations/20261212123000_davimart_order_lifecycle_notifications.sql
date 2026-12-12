@@ -19,16 +19,16 @@ begin
      and new.payment_status = 'success' then
     select string_agg(
       '• ' || upper(coalesce(nullif(l.listing_type, ''), 'product')) || ': ' ||
-      oi.title || E'\\n' ||
+      oi.title || E'\n' ||
       '  Quantity: ' || oi.quantity ||
       ' · Unit price: ₦' || to_char(oi.unit_price, 'FM999,999,999,990.00') ||
       ' · Item total: ₦' || to_char(oi.line_total, 'FM999,999,999,990.00') ||
-      case when l.category is not null then E'\\n  Category: ' || l.category else '' end ||
-      case when l.location is not null then E'\\n  Location: ' || l.location else '' end ||
-      case when nullif(l.description, '') is not null then E'\\n  Description: ' || l.description else '' end ||
+      case when l.category is not null then E'\n  Category: ' || l.category else '' end ||
+      case when l.location is not null then E'\n  Location: ' || l.location else '' end ||
+      case when nullif(l.description, '') is not null then E'\n  Description: ' || l.description else '' end ||
       case when l.listing_details is not null and l.listing_details <> '{}'::jsonb
-        then E'\\n  Additional listing details: ' || l.listing_details::text else '' end,
-      E'\\n\\n' order by oi.created_at
+        then E'\n  Additional listing details: ' || l.listing_details::text else '' end,
+      E'\n\n' order by oi.created_at
     )
     into v_items
     from public.order_items oi
@@ -39,11 +39,11 @@ begin
     values (
       new.buyer_id,
       'Payment confirmed — order #' || v_order_code,
-      'Your DAVIMART payment was successful. Your purchase details:' || E'\\n\\n' ||
-      coalesce(v_items, 'Your order has been recorded.') || E'\\n\\n' ||
+      'Your DAVIMART payment was successful. Your purchase details:' || E'\n\n' ||
+      coalesce(v_items, 'Your order has been recorded.') || E'\n\n' ||
       'Order total: ₦' || to_char(new.total, 'FM999,999,999,990.00') ||
-      E'\\nPayment status: Confirmed' ||
-      E'\\nNext step: The seller will accept and prepare your order.',
+      E'\nPayment status: Confirmed' ||
+      E'\nNext step: The seller will accept and prepare your order.',
       'order_payment',
       'orders.html'
     );
@@ -55,16 +55,16 @@ begin
     loop
       select string_agg(
         '• ' || upper(coalesce(nullif(l.listing_type, ''), 'product')) || ': ' ||
-        oi.title || E'\\n' ||
+        oi.title || E'\n' ||
         '  Quantity: ' || oi.quantity ||
         ' · Unit price: ₦' || to_char(oi.unit_price, 'FM999,999,999,990.00') ||
         ' · Item total: ₦' || to_char(oi.line_total, 'FM999,999,999,990.00') ||
-        case when l.category is not null then E'\\n  Category: ' || l.category else '' end ||
-        case when l.location is not null then E'\\n  Location: ' || l.location else '' end ||
-        case when nullif(l.description, '') is not null then E'\\n  Description: ' || l.description else '' end ||
+        case when l.category is not null then E'\n  Category: ' || l.category else '' end ||
+        case when l.location is not null then E'\n  Location: ' || l.location else '' end ||
+        case when nullif(l.description, '') is not null then E'\n  Description: ' || l.description else '' end ||
         case when l.listing_details is not null and l.listing_details <> '{}'::jsonb
-          then E'\\n  Additional listing details: ' || l.listing_details::text else '' end,
-        E'\\n\\n' order by oi.created_at
+          then E'\n  Additional listing details: ' || l.listing_details::text else '' end,
+        E'\n\n' order by oi.created_at
       )
       into v_seller_items
       from public.order_items oi
@@ -75,14 +75,14 @@ begin
       values (
         v_seller.seller_id,
         'New paid order — #' || v_order_code,
-        'A buyer has paid for item(s) from your DAVIMART listings:' || E'\\n\\n' ||
-        coalesce(v_seller_items, 'Open Seller Orders to review this purchase.') || E'\\n\\n' ||
+        'A buyer has paid for item(s) from your DAVIMART listings:' || E'\n\n' ||
+        coalesce(v_seller_items, 'Open Seller Orders to review this purchase.') || E'\n\n' ||
         'Order total for your items: ₦' ||
         to_char((select coalesce(sum(oi.line_total),0) from public.order_items oi
                  where oi.order_id = new.id and oi.seller_id = v_seller.seller_id),
                 'FM999,999,999,990.00') ||
-        E'\\nPayment status: Confirmed' ||
-        E'\\nPlease open Seller Orders to accept and coordinate fulfilment.',
+        E'\nPayment status: Confirmed' ||
+        E'\nPlease open Seller Orders to accept and coordinate fulfilment.',
         'order_payment',
         'seller-orders.html'
       );
@@ -175,20 +175,20 @@ begin
 
   v_details := upper(coalesce(nullif(v_listing.listing_type, ''), 'product')) ||
     ': ' || new.title ||
-    E'\\nQuantity: ' || new.quantity ||
+    E'\nQuantity: ' || new.quantity ||
     ' · Unit price: ₦' || to_char(new.unit_price, 'FM999,999,999,990.00') ||
     ' · Item total: ₦' || to_char(new.line_total, 'FM999,999,999,990.00') ||
-    case when v_listing.category is not null then E'\\nCategory: ' || v_listing.category else '' end ||
-    case when v_listing.location is not null then E'\\nLocation: ' || v_listing.location else '' end;
+    case when v_listing.category is not null then E'\nCategory: ' || v_listing.category else '' end ||
+    case when v_listing.location is not null then E'\nLocation: ' || v_listing.location else '' end;
 
   insert into public.notifications(user_id, title, message, notification_type, listing_id, action_url)
   values (
     v_order.buyer_id,
     'Order update — #' || v_code,
-    'The seller ' || v_label || '.' || E'\\n\\n' ||
-    v_details || E'\\n\\nCurrent fulfilment status: ' ||
+    'The seller ' || v_label || '.' || E'\n\n' ||
+    v_details || E'\n\nCurrent fulfilment status: ' ||
     replace(new.seller_fulfillment_status, '_', ' ') ||
-    E'\\nTrack your purchase in My Orders.',
+    E'\nTrack your purchase in My Orders.',
     'order_update',
     new.listing_id,
     'orders.html'
