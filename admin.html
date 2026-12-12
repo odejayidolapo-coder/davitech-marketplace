@@ -422,7 +422,13 @@ async function loadCancellationRequests(){
  const host=document.getElementById("cancellationRequestsTable"),status=document.getElementById("cancellationAdminStatus");
  status.textContent="Loading cancellation requests…";host.textContent="";
  const {data:requests,error}=await db.from("order_cancellation_requests").select("id,order_id,buyer_id,reason,status,admin_note,created_at,reviewed_at,auto_approved,request_count_30d,requires_enhanced_review,evidence_path").order("created_at",{ascending:false}).limit(100);
- if(error){status.textContent="Could not load cancellation requests: "+error.message;return;}
+ if(error){
+  const schemaNotReady=/column .*order_cancellation_requests\.(request_count_30d|requires_enhanced_review|evidence_path).* does not exist|could not find the .*column/i.test(error.message||"");
+  status.textContent=schemaNotReady
+   ?"Refund review is not enabled in this preview yet. Its database migration has not been applied. No refund request was changed. Do not submit, approve, reject or process refunds here."
+   :"Could not load cancellation requests: "+error.message;
+  return;
+ }
  if(!requests?.length){status.textContent="No cancellation requests yet.";return;}
  const ids=[...new Set(requests.map(r=>r.order_id))];
  const {data:orders,error:orderError}=await db.from("orders").select("id,status,payment_status,total,inventory_status,created_at,customer_name,customer_email,paystack_reference").in("id",ids);
