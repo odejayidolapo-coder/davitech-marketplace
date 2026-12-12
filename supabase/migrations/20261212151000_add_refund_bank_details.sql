@@ -14,12 +14,12 @@ create table if not exists public.order_refund_bank_details (
 
 alter table public.order_refund_bank_details enable row level security;
 revoke all on table public.order_refund_bank_details from public,anon,authenticated;
-grant select on table public.order_refund_bank_details to authenticated;
+-- No direct client SELECT grant: decrypted bank details are returned only by the guarded admin RPC.
 drop policy if exists "DAVIMART admin reads refund bank details" on public.order_refund_bank_details;
 create policy "DAVIMART admin reads refund bank details"
 on public.order_refund_bank_details
 for select to authenticated
-using ((select auth.uid())='4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid);
+using (coalesce((select auth.jwt())->'app_metadata'->>'role','')='admin');
 
 drop function if exists public.request_immediate_order_cancellation(uuid,text,text);
 create function public.request_immediate_order_cancellation(
@@ -145,12 +145,13 @@ begin
   end loop;
 
   insert into public.notifications(user_id,title,message,notification_type,action_url)
-  values('4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid,
+  select u.id,
     'New cancellation/refund request — #'||v_code,
     'A buyer submitted a pre-shipment cancellation/refund request. Rolling 30-day request count: '||v_request_count||
     case when v_request_count>=3 then '. Enhanced evidence and manual investigation required.'
          when v_request_count=2 then '. Flagged for additional review.' else '. Standard review.' end,
-    'order_update','admin.html');
+    'order_update','admin.html'
+  from auth.users u where coalesce(u.raw_app_meta_data->>'role','')='admin';
 
   return jsonb_build_object(
     'ok',true,'request_id',v_request_id,'order_id',v_order.id,
@@ -176,7 +177,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if (select auth.uid()) is distinct from '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid then
+  if coalesce((select auth.jwt())->'app_metadata'->>'role','') <> 'admin' then
     raise exception 'Admin access required';
   end if;
 
