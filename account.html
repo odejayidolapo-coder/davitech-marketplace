@@ -605,7 +605,7 @@ function renderBuyerOrderCard(order){
   requestStatus.className="order-meta";
   requestStatus.textContent=req.status==="pending"?"Cancellation request: Awaiting admin review":req.status==="approved"?"Cancellation approved — refund processing is required":"Cancellation request rejected"+(req.admin_note?": "+req.admin_note:"");
   card.appendChild(requestStatus);
- } else if(order.payment_status==="success"&&order.status==="paid"&&order.inventory_status==="deducted"&&items.length>0&&items.every(item=>item.seller_fulfillment_status==="awaiting_acceptance")){
+ } else if(order.payment_status==="success"&&["paid","processing"].includes(order.status)&&order.inventory_status==="deducted"&&items.length>0&&items.every(item=>item.seller_fulfillment_status==="awaiting_acceptance")){
   const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel order and request refund";
   const cancelNote=document.createElement("p");cancelNote.className="order-meta";cancelNote.textContent="Available only before the seller accepts the order. Paystack must confirm the refund; bank credit may take up to 10 business days after processing.";
   cancel.addEventListener("click",async()=>{
