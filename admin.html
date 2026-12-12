@@ -458,7 +458,7 @@ async function processCancellationRefund(requestId){
  if(!confirm("Submit or reconcile this approved order refund with Paystack? No duplicate refund will be created."))return;
  const status=document.getElementById("cancellationAdminStatus");
  status.textContent="Checking Paystack refund status…";
- const {data,error}=await db.functions.invoke("davimart-process-refund",{body:{request_id:requestId,reconcile_only:true}});
+ const {data,error}=await db.functions.invoke("davimart-process-refund",{body:{request_id:requestId}});
  if(error||data?.error){status.textContent="Paystack refund was not verified: "+(data?.error||error?.message||"Unknown error")+". Check the Paystack dashboard before any retry.";await loadCancellationRequests();return;}
  status.textContent="Paystack refund status: "+data.status+". Reference: "+data.refund_reference+".";
  await loadCancellationRequests();
