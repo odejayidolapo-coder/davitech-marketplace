@@ -61,7 +61,7 @@ begin
     into v_amount
   from public.payment_events e
   where e.reference=v_order.paystack_reference
-    and e.event_type='charge.success'
+    and e.event_type in ('charge.success','charge.success.verified')
     and e.payload->>'status'='success'
     and e.payload->>'currency'='NGN'
     and coalesce(e.payload->>'amount','') ~ '^[0-9]+$'
