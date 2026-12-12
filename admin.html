@@ -430,12 +430,25 @@ async function loadCancellationRequests(){
  const {data:refunds,error:refundError}=await db.from("order_refunds").select("order_id,status,refund_reference,amount_kobo,provider_message,inventory_restore_status").in("order_id",ids);
  if(refundError){status.textContent="Requests loaded, but refund details failed: "+refundError.message;return;}
  const orderMap=new Map((orders||[]).map(o=>[o.id,o])),refundMap=new Map((refunds||[]).map(r=>[r.order_id,r]));
+ const refs=[...new Set((orders||[]).map(o=>o.paystack_reference).filter(Boolean))];
+ const sellerResult=await db.from("order_items").select("order_id,seller_id").in("order_id",ids);
+ const sellerIds=[...new Set((sellerResult.data||[]).map(x=>x.seller_id).filter(Boolean))];
+ const profileResult=sellerIds.length?await db.from("profiles").select("id,full_name,email").in("id",sellerIds):{data:[],error:null};
+ const paymentResult=refs.length?await db.from("payment_events").select("reference,event_type,payload,created_at").in("reference",refs).in("event_type",["charge.success","charge.success.verified"]).order("created_at",{ascending:false}):{data:[],error:null};
+ const profileMap=new Map((profileResult.data||[]).map(p=>[p.id,p]));
+ const sellerMap=new Map();
+ (sellerResult.data||[]).forEach(x=>{const p=profileMap.get(x.seller_id);if(!p)return;const label=p.full_name||p.email||x.seller_id;const list=sellerMap.get(x.order_id)||[];if(!list.includes(label))list.push(label);sellerMap.set(x.order_id,list);});
+ const paymentMap=new Map();
+ (paymentResult.data||[]).forEach(e=>{if(paymentMap.has(e.reference))return;const payload=e.payload||{};if(payload.status==="success"&&payload.currency==="NGN"&&/^[0-9]+$/.test(String(payload.amount||"")))paymentMap.set(e.reference,Number(payload.amount)/100);});
  const rows=requests.map(req=>{
   const order=orderMap.get(req.order_id),refund=refundMap.get(req.order_id),tr=document.createElement("tr");
   cellText(tr,String(req.id).slice(0,8).toUpperCase());
   cellText(tr,order?.customer_name||order?.customer_email||req.buyer_id);
   cellText(tr,String(req.order_id).slice(0,8).toUpperCase());
+  cellText(tr,(sellerMap.get(req.order_id)||[]).join(", ")||"Seller details unavailable");
   cellText(tr,order?"₦"+Number(order.total||0).toLocaleString("en-NG"):"Order unavailable");
+  const verified=order?.paystack_reference?paymentMap.get(order.paystack_reference):null;
+  cellText(tr,verified===undefined?"No verified Paystack success event":"Verified: ₦"+Number(verified).toLocaleString("en-NG"));
   cellText(tr,order?.status||"—");cellText(tr,order?.payment_status||"—");cellText(tr,req.reason);
   cellText(tr,new Date(req.created_at).toLocaleString());
   cellText(tr,req.status+(req.requires_enhanced_review?" · ENHANCED REVIEW":"")+(req.request_count_30d>=3?" · 3+ requests in 30 days":req.request_count_30d===2?" · 2 requests in 30 days":" · first request")+(req.admin_note?" — "+req.admin_note:""));
@@ -451,8 +464,9 @@ async function loadCancellationRequests(){
   else td.textContent="Reviewed";
   tr.appendChild(td);return tr;
  });
- makeTable("cancellationRequestsTable",["Request","Buyer","Order","Total","Order status","Payment","Reason","Requested","Decision","Refund/action"],rows);
- status.textContent=requests.length+" cancellation request(s) found.";
+ makeTable("cancellationRequestsTable",["Request","Buyer","Order","Seller(s)","Order total","Verified Paystack payment","Order status","Payment status","Reason","Requested","Decision","Refund/action"],rows);
+ status.textContent=requests.length+" cancellation request(s) found."+
+   (sellerResult.error||profileResult.error||paymentResult.error?" Some supporting seller/payment details could not be loaded; verify in Paystack before approval.":"");
 }
 async function processCancellationRefund(requestId){
  if(!confirm("Submit or reconcile this approved order refund with Paystack? No duplicate refund will be created."))return;
