@@ -421,7 +421,7 @@ document.getElementById("refreshListings").onclick=loadListings;
 async function loadCancellationRequests(){
  const host=document.getElementById("cancellationRequestsTable"),status=document.getElementById("cancellationAdminStatus");
  status.textContent="Loading cancellation requests…";host.textContent="";
- const {data:requests,error}=await db.from("order_cancellation_requests").select("id,order_id,buyer_id,reason,status,admin_note,created_at,reviewed_at,auto_approved,request_count_30d,requires_enhanced_review").order("created_at",{ascending:false}).limit(100);
+ const {data:requests,error}=await db.from("order_cancellation_requests").select("id,order_id,buyer_id,reason,status,admin_note,created_at,reviewed_at,auto_approved,request_count_30d,requires_enhanced_review,evidence_path").order("created_at",{ascending:false}).limit(100);
  if(error){status.textContent="Could not load cancellation requests: "+error.message;return;}
  if(!requests?.length){status.textContent="No cancellation requests yet.";return;}
  const ids=[...new Set(requests.map(r=>r.order_id))];
@@ -450,6 +450,19 @@ async function loadCancellationRequests(){
   const verified=order?.paystack_reference?paymentMap.get(order.paystack_reference):null;
   cellText(tr,verified===undefined?"No verified Paystack success event":"Verified: ₦"+Number(verified).toLocaleString("en-NG"));
   cellText(tr,order?.status||"—");cellText(tr,order?.payment_status||"—");cellText(tr,req.reason);
+  const evidenceCell=document.createElement("td");
+  if(req.evidence_path){
+   const viewEvidence=document.createElement("button");viewEvidence.type="button";viewEvidence.className="btn btn-light";viewEvidence.textContent="View evidence";
+   viewEvidence.onclick=async()=>{
+    viewEvidence.disabled=true;viewEvidence.textContent="Preparing…";
+    const {data,error}=await db.storage.from("davimart-refund-evidence").createSignedUrl(req.evidence_path,60);
+    if(error||!data?.signedUrl){status.textContent="Evidence could not be opened: "+(error?.message||"Access denied");viewEvidence.disabled=false;viewEvidence.textContent="View evidence";return;}
+    window.open(data.signedUrl,"_blank","noopener");
+    viewEvidence.disabled=false;viewEvidence.textContent="View evidence";
+   };
+   evidenceCell.appendChild(viewEvidence);
+  }else evidenceCell.textContent="Evidence missing";
+  tr.appendChild(evidenceCell);
   cellText(tr,new Date(req.created_at).toLocaleString());
   cellText(tr,req.status+(req.requires_enhanced_review?" · ENHANCED REVIEW":"")+(req.request_count_30d>=3?" · 3+ requests in 30 days":req.request_count_30d===2?" · 2 requests in 30 days":" · first request")+(req.admin_note?" — "+req.admin_note:""));
   const td=document.createElement("td");
@@ -464,7 +477,7 @@ async function loadCancellationRequests(){
   else td.textContent="Reviewed";
   tr.appendChild(td);return tr;
  });
- makeTable("cancellationRequestsTable",["Request","Buyer","Order","Seller(s)","Order total","Verified Paystack payment","Order status","Payment status","Reason","Requested","Decision","Refund/action"],rows);
+ makeTable("cancellationRequestsTable",["Request","Buyer","Order","Seller(s)","Order total","Verified Paystack payment","Order status","Payment status","Reason","Receipt/evidence","Requested","Decision","Refund/action"],rows);
  status.textContent=requests.length+" cancellation request(s) found."+
    (sellerResult.error||profileResult.error||paymentResult.error?" Some supporting seller/payment details could not be loaded; verify in Paystack before approval.":"");
 }
