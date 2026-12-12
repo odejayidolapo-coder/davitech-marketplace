@@ -18,7 +18,7 @@ Deno.serve(async(req:Request)=>{
     const parts=modernSignature.split(",").map(x=>x.trim());
     const timestamp=parts.find(x=>x.startsWith("t="))?.slice(2);
     const seconds=Number(timestamp);
-    if(timestamp&&/^\\d+$/.test(timestamp)&&Number.isFinite(seconds)&&Math.abs(Date.now()/1000-seconds)<=300){
+    if(timestamp&&/^\d+$/.test(timestamp)&&Number.isFinite(seconds)&&Math.abs(Date.now()/1000-seconds)<=300){
       const signingKey=await crypto.subtle.importKey("raw",enc.encode(webhookSecret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);
       const digest=hex(new Uint8Array(await crypto.subtle.sign("HMAC",signingKey,enc.encode(timestamp+"."+raw))));
       valid=parts.filter(x=>x.startsWith("v1=")).some(x=>{
