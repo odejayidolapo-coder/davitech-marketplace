@@ -312,6 +312,53 @@ $("storefrontForm").addEventListener("submit",async event=>{
  }finally{button.disabled=false;}
 });
 
+
+function openFlashSaleScheduler(item){
+ const overlay=document.createElement("div");
+ overlay.style.cssText="position:fixed;inset:0;background:#071f50aa;z-index:5000;display:grid;place-items:center;padding:16px";
+ const panel=document.createElement("section");panel.className="panel";panel.style.cssText="width:min(100%,520px);max-height:90vh;overflow:auto;margin:0";
+ const heading=document.createElement("h2");heading.textContent="Schedule Flash Sale";
+ const intro=document.createElement("p");intro.className="muted";intro.textContent="For: "+item.title+". Your existing approved listing, photos, description and stock will remain unchanged.";
+ const form=document.createElement("form");
+ const fields=[
+  ["salePrice","Flash Sale price (₦)","number"],
+  ["originalPrice","Original price (₦)","number"],
+  ["startsAt","Starts (Nigeria time)","datetime-local"],
+  ["endsAt","Ends (Nigeria time)","datetime-local"]
+ ];
+ const inputs={};
+ fields.forEach(([id,labelText,type])=>{
+  const label=document.createElement("label");label.htmlFor="flash-"+id;label.textContent=labelText;
+  const input=document.createElement("input");input.id="flash-"+id;input.type=type;input.required=true;
+  if(type==="number"){input.min="0.01";input.step="0.01";}
+  form.append(label,input);inputs[id]=input;
+ });
+ const actions=document.createElement("div");actions.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px";
+ const save=document.createElement("button");save.type="submit";save.className="btn primary";save.textContent="Save Flash Sale";
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="btn gold";cancel.textContent="Cancel";
+ const status=document.createElement("p");status.className="status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+ actions.append(save,cancel);form.append(actions,status);panel.append(heading,intro,form);overlay.append(panel);document.body.append(overlay);
+ const close=()=>overlay.remove();cancel.addEventListener("click",close);
+ overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const sale=Number(inputs.salePrice.value),original=Number(inputs.originalPrice.value);
+  const start=new Date(inputs.startsAt.value),end=new Date(inputs.endsAt.value),duration=end.getTime()-start.getTime();
+  if(!(sale>0&&original>sale)){status.textContent="Original price must be higher than the Flash Sale price.";return;}
+  if(!inputs.startsAt.value||!inputs.endsAt.value||!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||start.getTime()<Date.now()-60000||end.getTime()<=Date.now()||duration<1800000||duration>604800000){status.textContent="Choose a future start and end. The sale must last 30 minutes to 7 days.";return;}
+  save.disabled=true;status.textContent="Saving your Flash Sale…";
+  try{
+   const {error}=await db.rpc("schedule_listing_flash_sale",{
+    p_listing_id:item.id,p_sale_price:sale,p_original_price:original,
+    p_starts_at:start.toISOString(),p_ends_at:end.toISOString()
+   });
+   if(error)throw error;
+   status.textContent="Flash Sale scheduled. Your existing approved listing is unchanged apart from its sale price and schedule.";
+   await loadMyListings();setTimeout(close,1100);
+  }catch(error){status.textContent=error.message||"Could not schedule this Flash Sale. Please try again.";save.disabled=false;}
+ });
+}
+
 async function loadMyListings(){
  $("myListings").textContent="Loading your listings…";
  const {data,error}=await db.from("listings").select("id,title,description,price,category,listing_type,listing_details,location,status,image_url,created_at").eq("seller_id",currentUser.id).order("created_at",{ascending:false});
@@ -330,7 +377,7 @@ async function loadMyListings(){
   const detail=document.createElement("p");detail.className="muted";const original=Number(item.listing_details?.original_price||0),sale=Number(item.price||0),discount=original>sale&&sale>0?Math.round((original-sale)/original*100):0;detail.textContent="₦"+sale.toLocaleString("en-NG")+(discount?" · Was ₦"+original.toLocaleString("en-NG")+" · "+discount+"% OFF":"")+" · "+item.category+" · "+item.listing_type;
   const location=document.createElement("small");location.textContent=item.location||"";
   const extra=document.createElement("p");extra.className="muted";extra.textContent=item.listing_type==="property"?((item.listing_details?.purpose||"")+" · "+(item.listing_details?.property_type||"")):item.listing_type==="service"?((item.listing_details?.service_mode||"")+" · "+(item.listing_details?.pricing_method||"")):((item.listing_details?.condition||"")+" · Stock: "+(item.listing_details?.stock_quantity??""));
-  info.append(name,detail,location,extra);card.append(info,statusPill(item.status));$("myListings").appendChild(card);
+  info.append(name,detail,location,extra);card.append(info,statusPill(item.status));if(item.status==="approved"&&item.listing_type==="product"&&!/vehicle|automotive|auto parts/i.test(item.category||"")){const schedule=document.createElement("button");schedule.type="button";schedule.className="btn gold";schedule.textContent="Schedule Flash Sale";schedule.addEventListener("click",()=>openFlashSaleScheduler(item));card.appendChild(schedule);} $("myListings").appendChild(card);
  });
 }
 $("refreshListings").onclick=loadMyListings;
