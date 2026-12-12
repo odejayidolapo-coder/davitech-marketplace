@@ -11,7 +11,7 @@ Deno.serve(async(req:Request)=>{
   const raw=await req.text(),signature=req.headers.get("x-paystack-signature")||"";
   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);
   const digest=hex(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(raw))));
-  if(!constantTimeEqual(digest,signature))return reply("Invalid signature",401);
+  if(!/^[0-9a-f]{128}$/i.test(signature)||!constantTimeEqual(digest,signature.toLowerCase()))return reply("Invalid signature",401);
   const event=JSON.parse(raw),admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
 
   if(typeof event.event==="string"&&event.event.startsWith("refund.")){
