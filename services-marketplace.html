@@ -110,8 +110,10 @@ function render(rows){
   addText(card,"div","meta",(item.category||"General")+" · "+(item.location||"Nigeria"));
   addText(card,"div","meta",(details.service_mode||"").replace("_"," ")+" · "+(details.areas_covered||"Area not specified"));
   if(details.estimated_duration)addText(card,"div","meta","Duration: "+details.estimated_duration);
-  if(details.working_hours)addText(card,"div","meta","Availability: "+details.working_hours);
-  const contact=document.createElement("button");contact.className="gold";contact.textContent="Contact provider";
+  if(details.working_hours)addText(card,"div","meta","Working hours: "+details.working_hours);
+  const availability=details.availability_status||"available";
+  if(availability!=="available")addText(card,"div","meta",availability==="paused"?"Temporarily paused":"Currently unavailable");
+  const contact=document.createElement("button");contact.className="gold";contact.textContent=availability==="available"?"Contact provider":availability==="paused"?"Service paused":"Currently unavailable";contact.disabled=availability!=="available";contact.style.opacity=contact.disabled?".6":"1";
   contact.onclick=async()=>{
    const {data:{user}}=await db.auth.getUser();
    if(!user){alert("Please sign in to contact this service provider.");return;}
