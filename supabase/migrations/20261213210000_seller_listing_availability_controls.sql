@@ -26,10 +26,10 @@ begin
     v_stock := p_control_value::integer;
     v_details := jsonb_set(v_details, '{stock_quantity}', to_jsonb(v_stock), true);
   elsif v_listing.listing_type = 'service' then
-    if p_control_value not in ('available', 'unavailable', 'paused') then raise exception 'Choose a valid service availability status'; end if;
+    if p_control_value is null or p_control_value not in ('available', 'unavailable', 'paused') then raise exception 'Choose a valid service availability status'; end if;
     v_details := jsonb_set(v_details, '{availability_status}', to_jsonb(p_control_value), true);
   elsif v_listing.listing_type = 'property' then
-    if p_control_value not in ('available', 'reserved', 'sold', 'rented') then raise exception 'Choose a valid property status'; end if;
+    if p_control_value is null or p_control_value not in ('available', 'reserved', 'sold', 'rented') then raise exception 'Choose a valid property status'; end if;
     v_details := jsonb_set(v_details, '{availability_status}', to_jsonb(p_control_value), true);
   else raise exception 'This listing type cannot be managed here';
   end if;
