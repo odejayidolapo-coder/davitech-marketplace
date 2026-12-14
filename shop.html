@@ -33,6 +33,21 @@ main{max-width:1100px;margin:auto;padding:18px 15px}
 .category-card img{display:block;width:100%;height:145px;object-fit:cover;background:#e9edf3}
 .category-card strong{display:block;padding:12px 11px;font-size:15px}
 .results{background:#fff;margin:22px 0 0;padding:23px 16px;border:1px solid #e3e8ef;border-radius:12px;text-align:center}
+/* Keep approved product listings inside the Shop page instead of letting
+   an uploaded image's natural dimensions widen the mobile layout. */
+.live-product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;width:100%;min-width:0;margin-top:16px;text-align:left}
+.live-product-card{display:flex;flex-direction:column;min-width:0;max-width:100%;overflow:hidden;background:#fff;border:1px solid #e3e8ef;border-radius:12px;color:#17243a;text-decoration:none;box-shadow:0 2px 8px #102b550d}
+.live-product-card>img{display:block;width:100%;max-width:100%;height:200px;object-fit:contain;background:#f5f7fa}
+.live-product-info{min-width:0;padding:12px;overflow-wrap:anywhere}
+.live-product-info h3{margin:0 0 8px;color:#102b55;font-size:16px;line-height:1.35}
+.live-product-price{margin:0 0 7px;color:#102b55;font-size:18px;font-weight:800}
+.live-product-meta{margin:5px 0;color:#667085;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.live-product-info p{margin:8px 0;color:#596579;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.live-product-link{display:inline-block;margin-top:8px;color:#174b91;font-size:13px;font-weight:700}
+.category-empty{grid-column:1/-1;min-width:0;padding:20px 12px;text-align:center}
+.category-empty h2{margin:7px 0;color:#102b55}
+.category-empty p{max-width:560px;margin:0 auto;color:#667085;line-height:1.5}
+.results{min-width:0}
 .empty-icon{font-size:38px}
 .results h2{color:#102b55;margin:7px 0}
 .results p{color:#667085;margin:0 auto;max-width:560px;line-height:1.5}
@@ -45,7 +60,7 @@ main{max-width:1100px;margin:auto;padding:18px 15px}
 .bottom-nav a span{font-size:20px}
 .bottom-nav a[aria-current=page]{color:#ffc400}
 #loader{position:fixed;inset:0;background:#fff;display:grid;place-items:center;z-index:4000;color:#102b55;font-weight:bold}
-@media(max-width:650px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.category-card img{height:125px}.category-card strong{font-size:14px}.search-box{flex-wrap:wrap}.search-box input{flex-basis:100%;width:100%}.search-box button{width:100%}}
+@media(max-width:650px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.category-card img{height:125px}.category-card strong{font-size:14px}.live-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.live-product-card>img{height:clamp(118px,34vw,160px)}.live-product-info{padding:9px}.live-product-info h3{font-size:14px}.live-product-price{font-size:16px}.results{padding:18px 10px}.search-box{flex-wrap:wrap}.search-box input{flex-basis:100%;width:100%}.search-box button{width:100%}}
 </style>
 <script src="assets/davimart-ai-sitewide.js" defer></script>
 </head>
