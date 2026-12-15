@@ -3182,13 +3182,17 @@ async function showDashboard() {
  const aiDb=window.supabase?.createClient?window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"):null;
  const money=n=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(n)||0);
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- let recognition=null,listening=false,history=[],voiceRepliesEnabled=false;
+ let recognition=null,listening=false,history=[],voiceRepliesEnabled=false,hasShownFullAiOffNotice=false;
  function status(text){if(voiceStatus)voiceStatus.textContent=text}
  function setVoiceReplyMode(enabled){
   voiceRepliesEnabled=!!enabled;
   if(voiceReplyToggle){voiceReplyToggle.textContent=voiceRepliesEnabled?"🔊 Voice replies: ON":"🔇 Voice replies: OFF";voiceReplyToggle.setAttribute("aria-pressed",String(voiceRepliesEnabled));voiceReplyToggle.title=voiceRepliesEnabled?"Turn spoken replies off":"Turn spoken replies on";}
-  if(!voiceRepliesEnabled&&"speechSynthesis" in window)window.speechSynthesis.cancel();
-  status(voiceRepliesEnabled?"Voice replies are on. DAVIMART AI can speak its answers.":"Voice replies are off. Answers will appear as text.");
+  if(!voiceRepliesEnabled&&"speechSynthesis" in window){window.speechSynthesis.cancel();status("Voice replies are off. Answers will appear as text.");return;}
+  if(voiceRepliesEnabled){
+   if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){status("This browser cannot play spoken replies. Open DAVIMART in Chrome.");return;}
+   // Android Chrome may not unlock speech output until a user gesture. Use this tap to prime it.
+   try{window.speechSynthesis.cancel();const prime=new SpeechSynthesisUtterance("Voice replies are on.");prime.lang="en-NG";prime.rate=1;prime.onstart=()=>status("Voice replies are on. DAVIMART will speak its answers.");prime.onerror=()=>status("Voice playback was blocked. Check phone media volume and browser sound permission.");window.speechSynthesis.speak(prime);window.speechSynthesis.resume();}catch(error){status("Could not start voice playback. Check your browser and phone sound settings.");}
+  }
  }
  if(voiceReplyToggle){
   voiceReplyToggle.addEventListener("click",()=>setVoiceReplyMode(!voiceRepliesEnabled));
@@ -3196,9 +3200,18 @@ async function showDashboard() {
  }
  function speak(text){
   if(!voiceRepliesEnabled||!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return;
-  window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="en-US";utterance.rate=1;
-  utterance.onstart=()=>status("DAVIMART AI is speaking…");utterance.onend=()=>status("Voice replies are on. You can keep typing or tap the microphone.");
-  window.speechSynthesis.speak(utterance);
+  try{
+   const synth=window.speechSynthesis;synth.cancel();
+   const utterance=new SpeechSynthesisUtterance(String(text||"").slice(0,3500));
+   utterance.lang="en-NG";utterance.rate=0.95;utterance.pitch=1;
+   const voices=synth.getVoices();
+   const preferred=voices.find(v=>/^en-NG$/i.test(v.lang))||voices.find(v=>/^en-GB/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));
+   if(preferred)utterance.voice=preferred;
+   utterance.onstart=()=>status("DAVIMART AI is speaking…");
+   utterance.onend=()=>status("Voice replies are on. You can keep typing or tap the microphone.");
+   utterance.onerror=event=>status("Voice playback failed ("+(event.error||"browser error")+"). Check phone media volume and browser sound permission.");
+   synth.speak(utterance);synth.resume();
+  }catch(error){status("Voice playback could not start. Check your phone sound settings and open DAVIMART in Chrome.");}
  }
  function stopSpeaking(){if("speechSynthesis" in window)window.speechSynthesis.cancel();status(voiceRepliesEnabled?"Voice reply stopped.":"Voice replies are off. Answers will appear as text.")}
  function open(){panel.classList.add("dm-ai-open");panel.setAttribute("aria-hidden","false");input.focus()}
@@ -3348,10 +3361,13 @@ async function showDashboard() {
  function intentType(q){if(/\b(service|repair|clean|plumb|electrician|salon|delivery|lesson|tutor|event|photograph|tailor)\b/i.test(q))return"service";if(/\b(property|house|home|flat|apartment|land|rent|lease|real estate)\b/i.test(q))return"property";return null}
  function budgetFrom(q){const m=q.match(/(?:under|below|less than|max(?:imum)?|budget(?: of)?)\s*₦?\s*([\d,]+(?:\.\d+)?)(\s*[kKmM])?/i);if(!m)return null;let n=Number(m[1].replace(/,/g,""));if(/[kK]/.test(m[2]||""))n*=1000;if(/[mM]/.test(m[2]||""))n*=1000000;return n}
  function localKnowledge(q){
-  const t=q.toLowerCase();
+  const t=q.toLowerCase().trim().replace(/[!?.,]+$/,"");
+  if(/^(hi|hello|hey|good morning|good afternoon|good evening|howdy|what's up|whats up)$/.test(t))return"Hello! 👋 Welcome to DAVIMART. I'm here to help you find products, services and properties, or guide you around the marketplace. What would you like to do today?";
+  if(/^(how|how are you|how far)$/.test(t))return"Hi! 😊 I'm doing well and ready to help. Are you asking how to use DAVIMART, how to buy something, how to sell on DAVIMART, or something else? Tell me a little more.";
   if(/\b(feedback|survey|suggestion|complaint|rate davimart|review davimart)\b/.test(t))return"Absolutely! Tap the ‘Share feedback or take a survey’ button below this chat. You can rate DAVIMART, tell us what to improve, or report a problem. Please sign in with your buyer account first.";
-  if(/\b(navigate|navigation|find my way|where can i find|how do i use|guide me|app tour|move around|use the app|browse the app)\b/.test(t))return"Sure! Here is how to move around DAVIMART:\\n\\n• Home: tap Home in the bottom menu to return to the main page.\\n• Shop: tap Shop or use the search bar to find products. You can also open All Categories or a category tile to browse.\\n• Services: tap Services to browse service providers.\\n• Properties: tap Properties to explore land, houses and rentals.\\n• Product details: open any listing to read its description, price, photos and seller-provided details.\\n• Cart: tap Cart to review items you have added and continue to checkout.\\n• Account: tap Account to sign in, manage your profile and find account options.\\n• Selling: sign in, open Account, choose Become a Seller and complete the application. After approval, use Seller Dashboard to manage listings.\\n\\nYou can ask me things like “How do I add an item to my cart?”, “Where are my orders?” or “How do I list a product?” and I’ll guide you step by step.";
-  if(/\b(sell|seller|selling|list my|upload.*product|become a seller)\b/.test(t))return"Want to sell on DAVIMART? Sign in or create an account, open Account, choose “Become a Seller”, complete the seller application and verification, then wait for admin approval. Once approved, open your Seller Dashboard and submit genuine products or services for review. Your listing becomes public after approval.";
+  if(/\b(navigate|navigation|find my way|where can i find|how do i use|guide me|app tour|move around|use the app|browse the app)\b/.test(t))return"Sure! Here is how to move around DAVIMART:\n\n• Home: tap Home in the bottom menu to return to the main page.\n• Shop: tap Shop or use the search bar to find products. You can also open All Categories or a category tile to browse.\n• Services: tap Services to browse service providers.\n• Properties: tap Properties to explore land, houses and rentals.\n• Product details: open any listing to read its description, price, photos and seller-provided details.\n• Cart: tap Cart to review items you have added and continue to checkout.\n• Account: tap Account to sign in, manage your profile and find account options.\n• Selling: sign in, open Account, choose Become a Seller and complete the application. After approval, use Seller Dashboard to manage listings.\n\nYou can ask me things like “How do I add an item to my cart?”, “Where are my orders?” or “How do I list a product?” and I’ll guide you step by step.";
+  if(/\b(how do i|how can i|how to)\b/.test(t))return"Of course — I can guide you. Are you trying to buy a product, add something to your cart, check an order, create an account, or become a seller? Tell me which step you need help with.";
+  if(/\b(sell|seller|selling|list my|upload.*product|become a seller)\b/.test(t))return"Want to sell on DAVIMART? Sign in or create an account, open Account, choose “Become a Seller”, complete the seller application and verification, then wait for admin approval. Once approved, open your Seller Dashboard and submit genuine products or services for review.";
   if(/\b(buy|buying|purchase|order|checkout|cart)\b/.test(t))return"To buy on DAVIMART, search or ask me to find a product, service or property. Open a listing to review its details, add eligible products to your cart and continue to checkout. Use the payment options shown at checkout, then check your account for order updates. Confirm important details with the seller before paying.";
   if(/\b(payment|paystack|opay|bank transfer|pay for)\b/.test(t))return"Use only the payment methods actually displayed in DAVIMART checkout. Never send money to a personal account based only on a chat message. If a payment is pending or unclear, check your order status and contact the seller through DAVIMART.";
   if(/\b(delivery|shipping|dispatch|deliver)\b/.test(t))return"Delivery availability, fees and timing can depend on the listing and location. Check the listing and checkout for the available delivery details, and confirm the arrangement with the seller before completing your order.";
@@ -3423,7 +3439,7 @@ async function showDashboard() {
    try{const result=safeCalculate(clean);bubble(clean,"user");input.value="";const msg="The answer is "+result.toLocaleString("en-NG",{maximumFractionDigits:8})+".";bubble(msg,"bot");speak(msg);return;}catch(_){}
   }
   const consent=document.getElementById("dmAiGeminiConsent");
-  if(!consent?.checked){bubble(clean,"user");input.value="";bubble("Full AI is off until you opt in. I'll use DAVIMART built-in help and marketplace search instead.","bot");await localAnswer(clean);return;}
+  if(!consent?.checked){bubble(clean,"user");input.value="";if(!hasShownFullAiOffNotice){bubble("Full AI is off until you opt in. I'll use DAVIMART built-in help and marketplace search instead.","bot");hasShownFullAiOffNotice=true;}await localAnswer(clean);return;}
   bubble(clean,"user");input.value="";
   const thinking=bubble("DAVIMART AI is thinking…","bot");
   try{
