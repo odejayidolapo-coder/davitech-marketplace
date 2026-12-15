@@ -106,7 +106,7 @@ async function loadRelatedProducts(item) {
   matches=sameCategory.data||[];
  }
  if(matches.length<8){
-  const others=await db.from("listings").select("id,title,price,category,location,image_url").eq("status","approved").eq("listing_type","product").neq("id",item.id).order("created_at",{ascending:false}).limit(12);
+  const others=await db.from("listings").select("id,title,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","product").neq("id",item.id).order("created_at",{ascending:false}).limit(12);
   if(others.error&&matches.length===0){section.textContent="More products could not be loaded right now.";return;}
   const seen=new Set(matches.map(product=>String(product.id)));
   for(const product of (others.data||[])){
