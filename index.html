@@ -2114,7 +2114,7 @@ function closeSearchResults() {
 function submitHeaderSearch(){const header=document.getElementById("headerSearchInput"),main=document.getElementById("searchInput");if(header&&main){main.value=header.value;searchProducts();}}
 document.getElementById("headerSearchInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();submitHeaderSearch();}});
 document.getElementById("searchInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();const header=document.getElementById("headerSearchInput");if(header)header.value=event.currentTarget.value;searchProducts();}});
-document.getElementById("searchResultList")?.addEventListener("click",event=>{const button=event.target.closest("button");if(button&&button.dataset.searchTerm){document.getElementById("searchInput").value=button.dataset.searchTerm;searchProducts();}});
+
   function chooseCategory(category) {
   document.getElementById("categorySelect").value = category;
   document.getElementById("listingMessage").querySelector("p").textContent =
