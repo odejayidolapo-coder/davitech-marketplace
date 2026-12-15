@@ -9,7 +9,7 @@
   var valid=Number.isFinite(start)&&Number.isFinite(end)&&start>0&&end>start;
   var active=valid&&now>=start&&now<end&&original>stored&&stored>0;
   var price=hasWindow&&!active&&original>stored?original:stored;
-  var was=original>price?original:null;
+  var was=active&&original>price?original:null;
   return {price:price,original:was,discount:was&&price>0?Math.round((was-price)/was*100):0,flashActive:active,flashStart:valid?start:null,flashEnd:active?end:null};
  }
  function money(value){return "₦"+Number(value||0).toLocaleString("en-NG",{maximumFractionDigits:2});}
