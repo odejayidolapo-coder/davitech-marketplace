@@ -70,6 +70,8 @@ Deno.serve(async (req: Request) => {
       return { listing_id: item.id, seller_id: item.seller_id, title: item.title, image_url: item.image_url, unit_price: price, quantity, line_total: line };
     });
     if (!Number.isFinite(subtotal) || subtotal < 100) return json({ error: "The minimum Paystack transaction amount is ₦100." }, 400);
+    const expectedTotal = Number(body.expected_total);
+    if (Number.isFinite(expectedTotal) && Math.abs(expectedTotal - subtotal) > 0.01) return json({ error: "Product prices changed while you were checking out. Your cart has been updated; please review the new total and try again." }, 409);
     const total = Math.round(subtotal * 100) / 100;
     const reference = "DVM-" + crypto.randomUUID().replaceAll("-", "").toUpperCase();
     const { data: order, error: orderError } = await admin.from("orders").insert({
