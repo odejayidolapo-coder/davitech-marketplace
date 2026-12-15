@@ -3352,19 +3352,53 @@ async function showDashboard() {
  }catch(calcInitError){status("The calculator could not initialise. Reload DAVIMART and try again.");}
 
  function resultCard(item){
-  const type=item.listing_type||"product",a=document.createElement("div");a.className="dm-ai-result";
+  const type=item.listing_type||"product",a=document.createElement("button");a.type="button";a.className="dm-ai-result";a.style.cssText="width:100%;text-align:left;font:inherit;cursor:pointer";
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="";img.loading="lazy";a.appendChild(img)}
-  const info=document.createElement("span"),name=document.createElement("strong"),price=document.createElement("small"),meta=document.createElement("small");
+  const info=document.createElement("span"),name=document.createElement("strong"),price=document.createElement("small"),meta=document.createElement("small"),action=document.createElement("small");
   name.textContent=item.title||"Untitled listing";
   const pricing=window.DAVIMARTPricing?window.DAVIMARTPricing.get(item):{price:Number(item.price||0),original:null,discount:0,flashActive:false};
-  price.textContent=money(pricing.price);
+  price.textContent=type==="service"&&item.listing_details?.pricing_method==="negotiable"?"Request a quote":money(pricing.price);
   if(type==="product"&&pricing.flashActive&&pricing.original&&pricing.discount>0){
    price.style.cssText="display:block;font-weight:800;color:#b42318;margin-top:4px";
    const deal=document.createElement("span");deal.textContent=" "+money(pricing.original);deal.style.cssText="margin-left:8px;color:#64748b;text-decoration:line-through;font-size:12px;font-weight:500";
    const save=document.createElement("span");save.textContent=" "+pricing.discount+"% OFF";save.style.cssText="display:inline-block;margin-left:8px;padding:3px 7px;border-radius:5px;background:#fff0e8;color:#b42318;font-size:11px;font-weight:800";
    price.append(deal,save);
   }
-  meta.textContent=[type,item.category,item.location].filter(Boolean).join(" · ");info.append(name,price,meta);a.appendChild(info);return a;
+  meta.textContent=[type,item.category,item.location].filter(Boolean).join(" · ");
+  action.textContent="Tap to preview →";action.style.cssText="display:block;color:#174b91;font-weight:800;margin-top:6px";
+  info.append(name,price,meta,action);a.appendChild(info);a.addEventListener("click",()=>showListingPreview(item));return a;
+ }
+ function showListingPreview(item){
+  const type=item.listing_type||"product",details=item.listing_details||{},pricing=window.DAVIMARTPricing?window.DAVIMARTPricing.get(item):{price:Number(item.price||0),original:null,discount:0,flashActive:false};
+  let overlay=document.getElementById("dmAiListingPreview");
+  if(!overlay){
+   overlay=document.createElement("div");overlay.id="dmAiListingPreview";
+   overlay.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#06142dcc;display:flex;align-items:center;justify-content:center;padding:16px";
+   overlay.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="dmAiPreviewTitle" style="width:min(100%,420px);max-height:85vh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 18px 50px #0005"><button type="button" id="dmAiPreviewClose" aria-label="Close preview" style="float:right;border:0;background:#eef2f7;border-radius:50%;width:34px;height:34px;font-size:20px;color:#102b55">×</button><div id="dmAiPreviewBody" style="clear:both;padding-top:8px"></div></section>';
+   document.body.appendChild(overlay);
+   overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});
+   overlay.querySelector("#dmAiPreviewClose").addEventListener("click",()=>overlay.remove());
+  }
+  const body=overlay.querySelector("#dmAiPreviewBody");body.innerHTML="";
+  if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title||"Listing photo";img.style.cssText="width:100%;height:190px;object-fit:contain;background:#f5f7fa;border-radius:10px";body.appendChild(img)}
+  const heading=document.createElement("h3");heading.id="dmAiPreviewTitle";heading.textContent=item.title||"Listing preview";heading.style.cssText="color:#102b55;font-size:19px;margin:14px 0 7px";body.appendChild(heading);
+  const price=document.createElement("p");price.style.cssText="font-size:20px;font-weight:900;color:#102b55;margin:7px 0";
+  price.textContent=type==="service"&&details.pricing_method==="negotiable"?"Request a quote":money(pricing.price);body.appendChild(price);
+  if(type==="product"&&pricing.flashActive&&pricing.original&&pricing.discount>0){const sale=document.createElement("p");sale.textContent="Was "+money(pricing.original)+" · Save "+pricing.discount+"%";sale.style.cssText="margin:0 0 9px;color:#16834a;font-weight:800;font-size:13px";body.appendChild(sale)}
+  const meta=document.createElement("p");meta.textContent=[type,item.category,item.location].filter(Boolean).join(" · ");meta.style.cssText="color:#68758b;font-size:12px;margin:7px 0";body.appendChild(meta);
+  const desc=document.createElement("p");desc.textContent=item.description||"No additional description provided.";desc.style.cssText="white-space:pre-wrap;line-height:1.55;color:#344258;font-size:14px;margin:12px 0 18px";body.appendChild(desc);
+  const cta=document.createElement("button");cta.type="button";cta.textContent=type==="product"?"View product and buy":type==="property"?"View property and arrange viewing":"Contact service provider";cta.style.cssText="width:100%;padding:13px;border:0;border-radius:9px;background:#102b55;color:#fff;font-weight:800";
+  cta.addEventListener("click",async()=>{
+   if(type==="product"){location.href="product.html?id="+encodeURIComponent(item.id);return;}
+   if(type==="property"){location.href="property.html?id="+encodeURIComponent(item.id);return;}
+   try{
+    const {data:{user}}=await aiDb.auth.getUser();
+    if(!user){alert("Please sign in to contact this service provider.");location.href="account.html";return;}
+    if(user.id===item.seller_id){alert("This is your own service listing.");return;}
+    location.href="messages.html?seller_id="+encodeURIComponent(item.seller_id)+"&listing_id="+encodeURIComponent(item.id)+"&title="+encodeURIComponent(item.title||"Service enquiry");
+   }catch(error){alert("Could not open the provider contact option. Please try again.");}
+  });
+  body.appendChild(cta);overlay.style.display="flex";
  }
  function intentType(q){if(/\b(service|repair|clean|plumb|electrician|salon|delivery|lesson|tutor|event|photograph|tailor)\b/i.test(q))return"service";if(/\b(property|house|home|flat|apartment|land|rent|lease|real estate)\b/i.test(q))return"property";return null}
  function budgetFrom(q){const m=q.match(/(?:under|below|less than|max(?:imum)?|budget(?: of)?)\s*₦?\s*([\d,]+(?:\.\d+)?)(\s*[kKmM])?/i);if(!m)return null;let n=Number(m[1].replace(/,/g,""));if(/[kK]/.test(m[2]||""))n*=1000;if(/[mM]/.test(m[2]||""))n*=1000000;return n}
@@ -3392,7 +3426,7 @@ async function showDashboard() {
   const stop=new Set(["find","show","me","please","want","need","looking","for","compare","price","prices","under","below","less","than","budget","products","product","services","service","properties","property","buy","sell","the","and","with","from","some","any","list","of","u","you","have","available","currently","what","which","items","stock","catalog","catalogue"]);
   const words=listProductsIntent?[]:q.toLowerCase().replace(/[₦,!?]/g," ").split(/\s+/).filter(w=>w.length>2&&!stop.has(w)).slice(0,6);
   if(!aiDb)throw new Error("Marketplace connection is unavailable.");
-  const columns="id,title,description,price,category,location,image_url,listing_type,listing_details";
+  const columns="id,seller_id,title,description,price,category,location,image_url,listing_type,listing_details";
   let query=aiDb.from("listings").select(columns).eq("status","approved").order("created_at",{ascending:false}).limit(100);
   if(type)query=query.eq("listing_type",type);
   if(words.length){
