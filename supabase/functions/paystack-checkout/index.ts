@@ -54,7 +54,16 @@ Deno.serve(async (req: Request) => {
       const quantity = clean.get(item.id)!;
       const stock = Math.max(0, Math.floor(Number(item.listing_details?.stock_quantity ?? 1) || 0));
       if (quantity > stock) throw new Error(`Only ${stock} unit(s) of ${item.title || "this product"} are currently available. Please update your cart.`);
-      const price = Math.round(Number(item.price) * 100) / 100;
+      const details = item.listing_details || {};
+      const storedPrice = Number(item.price);
+      const originalPrice = Number(details.original_price || 0);
+      const hasSaleWindow = Boolean(details.flash_sale_starts_at || details.flash_sale_ends_at);
+      const saleStart = Date.parse(details.flash_sale_starts_at || "");
+      const saleEnd = Date.parse(details.flash_sale_ends_at || "");
+      const validSaleWindow = Number.isFinite(saleStart) && Number.isFinite(saleEnd) && saleStart > 0 && saleEnd > saleStart;
+      const saleActive = validSaleWindow && Date.now() >= saleStart && Date.now() < saleEnd && originalPrice > storedPrice && storedPrice > 0;
+      const currentPrice = hasSaleWindow && !saleActive && originalPrice > storedPrice ? originalPrice : storedPrice;
+      const price = Math.round(currentPrice * 100) / 100;
       if (!Number.isFinite(price) || price < 0 || !item.seller_id) throw new Error("A product has invalid pricing or seller details.");
       const line = Math.round(price * quantity * 100) / 100;
       subtotal += line;
