@@ -3353,11 +3353,13 @@ async function showDashboard() {
   return null;
  }
  async function searchListings(q){
-  const type=intentType(q),budget=budgetFrom(q),compareMode=/\b(compare|cheapest|lowest price|best price)\b/i.test(q);
-  const stop=new Set(["find","show","me","please","want","need","looking","for","compare","price","prices","under","below","less","than","budget","products","product","services","service","properties","property","buy","sell","the","and","with","from","some","any"]);
-  const words=q.toLowerCase().replace(/[₦,!?]/g," ").split(/\s+/).filter(w=>w.length>2&&!stop.has(w)).slice(0,6);
+  const listProductsIntent=/\b(list|show|what|which)\b.*\b(products|items)\b|\b(products|items)\b.*\b(available|have|stock)\b/i.test(q);
+  const type=listProductsIntent?"product":intentType(q),budget=budgetFrom(q),compareMode=/\b(compare|cheapest|lowest price|best price)\b/i.test(q);
+  const stop=new Set(["find","show","me","please","want","need","looking","for","compare","price","prices","under","below","less","than","budget","products","product","services","service","properties","property","buy","sell","the","and","with","from","some","any","list","of","u","you","have","available","currently","what","which","items","stock","catalog","catalogue"]);
+  const words=listProductsIntent?[]:q.toLowerCase().replace(/[₦,!?]/g," ").split(/\s+/).filter(w=>w.length>2&&!stop.has(w)).slice(0,6);
   if(!aiDb)throw new Error("Marketplace connection is unavailable.");
-  let query=aiDb.from("listings").select("id,title,description,price,category,location,image_url,listing_type,listing_details").eq("status","approved").order("created_at",{ascending:false}).limit(100);
+  const columns="id,title,description,price,category,location,image_url,listing_type,listing_details";
+  let query=aiDb.from("listings").select(columns).eq("status","approved").order("created_at",{ascending:false}).limit(100);
   if(type)query=query.eq("listing_type",type);
   if(words.length){
    const clauses=words.flatMap(w=>["title","description","category","location"].map(col=>col+".ilike.%"+w.replace(/[(),.%]/g,"")+"%"));
@@ -3365,11 +3367,21 @@ async function showDashboard() {
   }
   const {data,error}=await query;if(error)throw error;
   let rows=data||[];
+  // Literal database search can miss synonyms such as "charger" for a listing titled "charge cable".
+  // Retry against the approved public catalogue, then apply the same smart matcher as marketplace search.
+  if(!rows.length&&words.length&&window.DAVIMARTSearch){
+   let fallback=aiDb.from("listings").select(columns).eq("status","approved").order("created_at",{ascending:false}).limit(100);
+   if(type)fallback=fallback.eq("listing_type",type);
+   const result=await fallback;if(result.error)throw result.error;
+   rows=window.DAVIMARTSearch.match(result.data||[],q);
+  }else if(words.length&&window.DAVIMARTSearch){
+   rows=window.DAVIMARTSearch.match(rows,q);
+  }
   const effectivePrice=item=>window.DAVIMARTPricing?window.DAVIMARTPricing.get(item).price:Number(item.price||0);
   if(budget!==null)rows=rows.filter(item=>effectivePrice(item)<=budget);
   rows.sort((a,b)=>{
    if(compareMode)return effectivePrice(a)-effectivePrice(b);
-   const score=x=>words.reduce((n,w)=>n+((x.title||"").toLowerCase().includes(w)?4:0)+((x.category||"").toLowerCase().includes(w)?2:0)+((x.description||"").toLowerCase().includes(w)?1:0),0);
+   const score=x=>window.DAVIMARTSearch?window.DAVIMARTSearch.score(x,q):words.reduce((n,w)=>n+((x.title||"").toLowerCase().includes(w)?4:0)+((x.category||"").toLowerCase().includes(w)?2:0)+((x.description||"").toLowerCase().includes(w)?1:0),0);
    return score(b)-score(a)||effectivePrice(a)-effectivePrice(b);
   });
   return rows;
