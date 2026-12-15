@@ -3405,6 +3405,7 @@ async function showDashboard() {
  function localKnowledge(q){
   const t=q.toLowerCase().trim().replace(/[^\p{L}\p{N}'\s]/gu," ").replace(/\s+/g," ").trim();
   if(/^(hi|hello|hey|good morning|good afternoon|good evening|howdy|what's up|whats up)$/.test(t))return"Hello! 👋 Welcome to DAVIMART. I'm here to help you find products, services and properties, or guide you around the marketplace. What would you like to do today?";
+  if(/^(wow|nice|great|awesome|cool|amazing|lovely|brilliant|thanks|thank you|thank u|okay|ok|alright|alrighty)$/.test(t))return"Glad you like it! 😊 Would you like me to help you find a product, service or property on DAVIMART?";
   if(/^(how|how are you|how far)$/.test(t))return"Hi! 😊 I'm doing well and ready to help. Are you asking how to use DAVIMART, how to buy something, how to sell on DAVIMART, or something else? Tell me a little more.";
   if(/\b(feedback|survey|suggestion|complaint|rate davimart|review davimart)\b/.test(t))return"Absolutely! Tap the ‘Share feedback or take a survey’ button below this chat. You can rate DAVIMART, tell us what to improve, or report a problem. Please sign in with your buyer account first.";
   if(/\b(navigate|navigation|find my way|where can i find|how do i use|guide me|app tour|move around|use the app|browse the app)\b/.test(t))return"Sure! Here is how to move around DAVIMART:\n\n• Home: tap Home in the bottom menu to return to the main page.\n• Shop: tap Shop or use the search bar to find products. You can also open All Categories or a category tile to browse.\n• Services: tap Services to browse service providers.\n• Properties: tap Properties to explore land, houses and rentals.\n• Product details: open any listing to read its description, price, photos and seller-provided details.\n• Cart: tap Cart to review items you have added and continue to checkout.\n• Account: tap Account to sign in, manage your profile and find account options.\n• Selling: sign in, open Account, choose Become a Seller and complete the application. After approval, use Seller Dashboard to manage listings.\n\nYou can ask me things like “How do I add an item to my cart?”, “Where are my orders?” or “How do I list a product?” and I’ll guide you step by step.";
@@ -3466,7 +3467,7 @@ async function showDashboard() {
    }
    bubble(/\b(compare|cheapest|lowest price|best price)\b/i.test(q)?"Here are matching approved DAVIMART listings, sorted from lowest price to highest:":"I found these approved DAVIMART listings for you:","bot");
    rows.slice(0,5).forEach(item=>messages.appendChild(resultCard(item)));
-   const tail=rows.length>5?"Showing 5 matches. Tell me if you'd like to narrow the category, location or budget.":"These are search previews only. Use the main DAVIMART marketplace search to open a listing and view its full details.";
+   const tail=rows.length>5?"Showing 5 matches. Tap any result to preview it, then use its action button to continue.":"Tap any result above to see its preview, then choose the action button to continue on DAVIMART.";
    bubble(tail,"bot");messages.scrollTop=messages.scrollHeight;
    const types=[...new Set(rows.slice(0,5).map(x=>x.listing_type))].join(", ");
    speak("I found "+rows.length+" matching approved listings, including "+types+". Open a result to see details and continue on DAVIMART.");
