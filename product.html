@@ -77,6 +77,7 @@ body.product-viewer-open{overflow:hidden}
 <div id="productRoot" class="status">Loading product details…</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/davimart-pricing.js"></script>
 <script>
 const root=document.getElementById("productRoot");
 if(!window.supabase?.createClient){root.textContent="Product details could not start. Please check your connection and refresh.";throw new Error("Supabase client library did not load.");}
@@ -219,10 +220,10 @@ async function loadProduct(){
  let touchStart=0;galleryMain.addEventListener("touchstart",e=>touchStart=e.changedTouches[0].clientX,{passive:true});galleryMain.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-touchStart;if(Math.abs(dx)>45){activeImage=(activeImage+(dx<0?1:imageUrls.length-1))%imageUrls.length;mainImage.src=imageUrls[activeImage];thumbs.querySelectorAll("button").forEach((x,i)=>x.setAttribute("aria-current",String(i===activeImage)));}},{passive:true});}
  const panel=document.createElement("section");panel.className="panel";
  const title=document.createElement("h1");title.textContent=item.title||"Product";
- const details=item.listing_details||{},original=Number(details.original_price||0),sale=Number(item.price||0),hasFlashWindow=!!(details.flash_sale_starts_at||details.flash_sale_ends_at),flashStart=Date.parse(details.flash_sale_starts_at||""),flashEnd=Date.parse(details.flash_sale_ends_at||""),validFlashWindow=Number.isFinite(flashStart)&&Number.isFinite(flashEnd)&&flashStart>0&&flashEnd>flashStart,flashActive=validFlashWindow&&Date.now()>=flashStart&&Date.now()<flashEnd&&original>sale&&sale>0,effectivePrice=hasFlashWindow?(flashActive?sale:(original>0?original:sale)):sale;
+ const details=item.listing_details||{},pricing=window.DAVIMARTPricing.get(item),original=Number(details.original_price||0),flashActive=pricing.flashActive,effectivePrice=pricing.price,flashEnd=pricing.flashEnd;
  item.price=effectivePrice;
  const priceLabel=document.createElement("div");priceLabel.style.cssText="margin-top:12px;color:#a32929;font-size:12px;font-weight:800;letter-spacing:.04em";priceLabel.textContent=flashActive?"FLASH SALE PRICE":"PRICE";const price=document.createElement("div");price.className="price";price.textContent=money(effectivePrice);
- const discountOriginal=original>effectivePrice?original:null,discount=discountOriginal&&effectivePrice>0?Math.round((discountOriginal-effectivePrice)/discountOriginal*100):0;
+ const discountOriginal=pricing.original,discount=pricing.discount;
  if(discount){const deal=document.createElement("div");deal.style.cssText="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 12px";const was=document.createElement("span");was.style.cssText="color:#68758b;text-decoration:line-through;font-size:15px";was.textContent="Normal price: "+money(discountOriginal);const badge=document.createElement("strong");badge.style.cssText="background:#16834a;color:#fff;padding:5px 9px;border-radius:5px;font-size:14px";badge.textContent=(flashActive?"FLASH SALE · ":"")+"-"+discount+"% OFF";const saved=document.createElement("small");saved.style.color="#16834a";saved.textContent="You save "+money(discountOriginal-effectivePrice);deal.append(was,badge,saved);price.after(deal);}
  if(flashActive){const saleNote=document.createElement("div");saleNote.style.cssText="margin:8px 0 14px;color:#a32929;font-weight:800;font-size:13px";const updateSaleClock=()=>{const left=flashEnd-Date.now();if(left<=0){saleNote.textContent="Flash Sale ended. Refreshing the regular price…";location.reload();return;}const h=Math.floor(left/3600000),m=Math.floor((left%3600000)/60000),s=Math.floor((left%60000)/1000);saleNote.textContent="⚡ Flash Sale · Ends in "+(h?String(h).padStart(2,"0")+":":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");};updateSaleClock();const saleClock=setInterval(updateSaleClock,1000);if(flashEnd>Date.now())setTimeout(()=>clearInterval(saleClock),Math.max(1000,flashEnd-Date.now()+1500));}
  else if(hasFlashWindow&&validFlashWindow&&flashStart>Date.now()){setTimeout(()=>location.reload(),Math.max(1000,flashStart-Date.now()+1000));}
@@ -251,7 +252,7 @@ async function loadProduct(){
  shareButton.type="button";shareButton.textContent="↗ Share this product";
  shareButton.style.cssText="width:100%;padding:13px;margin-top:10px;border:1px solid #174b91;border-radius:8px;background:#eef4ff;color:#102b55;font-weight:800;cursor:pointer";
  const productShareUrl=location.origin+"/product.html?id="+encodeURIComponent(item.id);
- const productShareText="Available on DAVIMART — "+(item.title||"Product")+" for "+money(item.price)+". "+(item.description||"See product details and contact the seller on DAVIMART.")+"\n\nView this listing on DAVIMART: "+productShareUrl+"\n\nPowered by DAVIMART by DAVITECH.";
+ const productShareText="Available on DAVIMART — "+(item.title||"Product")+" for "+money(effectivePrice)+". "+(item.description||"See product details and contact the seller on DAVIMART.")+"\n\nView this listing on DAVIMART: "+productShareUrl+"\n\nPowered by DAVIMART by DAVITECH.";
  shareButton.onclick=async()=>{
   const shareData={title:(item.title||"Product")+" | DAVIMART",text:productShareText,url:productShareUrl};
   try{
