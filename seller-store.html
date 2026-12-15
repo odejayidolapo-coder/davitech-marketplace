@@ -36,6 +36,7 @@ main{max-width:1100px;margin:auto;padding:20px 15px}.hero{padding:24px;backgroun
 </main>
 <nav class="bottom-nav" aria-label="Main navigation"><a href="index.html"><span>⌂</span>Home</a><a href="shop.html"><span>▦</span>Shop</a><a href="services-marketplace.html"><span>▣</span>Services</a><a href="real-estate.html"><span>⌂</span>Properties</a><a href="account.html"><span>♙</span>Account</a></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/davimart-pricing.js"></script>
 <script>
 const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const slug=new URLSearchParams(location.search).get("shop");
@@ -63,16 +64,13 @@ async function loadShop(){
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="";img.loading="lazy";link.appendChild(img);}
   const body=document.createElement("div");body.className="body";
   const title=document.createElement("h2");title.textContent=item.title||"Product";
-  const details=item.listing_details||{};
-  const saleStart=details.flash_sale_starts_at?new Date(details.flash_sale_starts_at).getTime():NaN;
-  const saleEnd=details.flash_sale_ends_at?new Date(details.flash_sale_ends_at).getTime():NaN;
-  const now=Date.now(),regularPrice=Number(details.original_price||0),saleActive=Number.isFinite(saleStart)&&Number.isFinite(saleEnd)&&saleStart<=now&&now<=saleEnd&&regularPrice>Number(item.price);
+  const pricing=window.DAVIMARTPricing.get(item);
   const priceRow=document.createElement("div");priceRow.className="price-row";
-  const price=document.createElement("div");price.className="price";price.textContent=money(item.price);priceRow.appendChild(price);
-  if(saleActive){
-   const was=document.createElement("span");was.className="regular-price";was.textContent=money(regularPrice);
-   const badge=document.createElement("span");badge.className="sale-badge";badge.textContent="FLASH SALE";
-   const saving=document.createElement("div");saving.className="saving";saving.textContent="Save "+money(regularPrice-Number(item.price));
+  const price=document.createElement("div");price.className="price";price.textContent=money(pricing.price);priceRow.appendChild(price);
+  if(pricing.original){
+   const was=document.createElement("span");was.className="regular-price";was.textContent=money(pricing.original);
+   const badge=document.createElement("span");badge.className="sale-badge";badge.textContent=pricing.flashActive?"FLASH SALE":pricing.discount+"% OFF";
+   const saving=document.createElement("div");saving.className="saving";saving.textContent="Save "+money(pricing.original-pricing.price);
    priceRow.append(was,badge);body.append(title,priceRow,saving);
   }else{body.append(title,priceRow);}
   const meta=document.createElement("div");meta.className="meta";meta.textContent=(item.category||"General")+" · "+(item.location||"Nigeria");
