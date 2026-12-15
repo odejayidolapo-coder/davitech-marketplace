@@ -16,7 +16,7 @@
   return prev[b.length];
  }
  var aliases={
-  charger:["charge","charging","cable","usb"],charging:["charge","charger","cable"],charge:["charging","charger","cable"],cable:["cord","wire","charger","charging","usb"],cord:["cable","charger"],wire:["cable","charger"],
+  charger:["charge","charging","cable","usb"],chargers:["charger","charge","cable","usb"],charging:["charge","charger","cable"],charge:["charging","charger","cable"],cable:["cord","wire","charger","charging","usb"],cord:["cable","charger"],wire:["cable","charger"],
   usb:["typec","cable","charger"],typec:["usb","cable"],mobile:["phone","smartphone"],smartphone:["phone","mobile"],phone:["mobile","smartphone"],trouser:["pants","trousers"],pants:["trouser","trousers"],sneaker:["shoe","shoes"],shoe:["footwear","sneaker"]
  };
  function tokenMatches(token,allWords,flat){
@@ -37,13 +37,10 @@
   return s;
  }
  function suggestions(query){
-  var q=words(query),out=[];
-  q.forEach(function(w){
-   (aliases[w]||[]).forEach(function(a){if(a==="charge")out.push("charging cable");else if(a==="usb")out.push("USB-C cable");else if(a==="cable")out.push("phone accessories");else out.push(a);});
-  });
-  if(/charg|usb|cable|wire|cord/.test(String(query||"").toLowerCase()))out=out.concat(["USB-C cable","charging cable","phone accessories","chargers"]);
-  if(/phone|mobile|tablet/.test(String(query||"").toLowerCase()))out=out.concat(["phones","tablets","phone accessories"]);
-  if(/fashion|cloth|dress|shirt|trouser|shoe/.test(String(query||"").toLowerCase()))out=out.concat(["trousers","shirts","shoes","fashion accessories"]);
+  var raw=String(query||"").toLowerCase(),out=[];
+  if(/charg|charge|usb|cable|wire|cord/.test(raw))out=["charging cable","USB-C cable","phone accessories","chargers"];
+  if(/phone|mobile|tablet/.test(raw))out=out.concat(["phones","tablets","phone accessories"]);
+  if(/fashion|cloth|dress|shirt|trouser|shoe/.test(raw))out=out.concat(["trousers","shirts","shoes","fashion accessories"]);
   if(!out.length)out=["Phones & Tablets","Fashion","Electronics","Home & Kitchen"];
   return out.filter(function(v,i,a){return a.indexOf(v)===i;}).slice(0,5);
  }
