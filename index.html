@@ -2075,37 +2075,30 @@ function startLoginSuccessCountdown() {
     updateCountdown();
   }, 1000);
 }
+function renderRelatedSearchSuggestions(host,query){
+ const suggestions=window.DAVIMARTSearch?window.DAVIMARTSearch.suggestions(query):["Phones & Tablets","Electronics","Fashion"];
+ const wrap=document.createElement("div");wrap.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0";
+ suggestions.forEach(term=>{const button=document.createElement("button");button.type="button";button.textContent=term;button.style.cssText="padding:9px 13px;border:1px solid #d6dfeb;border-radius:22px;background:#f5f8fd;color:#174b91;font-weight:700";button.addEventListener("click",()=>{document.getElementById("searchInput").value=term;document.getElementById("headerSearchInput").value=term;searchProducts();});wrap.appendChild(button);});
+ host.appendChild(wrap);
+}
 async function searchProducts() {
-  const query = document.getElementById("searchInput").value.trim();
-  const category = document.getElementById("categorySelect").value;
-
-  document.getElementById("searchResultTitle").textContent =
-    query ? 'Results for "' + query + '"' :
-    category ? "Category: " + category : "All products";
-
-  const results=document.getElementById("searchResultList");
-  results.innerHTML="<p>Loading products…</p>";
-  let request=db.from("listings").select("id,title,description,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false});
-  if(query) request=request.or("title.ilike.%"+query.replace(/[%_,]/g," ")+"%,description.ilike.%"+query.replace(/[%_,]/g," ")+"%,category.ilike.%"+query.replace(/[%_,]/g," ")+"%");
-  if(category) request=request.ilike("category","%"+category+"%");
-  const {data,error}=await request.limit(60);
-  if(error){results.textContent="Could not load products: "+error.message;}
-  else if(!data?.length){results.textContent="No approved products match your search yet.";}
-  else{
-    results.innerHTML="";
-    const grid=document.createElement("div");grid.className="product-grid";
-    data.forEach(item=>renderProductCard(item,grid));
-    results.appendChild(grid);
-  }
-
-  Array.from(document.getElementById("home").children).forEach(section => {
-    if (section.id !== "searchResults") {
-      section.style.display = "none";
-    }
-  });
-
-  document.getElementById("searchResults").style.display = "block";
-  window.scrollTo(0, 0);
+ const query=document.getElementById("searchInput").value.trim();
+ const category=document.getElementById("categorySelect").value;
+ document.getElementById("searchResultTitle").textContent=query?'Results for "'+query+'"':category?"Category: "+category:"All products";
+ const results=document.getElementById("searchResultList");results.innerHTML="<p>Loading products…</p>";
+ let request=db.from("listings").select("id,title,description,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false});
+ const {data,error}=await request.limit(1000);
+ if(error){results.textContent="Could not load products: "+error.message;}
+ else{
+  let matches=data||[];
+  if(category)matches=matches.filter(item=>String(item.category||"").toLowerCase().includes(category.toLowerCase()));
+  if(query)matches=window.DAVIMARTSearch?window.DAVIMARTSearch.match(matches,query):matches.filter(item=>[item.title,item.description,item.category].join(" ").toLowerCase().includes(query.toLowerCase()));
+  results.innerHTML="";
+  if(!matches.length){const message=document.createElement("p");message.textContent=query?"No exact or close matches found. Try a related search:":"No approved products match this category yet.";results.appendChild(message);if(query)renderRelatedSearchSuggestions(results,query);}
+  else{const grid=document.createElement("div");grid.className="product-grid";matches.forEach(item=>renderProductCard(item,grid));results.appendChild(grid);}
+ }
+ Array.from(document.getElementById("home").children).forEach(section=>{if(section.id!=="searchResults")section.style.display="none";});
+ document.getElementById("searchResults").style.display="block";window.scrollTo(0,0);
 }
 function closeSearchResults() {
   document.getElementById("searchResults").style.display = "none";
@@ -2118,6 +2111,10 @@ function closeSearchResults() {
 
   window.scrollTo(0, 0);
 }
+function submitHeaderSearch(){const header=document.getElementById("headerSearchInput"),main=document.getElementById("searchInput");if(header&&main){main.value=header.value;searchProducts();}}
+document.getElementById("headerSearchInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();submitHeaderSearch();}});
+document.getElementById("searchInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();const header=document.getElementById("headerSearchInput");if(header)header.value=event.currentTarget.value;searchProducts();}});
+document.getElementById("searchResultList")?.addEventListener("click",event=>{const button=event.target.closest("button");if(button&&button.dataset.searchTerm){document.getElementById("searchInput").value=button.dataset.searchTerm;searchProducts();}});
   function chooseCategory(category) {
   document.getElementById("categorySelect").value = category;
   document.getElementById("listingMessage").querySelector("p").textContent =
@@ -2144,6 +2141,7 @@ function closeSearchResults() {
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/davimart-pricing.js"></script>
+<script src="assets/davimart-search.js"></script>
 <script>
 const db = window.supabase.createClient(
   "https://vaghptbqfjvfhjdhpxrz.supabase.co",
