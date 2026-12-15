@@ -91,7 +91,7 @@ function renderRelatedProducts(items, host) {
   const link=document.createElement("a");link.className="related-card";link.href="product.html?id="+encodeURIComponent(product.id);
   if(product.image_url){const img=document.createElement("img");img.src=product.image_url;img.alt=product.title||"Product";img.loading="lazy";link.appendChild(img);}
   const name=document.createElement("span");name.className="related-name";name.textContent=product.title||"Product";
-  const price=document.createElement("strong");price.textContent=money(product.price);
+  const relatedPricing=window.DAVIMARTPricing.get(product);const price=document.createElement("strong");price.textContent=money(relatedPricing.price)+(relatedPricing.original?" · Was "+money(relatedPricing.original):"");
   const category=document.createElement("small");category.textContent=product.category||"General";
   link.append(name,price,category);host.appendChild(link);
  });
