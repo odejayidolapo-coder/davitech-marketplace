@@ -3369,7 +3369,7 @@ async function showDashboard() {
  function intentType(q){if(/\b(service|repair|clean|plumb|electrician|salon|delivery|lesson|tutor|event|photograph|tailor)\b/i.test(q))return"service";if(/\b(property|house|home|flat|apartment|land|rent|lease|real estate)\b/i.test(q))return"property";return null}
  function budgetFrom(q){const m=q.match(/(?:under|below|less than|max(?:imum)?|budget(?: of)?)\s*₦?\s*([\d,]+(?:\.\d+)?)(\s*[kKmM])?/i);if(!m)return null;let n=Number(m[1].replace(/,/g,""));if(/[kK]/.test(m[2]||""))n*=1000;if(/[mM]/.test(m[2]||""))n*=1000000;return n}
  function localKnowledge(q){
-  const t=q.toLowerCase().trim().replace(/[!?.,]+$/,"");
+  const t=q.toLowerCase().trim().replace(/[^\p{L}\p{N}'\s]/gu," ").replace(/\s+/g," ").trim();
   if(/^(hi|hello|hey|good morning|good afternoon|good evening|howdy|what's up|whats up)$/.test(t))return"Hello! 👋 Welcome to DAVIMART. I'm here to help you find products, services and properties, or guide you around the marketplace. What would you like to do today?";
   if(/^(how|how are you|how far)$/.test(t))return"Hi! 😊 I'm doing well and ready to help. Are you asking how to use DAVIMART, how to buy something, how to sell on DAVIMART, or something else? Tell me a little more.";
   if(/\b(feedback|survey|suggestion|complaint|rate davimart|review davimart)\b/.test(t))return"Absolutely! Tap the ‘Share feedback or take a survey’ button below this chat. You can rate DAVIMART, tell us what to improve, or report a problem. Please sign in with your buyer account first.";
