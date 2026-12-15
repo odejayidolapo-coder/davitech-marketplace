@@ -2143,6 +2143,7 @@ function closeSearchResults() {
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/davimart-pricing.js"></script>
 <script>
 const db = window.supabase.createClient(
   "https://vaghptbqfjvfhjdhpxrz.supabase.co",
@@ -2161,7 +2162,7 @@ async function loadDavimartStoreLogo(){
 
 
 const DAVIMART_PRODUCT_CACHE = new Map();
-function getDavimartPrice(item){const d=item.listing_details||{},sale=Number(item.price||0),original=Number(d.original_price||0),hasWindow=!!(d.flash_sale_starts_at||d.flash_sale_ends_at),start=Date.parse(d.flash_sale_starts_at||""),end=Date.parse(d.flash_sale_ends_at||""),validWindow=Number.isFinite(start)&&Number.isFinite(end)&&start>0&&end>start,active=validWindow&&Date.now()>=start&&Date.now()<end&&original>sale&&sale>0,price=hasWindow?(active?sale:(original>0?original:sale)):sale,was=original>price?original:null;return{price,original:was,discount:was&&price>0?Math.round((was-price)/was*100):0,flashActive:active,flashEnd:active?end:null};}
+function getDavimartPrice(item){return window.DAVIMARTPricing.get(item);}
 
 function renderProductCard(item, host) {
   const card = document.createElement("article");
