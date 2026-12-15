@@ -3355,7 +3355,15 @@ async function showDashboard() {
   const type=item.listing_type||"product",a=document.createElement("div");a.className="dm-ai-result";
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="";img.loading="lazy";a.appendChild(img)}
   const info=document.createElement("span"),name=document.createElement("strong"),price=document.createElement("small"),meta=document.createElement("small");
-  name.textContent=item.title||"Untitled listing";const effective=window.DAVIMARTPricing?window.DAVIMARTPricing.get(item).price:Number(item.price||0);price.textContent=money(effective);
+  name.textContent=item.title||"Untitled listing";
+  const pricing=window.DAVIMARTPricing?window.DAVIMARTPricing.get(item):{price:Number(item.price||0),original:null,discount:0,flashActive:false};
+  price.textContent=money(pricing.price);
+  if(type==="product"&&pricing.flashActive&&pricing.original&&pricing.discount>0){
+   price.style.cssText="display:block;font-weight:800;color:#b42318;margin-top:4px";
+   const deal=document.createElement("span");deal.textContent=" "+money(pricing.original);deal.style.cssText="margin-left:8px;color:#64748b;text-decoration:line-through;font-size:12px;font-weight:500";
+   const save=document.createElement("span");save.textContent=" "+pricing.discount+"% OFF";save.style.cssText="display:inline-block;margin-left:8px;padding:3px 7px;border-radius:5px;background:#fff0e8;color:#b42318;font-size:11px;font-weight:800";
+   price.append(deal,save);
+  }
   meta.textContent=[type,item.category,item.location].filter(Boolean).join(" · ");info.append(name,price,meta);a.appendChild(info);return a;
  }
  function intentType(q){if(/\b(service|repair|clean|plumb|electrician|salon|delivery|lesson|tutor|event|photograph|tailor)\b/i.test(q))return"service";if(/\b(property|house|home|flat|apartment|land|rent|lease|real estate)\b/i.test(q))return"property";return null}
