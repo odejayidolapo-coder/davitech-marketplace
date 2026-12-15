@@ -35,6 +35,8 @@ main{max-width:1080px;margin:auto;padding:20px 15px}.search-box{display:flex;gap
 <script>
 document.getElementById("searchForm").addEventListener("submit",function(event){event.preventDefault();const value=document.getElementById("searchInput").value.trim();if(value){const url=new URL(window.location.href);url.searchParams.set("q",value);window.location.href=url.pathname+url.search}});
 </script>
+<script src="assets/davimart-pricing.js"></script>
+<script src="assets/davimart-search.js"></script>
 <script src="assets/davimart-category-listings.js" defer></script>
 <script src="assets/davimart-navigation.js" defer></script>
 </body></html>
