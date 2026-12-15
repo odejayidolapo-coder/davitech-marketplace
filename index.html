@@ -3334,7 +3334,7 @@ async function showDashboard() {
   const type=item.listing_type||"product",a=document.createElement("div");a.className="dm-ai-result";
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="";img.loading="lazy";a.appendChild(img)}
   const info=document.createElement("span"),name=document.createElement("strong"),price=document.createElement("small"),meta=document.createElement("small");
-  name.textContent=item.title||"Untitled listing";price.textContent=money(item.price);
+  name.textContent=item.title||"Untitled listing";const effective=window.DAVIMARTPricing?window.DAVIMARTPricing.get(item).price:Number(item.price||0);price.textContent=money(effective);
   meta.textContent=[type,item.category,item.location].filter(Boolean).join(" · ");info.append(name,price,meta);a.appendChild(info);return a;
  }
  function intentType(q){if(/\b(service|repair|clean|plumb|electrician|salon|delivery|lesson|tutor|event|photograph|tailor)\b/i.test(q))return"service";if(/\b(property|house|home|flat|apartment|land|rent|lease|real estate)\b/i.test(q))return"property";return null}
@@ -3359,19 +3359,20 @@ async function showDashboard() {
   const stop=new Set(["find","show","me","please","want","need","looking","for","compare","price","prices","under","below","less","than","budget","products","product","services","service","properties","property","buy","sell","the","and","with","from","some","any"]);
   const words=q.toLowerCase().replace(/[₦,!?]/g," ").split(/\s+/).filter(w=>w.length>2&&!stop.has(w)).slice(0,6);
   if(!aiDb)throw new Error("Marketplace connection is unavailable.");
-  let query=aiDb.from("listings").select("id,title,description,price,category,location,image_url,listing_type").eq("status","approved").order("created_at",{ascending:false}).limit(60);
+  let query=aiDb.from("listings").select("id,title,description,price,category,location,image_url,listing_type,listing_details").eq("status","approved").order("created_at",{ascending:false}).limit(100);
   if(type)query=query.eq("listing_type",type);
-  if(budget!==null)query=query.lte("price",budget);
   if(words.length){
    const clauses=words.flatMap(w=>["title","description","category","location"].map(col=>col+".ilike.%"+w.replace(/[(),.%]/g,"")+"%"));
    query=query.or(clauses.join(","));
   }
   const {data,error}=await query;if(error)throw error;
   let rows=data||[];
+  const effectivePrice=item=>window.DAVIMARTPricing?window.DAVIMARTPricing.get(item).price:Number(item.price||0);
+  if(budget!==null)rows=rows.filter(item=>effectivePrice(item)<=budget);
   rows.sort((a,b)=>{
-   if(compareMode)return Number(a.price||0)-Number(b.price||0);
+   if(compareMode)return effectivePrice(a)-effectivePrice(b);
    const score=x=>words.reduce((n,w)=>n+((x.title||"").toLowerCase().includes(w)?4:0)+((x.category||"").toLowerCase().includes(w)?2:0)+((x.description||"").toLowerCase().includes(w)?1:0),0);
-   return score(b)-score(a)||Number(a.price||0)-Number(b.price||0);
+   return score(b)-score(a)||effectivePrice(a)-effectivePrice(b);
   });
   return rows;
  }
