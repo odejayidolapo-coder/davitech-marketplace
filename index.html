@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-NG">
 <head>
 <meta name="google-site-verification" content="8a5HeZ1T46UtQ9RA-tXNuF-umcjDxfyDH3SZDHKuXK8" />
 <style>
@@ -34,6 +34,7 @@
 {
   "@context": "https://schema.org",
   "@type": "OnlineStore",
+  "@id": "https://davitech-marketplace-odejayidolapo-coder.vercel.app/#organization",
   "name": "DAVIMART by DAVITECH",
   "alternateName": "DAVIMART",
   "url": "https://davitech-marketplace-odejayidolapo-coder.vercel.app/",
@@ -55,6 +56,20 @@
     "Business services",
     "Property listings"
   ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": "https://davitech-marketplace-odejayidolapo-coder.vercel.app/#website",
+  "url": "https://davitech-marketplace-odejayidolapo-coder.vercel.app/",
+  "name": "DAVIMART by DAVITECH",
+  "alternateName": ["DAVIMART Nigeria", "DAVIMART"],
+  "publisher": {
+    "@id": "https://davitech-marketplace-odejayidolapo-coder.vercel.app/#organization"
+  },
+  "inLanguage": "en-NG"
 }
 </script>
 <style>
@@ -2060,37 +2075,30 @@ function startLoginSuccessCountdown() {
     updateCountdown();
   }, 1000);
 }
+function renderRelatedSearchSuggestions(host,query){
+ const suggestions=window.DAVIMARTSearch?window.DAVIMARTSearch.suggestions(query):["Phones & Tablets","Electronics","Fashion"];
+ const wrap=document.createElement("div");wrap.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0";
+ suggestions.forEach(term=>{const button=document.createElement("button");button.type="button";button.textContent=term;button.style.cssText="padding:9px 13px;border:1px solid #d6dfeb;border-radius:22px;background:#f5f8fd;color:#174b91;font-weight:700";button.addEventListener("click",()=>{document.getElementById("searchInput").value=term;document.getElementById("headerSearchInput").value=term;searchProducts();});wrap.appendChild(button);});
+ host.appendChild(wrap);
+}
 async function searchProducts() {
-  const query = document.getElementById("searchInput").value.trim();
-  const category = document.getElementById("categorySelect").value;
-
-  document.getElementById("searchResultTitle").textContent =
-    query ? 'Results for "' + query + '"' :
-    category ? "Category: " + category : "All products";
-
-  const results=document.getElementById("searchResultList");
-  results.innerHTML="<p>Loading products…</p>";
-  let request=db.from("listings").select("id,title,description,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false});
-  if(query) request=request.or("title.ilike.%"+query.replace(/[%_,]/g," ")+"%,description.ilike.%"+query.replace(/[%_,]/g," ")+"%,category.ilike.%"+query.replace(/[%_,]/g," ")+"%");
-  if(category) request=request.ilike("category","%"+category+"%");
-  const {data,error}=await request.limit(60);
-  if(error){results.textContent="Could not load products: "+error.message;}
-  else if(!data?.length){results.textContent="No approved products match your search yet.";}
-  else{
-    results.innerHTML="";
-    const grid=document.createElement("div");grid.className="product-grid";
-    data.forEach(item=>renderProductCard(item,grid));
-    results.appendChild(grid);
-  }
-
-  Array.from(document.getElementById("home").children).forEach(section => {
-    if (section.id !== "searchResults") {
-      section.style.display = "none";
-    }
-  });
-
-  document.getElementById("searchResults").style.display = "block";
-  window.scrollTo(0, 0);
+ const query=document.getElementById("searchInput").value.trim();
+ const category=document.getElementById("categorySelect").value;
+ document.getElementById("searchResultTitle").textContent=query?'Results for "'+query+'"':category?"Category: "+category:"All products";
+ const results=document.getElementById("searchResultList");results.innerHTML="<p>Loading products…</p>";
+ let request=db.from("listings").select("id,title,description,price,category,location,image_url,listing_details").eq("status","approved").eq("listing_type","product").order("created_at",{ascending:false});
+ const {data,error}=await request.limit(1000);
+ if(error){results.textContent="Could not load products: "+error.message;}
+ else{
+  let matches=data||[];
+  if(category)matches=matches.filter(item=>String(item.category||"").toLowerCase().includes(category.toLowerCase()));
+  if(query)matches=window.DAVIMARTSearch?window.DAVIMARTSearch.match(matches,query):matches.filter(item=>[item.title,item.description,item.category].join(" ").toLowerCase().includes(query.toLowerCase()));
+  results.innerHTML="";
+  if(!matches.length){const message=document.createElement("p");message.textContent=query?"No exact or close matches found. Try a related search:":"No approved products match this category yet.";results.appendChild(message);if(query)renderRelatedSearchSuggestions(results,query);}
+  else{const grid=document.createElement("div");grid.className="product-grid";matches.forEach(item=>renderProductCard(item,grid));results.appendChild(grid);}
+ }
+ Array.from(document.getElementById("home").children).forEach(section=>{if(section.id!=="searchResults")section.style.display="none";});
+ document.getElementById("searchResults").style.display="block";window.scrollTo(0,0);
 }
 function closeSearchResults() {
   document.getElementById("searchResults").style.display = "none";
@@ -2103,6 +2111,10 @@ function closeSearchResults() {
 
   window.scrollTo(0, 0);
 }
+function submitHeaderSearch(){const header=document.getElementById("headerSearchInput"),main=document.getElementById("searchInput");if(header&&main){main.value=header.value;searchProducts();}}
+document.getElementById("headerSearchInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();submitHeaderSearch();}});
+document.getElementById("searchInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();const header=document.getElementById("headerSearchInput");if(header)header.value=event.currentTarget.value;searchProducts();}});
+
   function chooseCategory(category) {
   document.getElementById("categorySelect").value = category;
   document.getElementById("listingMessage").querySelector("p").textContent =
@@ -2128,6 +2140,8 @@ function closeSearchResults() {
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/davimart-pricing.js"></script>
+<script src="assets/davimart-search.js"></script>
 <script>
 const db = window.supabase.createClient(
   "https://vaghptbqfjvfhjdhpxrz.supabase.co",
@@ -2146,7 +2160,7 @@ async function loadDavimartStoreLogo(){
 
 
 const DAVIMART_PRODUCT_CACHE = new Map();
-function getDavimartPrice(item){const d=item.listing_details||{},sale=Number(item.price||0),original=Number(d.original_price||0),hasWindow=!!(d.flash_sale_starts_at||d.flash_sale_ends_at),start=Date.parse(d.flash_sale_starts_at||""),end=Date.parse(d.flash_sale_ends_at||""),validWindow=Number.isFinite(start)&&Number.isFinite(end)&&start>0&&end>start,active=validWindow&&Date.now()>=start&&Date.now()<end&&original>sale&&sale>0,price=hasWindow?(active?sale:(original>0?original:sale)):sale,was=original>price?original:null;return{price,original:was,discount:was&&price>0?Math.round((was-price)/was*100):0,flashActive:active,flashEnd:active?end:null};}
+function getDavimartPrice(item){return window.DAVIMARTPricing.get(item);}
 
 function renderProductCard(item, host) {
   const card = document.createElement("article");
@@ -3128,7 +3142,7 @@ async function showDashboard() {
 </div>
 </div>
  <form class="dm-ai-inputrow" id="dmAiForm"><button class="dm-ai-voice-btn" id="dmAiMic" type="button" aria-label="Start voice search" title="Speak your request">🎙️</button><input id="dmAiInput" autocomplete="off" placeholder="Type or use the microphone…" aria-label="Ask DAVIMART AI"><button id="dmAiSend" type="submit">Send</button></form>
- <div class="dm-ai-voice-tools"><span id="dmAiVoiceStatus" role="status" aria-live="polite">Voice starts only when you tap the microphone.</span><button id="dmAiStopVoice" type="button">Stop voice</button></div>
+ <div class="dm-ai-voice-tools"><button id="dmAiVoiceReplyToggle" type="button" aria-pressed="false" title="Turn spoken replies on or off" style="padding:7px 10px;border:1px solid #d8e0ec;border-radius:8px;background:#fff;color:#102b55;font-size:12px;font-weight:700">🔇 Voice replies: OFF</button><span id="dmAiVoiceStatus" role="status" aria-live="polite">Text mode is on. Tap the microphone only when you want to speak.</span><button id="dmAiStopVoice" type="button">Stop voice</button></div>
  <div class="dm-ai-calculator" style="margin:10px 12px;padding:12px;border:1px solid #d8e0ec;border-radius:12px;background:#f7f9fc;color:#102b55">
   <button type="button" id="dmAiCalcToggle" aria-expanded="false" style="width:100%;padding:10px;border:0;border-radius:8px;background:#102b55;color:white;font-weight:700">🧮 Open AI Calculator</button>
   <div id="dmAiCalcBody" hidden style="padding-top:12px">
@@ -3148,7 +3162,7 @@ async function showDashboard() {
 
 <script id="davimart-ai-assistant">
 (function(){
- const panel=document.getElementById("dmAiPanel"),launcher=document.getElementById("dmAiLauncher"),messages=document.getElementById("dmAiMessages"),input=document.getElementById("dmAiInput"),form=document.getElementById("dmAiForm"),mic=document.getElementById("dmAiMic"),voiceStatus=document.getElementById("dmAiVoiceStatus"),stopVoice=document.getElementById("dmAiStopVoice");
+ const panel=document.getElementById("dmAiPanel"),launcher=document.getElementById("dmAiLauncher"),messages=document.getElementById("dmAiMessages"),input=document.getElementById("dmAiInput"),form=document.getElementById("dmAiForm"),mic=document.getElementById("dmAiMic"),voiceStatus=document.getElementById("dmAiVoiceStatus"),stopVoice=document.getElementById("dmAiStopVoice"),voiceReplyToggle=document.getElementById("dmAiVoiceReplyToggle");
  if(!panel||!launcher||!messages||!input||!form)return;
  // Make the compact floating DAVIMART AI button draggable on touch and mouse.
  (function makeLauncherDraggable(){
@@ -3168,15 +3182,38 @@ async function showDashboard() {
  const aiDb=window.supabase?.createClient?window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p"):null;
  const money=n=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(n)||0);
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- let recognition=null,listening=false,history=[];
+ let recognition=null,listening=false,history=[],voiceRepliesEnabled=false,hasShownFullAiOffNotice=false;
  function status(text){if(voiceStatus)voiceStatus.textContent=text}
- function speak(text){
-  if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return;
-  window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="en-US";utterance.rate=1;
-  utterance.onstart=()=>status("DAVIMART AI is speaking…");utterance.onend=()=>status("You can type or tap the microphone to speak.");
-  window.speechSynthesis.speak(utterance);
+ function setVoiceReplyMode(enabled){
+  voiceRepliesEnabled=!!enabled;
+  if(voiceReplyToggle){voiceReplyToggle.textContent=voiceRepliesEnabled?"🔊 Voice replies: ON":"🔇 Voice replies: OFF";voiceReplyToggle.setAttribute("aria-pressed",String(voiceRepliesEnabled));voiceReplyToggle.title=voiceRepliesEnabled?"Turn spoken replies off":"Turn spoken replies on";}
+  if(!voiceRepliesEnabled&&"speechSynthesis" in window){window.speechSynthesis.cancel();status("Voice replies are off. Answers will appear as text.");return;}
+  if(voiceRepliesEnabled){
+   if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){status("This browser cannot play spoken replies. Open DAVIMART in Chrome.");return;}
+   // Android Chrome may not unlock speech output until a user gesture. Use this tap to prime it.
+   try{window.speechSynthesis.cancel();const prime=new SpeechSynthesisUtterance("Voice replies are on.");prime.lang="en-NG";prime.rate=1;prime.onstart=()=>status("Voice replies are on. DAVIMART will speak its answers.");prime.onerror=()=>status("Voice playback was blocked. Check phone media volume and browser sound permission.");window.speechSynthesis.speak(prime);window.speechSynthesis.resume();}catch(error){status("Could not start voice playback. Check your browser and phone sound settings.");}
+  }
  }
- function stopSpeaking(){if("speechSynthesis" in window)window.speechSynthesis.cancel();status("Voice reply stopped.")}
+ if(voiceReplyToggle){
+  voiceReplyToggle.addEventListener("click",()=>setVoiceReplyMode(!voiceRepliesEnabled));
+  if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){voiceReplyToggle.disabled=true;voiceReplyToggle.title="Spoken replies are not supported in this browser";}
+ }
+ function speak(text){
+  if(!voiceRepliesEnabled||!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return;
+  try{
+   const synth=window.speechSynthesis;synth.cancel();
+   const utterance=new SpeechSynthesisUtterance(String(text||"").slice(0,3500));
+   utterance.lang="en-NG";utterance.rate=0.95;utterance.pitch=1;
+   const voices=synth.getVoices();
+   const preferred=voices.find(v=>/^en-NG$/i.test(v.lang))||voices.find(v=>/^en-GB/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));
+   if(preferred)utterance.voice=preferred;
+   utterance.onstart=()=>status("DAVIMART AI is speaking…");
+   utterance.onend=()=>status("Voice replies are on. You can keep typing or tap the microphone.");
+   utterance.onerror=event=>status("Voice playback failed ("+(event.error||"browser error")+"). Check phone media volume and browser sound permission.");
+   synth.speak(utterance);synth.resume();
+  }catch(error){status("Voice playback could not start. Check your phone sound settings and open DAVIMART in Chrome.");}
+ }
+ function stopSpeaking(){if("speechSynthesis" in window)window.speechSynthesis.cancel();status(voiceRepliesEnabled?"Voice reply stopped.":"Voice replies are off. Answers will appear as text.")}
  function open(){panel.classList.add("dm-ai-open");panel.setAttribute("aria-hidden","false");input.focus()}
  function close(){panel.classList.remove("dm-ai-open");panel.setAttribute("aria-hidden","true");if(listening&&recognition)recognition.stop();stopSpeaking()}
  launcher.addEventListener("click",open);document.getElementById("dmAiClose").addEventListener("click",close);
@@ -3315,19 +3352,65 @@ async function showDashboard() {
  }catch(calcInitError){status("The calculator could not initialise. Reload DAVIMART and try again.");}
 
  function resultCard(item){
-  const type=item.listing_type||"product",a=document.createElement("div");a.className="dm-ai-result";
+  const type=item.listing_type||"product",a=document.createElement("button");a.type="button";a.className="dm-ai-result";a.style.cssText="width:100%;text-align:left;font:inherit;cursor:pointer";
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="";img.loading="lazy";a.appendChild(img)}
-  const info=document.createElement("span"),name=document.createElement("strong"),price=document.createElement("small"),meta=document.createElement("small");
-  name.textContent=item.title||"Untitled listing";price.textContent=money(item.price);
-  meta.textContent=[type,item.category,item.location].filter(Boolean).join(" · ");info.append(name,price,meta);a.appendChild(info);return a;
+  const info=document.createElement("span"),name=document.createElement("strong"),price=document.createElement("small"),meta=document.createElement("small"),action=document.createElement("small");
+  name.textContent=item.title||"Untitled listing";
+  const pricing=window.DAVIMARTPricing?window.DAVIMARTPricing.get(item):{price:Number(item.price||0),original:null,discount:0,flashActive:false};
+  price.textContent=type==="service"&&item.listing_details?.pricing_method==="negotiable"?"Request a quote":money(pricing.price);
+  if(type==="product"&&pricing.flashActive&&pricing.original&&pricing.discount>0){
+   price.style.cssText="display:block;font-weight:800;color:#b42318;margin-top:4px";
+   const deal=document.createElement("span");deal.textContent=" "+money(pricing.original);deal.style.cssText="margin-left:8px;color:#64748b;text-decoration:line-through;font-size:12px;font-weight:500";
+   const save=document.createElement("span");save.textContent=" "+pricing.discount+"% OFF";save.style.cssText="display:inline-block;margin-left:8px;padding:3px 7px;border-radius:5px;background:#fff0e8;color:#b42318;font-size:11px;font-weight:800";
+   price.append(deal,save);
+  }
+  meta.textContent=[type,item.category,item.location].filter(Boolean).join(" · ");
+  action.textContent="Tap to preview →";action.style.cssText="display:block;color:#174b91;font-weight:800;margin-top:6px";
+  info.append(name,price,meta,action);a.appendChild(info);a.addEventListener("click",()=>showListingPreview(item));return a;
+ }
+ function showListingPreview(item){
+  const type=item.listing_type||"product",details=item.listing_details||{},pricing=window.DAVIMARTPricing?window.DAVIMARTPricing.get(item):{price:Number(item.price||0),original:null,discount:0,flashActive:false};
+  let overlay=document.getElementById("dmAiListingPreview");
+  if(!overlay){
+   overlay=document.createElement("div");overlay.id="dmAiListingPreview";
+   overlay.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#06142dcc;display:flex;align-items:center;justify-content:center;padding:16px";
+   overlay.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="dmAiPreviewTitle" style="width:min(100%,420px);max-height:85vh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 18px 50px #0005"><button type="button" id="dmAiPreviewClose" aria-label="Close preview" style="float:right;border:0;background:#eef2f7;border-radius:50%;width:34px;height:34px;font-size:20px;color:#102b55">×</button><div id="dmAiPreviewBody" style="clear:both;padding-top:8px"></div></section>';
+   document.body.appendChild(overlay);
+   overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});
+   overlay.querySelector("#dmAiPreviewClose").addEventListener("click",()=>overlay.remove());
+  }
+  const body=overlay.querySelector("#dmAiPreviewBody");body.innerHTML="";
+  if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title||"Listing photo";img.style.cssText="width:100%;height:190px;object-fit:contain;background:#f5f7fa;border-radius:10px";body.appendChild(img)}
+  const heading=document.createElement("h3");heading.id="dmAiPreviewTitle";heading.textContent=item.title||"Listing preview";heading.style.cssText="color:#102b55;font-size:19px;margin:14px 0 7px";body.appendChild(heading);
+  const price=document.createElement("p");price.style.cssText="font-size:20px;font-weight:900;color:#102b55;margin:7px 0";
+  price.textContent=type==="service"&&details.pricing_method==="negotiable"?"Request a quote":money(pricing.price);body.appendChild(price);
+  if(type==="product"&&pricing.flashActive&&pricing.original&&pricing.discount>0){const sale=document.createElement("p");sale.textContent="Was "+money(pricing.original)+" · Save "+pricing.discount+"%";sale.style.cssText="margin:0 0 9px;color:#16834a;font-weight:800;font-size:13px";body.appendChild(sale)}
+  const meta=document.createElement("p");meta.textContent=[type,item.category,item.location].filter(Boolean).join(" · ");meta.style.cssText="color:#68758b;font-size:12px;margin:7px 0";body.appendChild(meta);
+  const desc=document.createElement("p");desc.textContent=item.description||"No additional description provided.";desc.style.cssText="white-space:pre-wrap;line-height:1.55;color:#344258;font-size:14px;margin:12px 0 18px";body.appendChild(desc);
+  const cta=document.createElement("button");cta.type="button";cta.textContent=type==="product"?"View product and buy":type==="property"?"View property and arrange viewing":"Contact service provider";cta.style.cssText="width:100%;padding:13px;border:0;border-radius:9px;background:#102b55;color:#fff;font-weight:800";
+  cta.addEventListener("click",async()=>{
+   if(type==="product"){location.href="product.html?id="+encodeURIComponent(item.id);return;}
+   if(type==="property"){location.href="property.html?id="+encodeURIComponent(item.id);return;}
+   try{
+    const {data:{user}}=await aiDb.auth.getUser();
+    if(!user){alert("Please sign in to contact this service provider.");location.href="account.html";return;}
+    if(user.id===item.seller_id){alert("This is your own service listing.");return;}
+    location.href="messages.html?seller_id="+encodeURIComponent(item.seller_id)+"&listing_id="+encodeURIComponent(item.id)+"&title="+encodeURIComponent(item.title||"Service enquiry");
+   }catch(error){alert("Could not open the provider contact option. Please try again.");}
+  });
+  body.appendChild(cta);overlay.style.display="flex";
  }
  function intentType(q){if(/\b(service|repair|clean|plumb|electrician|salon|delivery|lesson|tutor|event|photograph|tailor)\b/i.test(q))return"service";if(/\b(property|house|home|flat|apartment|land|rent|lease|real estate)\b/i.test(q))return"property";return null}
  function budgetFrom(q){const m=q.match(/(?:under|below|less than|max(?:imum)?|budget(?: of)?)\s*₦?\s*([\d,]+(?:\.\d+)?)(\s*[kKmM])?/i);if(!m)return null;let n=Number(m[1].replace(/,/g,""));if(/[kK]/.test(m[2]||""))n*=1000;if(/[mM]/.test(m[2]||""))n*=1000000;return n}
  function localKnowledge(q){
-  const t=q.toLowerCase();
+  const t=q.toLowerCase().trim().replace(/[^\p{L}\p{N}'\s]/gu," ").replace(/\s+/g," ").trim();
+  if(/^(hi|hello|hey|good morning|good afternoon|good evening|howdy|what's up|whats up)$/.test(t))return"Hello! 👋 Welcome to DAVIMART. I'm here to help you find products, services and properties, or guide you around the marketplace. What would you like to do today?";
+  if(/^(wow|nice|great|awesome|cool|amazing|lovely|brilliant|thanks|thank you|thank u|okay|ok|alright|alrighty)$/.test(t))return"Glad you like it! 😊 Would you like me to help you find a product, service or property on DAVIMART?";
+  if(/^(how|how are you|how far)$/.test(t))return"Hi! 😊 I'm doing well and ready to help. Are you asking how to use DAVIMART, how to buy something, how to sell on DAVIMART, or something else? Tell me a little more.";
   if(/\b(feedback|survey|suggestion|complaint|rate davimart|review davimart)\b/.test(t))return"Absolutely! Tap the ‘Share feedback or take a survey’ button below this chat. You can rate DAVIMART, tell us what to improve, or report a problem. Please sign in with your buyer account first.";
-  if(/\b(navigate|navigation|find my way|where can i find|how do i use|guide me|app tour|move around|use the app|browse the app)\b/.test(t))return"Sure! Here is how to move around DAVIMART:\\n\\n• Home: tap Home in the bottom menu to return to the main page.\\n• Shop: tap Shop or use the search bar to find products. You can also open All Categories or a category tile to browse.\\n• Services: tap Services to browse service providers.\\n• Properties: tap Properties to explore land, houses and rentals.\\n• Product details: open any listing to read its description, price, photos and seller-provided details.\\n• Cart: tap Cart to review items you have added and continue to checkout.\\n• Account: tap Account to sign in, manage your profile and find account options.\\n• Selling: sign in, open Account, choose Become a Seller and complete the application. After approval, use Seller Dashboard to manage listings.\\n\\nYou can ask me things like “How do I add an item to my cart?”, “Where are my orders?” or “How do I list a product?” and I’ll guide you step by step.";
-  if(/\b(sell|seller|selling|list my|upload.*product|become a seller)\b/.test(t))return"Want to sell on DAVIMART? Sign in or create an account, open Account, choose “Become a Seller”, complete the seller application and verification, then wait for admin approval. Once approved, open your Seller Dashboard and submit genuine products or services for review. Your listing becomes public after approval.";
+  if(/\b(navigate|navigation|find my way|where can i find|how do i use|guide me|app tour|move around|use the app|browse the app)\b/.test(t))return"Sure! Here is how to move around DAVIMART:\n\n• Home: tap Home in the bottom menu to return to the main page.\n• Shop: tap Shop or use the search bar to find products. You can also open All Categories or a category tile to browse.\n• Services: tap Services to browse service providers.\n• Properties: tap Properties to explore land, houses and rentals.\n• Product details: open any listing to read its description, price, photos and seller-provided details.\n• Cart: tap Cart to review items you have added and continue to checkout.\n• Account: tap Account to sign in, manage your profile and find account options.\n• Selling: sign in, open Account, choose Become a Seller and complete the application. After approval, use Seller Dashboard to manage listings.\n\nYou can ask me things like “How do I add an item to my cart?”, “Where are my orders?” or “How do I list a product?” and I’ll guide you step by step.";
+  if(/\b(how do i|how can i|how to)\b/.test(t))return"Of course — I can guide you. Are you trying to buy a product, add something to your cart, check an order, create an account, or become a seller? Tell me which step you need help with.";
+  if(/\b(sell|seller|selling|list my|upload.*product|become a seller)\b/.test(t))return"Want to sell on DAVIMART? Sign in or create an account, open Account, choose “Become a Seller”, complete the seller application and verification, then wait for admin approval. Once approved, open your Seller Dashboard and submit genuine products or services for review.";
   if(/\b(buy|buying|purchase|order|checkout|cart)\b/.test(t))return"To buy on DAVIMART, search or ask me to find a product, service or property. Open a listing to review its details, add eligible products to your cart and continue to checkout. Use the payment options shown at checkout, then check your account for order updates. Confirm important details with the seller before paying.";
   if(/\b(payment|paystack|opay|bank transfer|pay for)\b/.test(t))return"Use only the payment methods actually displayed in DAVIMART checkout. Never send money to a personal account based only on a chat message. If a payment is pending or unclear, check your order status and contact the seller through DAVIMART.";
   if(/\b(delivery|shipping|dispatch|deliver)\b/.test(t))return"Delivery availability, fees and timing can depend on the listing and location. Check the listing and checkout for the available delivery details, and confirm the arrangement with the seller before completing your order.";
@@ -3339,23 +3422,36 @@ async function showDashboard() {
   return null;
  }
  async function searchListings(q){
-  const type=intentType(q),budget=budgetFrom(q),compareMode=/\b(compare|cheapest|lowest price|best price)\b/i.test(q);
-  const stop=new Set(["find","show","me","please","want","need","looking","for","compare","price","prices","under","below","less","than","budget","products","product","services","service","properties","property","buy","sell","the","and","with","from","some","any"]);
-  const words=q.toLowerCase().replace(/[₦,!?]/g," ").split(/\s+/).filter(w=>w.length>2&&!stop.has(w)).slice(0,6);
+  const listProductsIntent=/\b(list|show|what|which)\b.*\b(products|items)\b|\b(products|items)\b.*\b(available|have|stock)\b/i.test(q);
+  const type=listProductsIntent?"product":intentType(q),budget=budgetFrom(q),compareMode=/\b(compare|cheapest|lowest price|best price)\b/i.test(q);
+  const stop=new Set(["find","show","me","please","want","need","looking","for","compare","price","prices","under","below","less","than","budget","products","product","services","service","properties","property","buy","sell","the","and","with","from","some","any","list","of","u","you","have","available","currently","what","which","items","stock","catalog","catalogue"]);
+  const words=listProductsIntent?[]:q.toLowerCase().replace(/[₦,!?]/g," ").split(/\s+/).filter(w=>w.length>2&&!stop.has(w)).slice(0,6);
   if(!aiDb)throw new Error("Marketplace connection is unavailable.");
-  let query=aiDb.from("listings").select("id,title,description,price,category,location,image_url,listing_type").eq("status","approved").order("created_at",{ascending:false}).limit(60);
+  const columns="id,seller_id,title,description,price,category,location,image_url,listing_type,listing_details";
+  let query=aiDb.from("listings").select(columns).eq("status","approved").order("created_at",{ascending:false}).limit(100);
   if(type)query=query.eq("listing_type",type);
-  if(budget!==null)query=query.lte("price",budget);
   if(words.length){
    const clauses=words.flatMap(w=>["title","description","category","location"].map(col=>col+".ilike.%"+w.replace(/[(),.%]/g,"")+"%"));
    query=query.or(clauses.join(","));
   }
   const {data,error}=await query;if(error)throw error;
   let rows=data||[];
+  // Literal database search can miss synonyms such as "charger" for a listing titled "charge cable".
+  // Retry against the approved public catalogue, then apply the same smart matcher as marketplace search.
+  if(!rows.length&&words.length&&window.DAVIMARTSearch){
+   let fallback=aiDb.from("listings").select(columns).eq("status","approved").order("created_at",{ascending:false}).limit(100);
+   if(type)fallback=fallback.eq("listing_type",type);
+   const result=await fallback;if(result.error)throw result.error;
+   rows=window.DAVIMARTSearch.match(result.data||[],q);
+  }else if(words.length&&window.DAVIMARTSearch){
+   rows=window.DAVIMARTSearch.match(rows,q);
+  }
+  const effectivePrice=item=>window.DAVIMARTPricing?window.DAVIMARTPricing.get(item).price:Number(item.price||0);
+  if(budget!==null)rows=rows.filter(item=>effectivePrice(item)<=budget);
   rows.sort((a,b)=>{
-   if(compareMode)return Number(a.price||0)-Number(b.price||0);
-   const score=x=>words.reduce((n,w)=>n+((x.title||"").toLowerCase().includes(w)?4:0)+((x.category||"").toLowerCase().includes(w)?2:0)+((x.description||"").toLowerCase().includes(w)?1:0),0);
-   return score(b)-score(a)||Number(a.price||0)-Number(b.price||0);
+   if(compareMode)return effectivePrice(a)-effectivePrice(b);
+   const score=x=>window.DAVIMARTSearch?window.DAVIMARTSearch.score(x,q):words.reduce((n,w)=>n+((x.title||"").toLowerCase().includes(w)?4:0)+((x.category||"").toLowerCase().includes(w)?2:0)+((x.description||"").toLowerCase().includes(w)?1:0),0);
+   return score(b)-score(a)||effectivePrice(a)-effectivePrice(b);
   });
   return rows;
  }
@@ -3371,7 +3467,7 @@ async function showDashboard() {
    }
    bubble(/\b(compare|cheapest|lowest price|best price)\b/i.test(q)?"Here are matching approved DAVIMART listings, sorted from lowest price to highest:":"I found these approved DAVIMART listings for you:","bot");
    rows.slice(0,5).forEach(item=>messages.appendChild(resultCard(item)));
-   const tail=rows.length>5?"Showing 5 matches. Tell me if you'd like to narrow the category, location or budget.":"These are search previews only. Use the main DAVIMART marketplace search to open a listing and view its full details.";
+   const tail=rows.length>5?"Showing 5 matches. Tap any result to preview it, then use its action button to continue.":"Tap any result above to see its preview, then choose the action button to continue on DAVIMART.";
    bubble(tail,"bot");messages.scrollTop=messages.scrollHeight;
    const types=[...new Set(rows.slice(0,5).map(x=>x.listing_type))].join(", ");
    speak("I found "+rows.length+" matching approved listings, including "+types+". Open a result to see details and continue on DAVIMART.");
@@ -3386,7 +3482,7 @@ async function showDashboard() {
    try{const result=safeCalculate(clean);bubble(clean,"user");input.value="";const msg="The answer is "+result.toLocaleString("en-NG",{maximumFractionDigits:8})+".";bubble(msg,"bot");speak(msg);return;}catch(_){}
   }
   const consent=document.getElementById("dmAiGeminiConsent");
-  if(!consent?.checked){bubble(clean,"user");input.value="";bubble("Full AI is off until you opt in. I'll use DAVIMART built-in help and marketplace search instead.","bot");await localAnswer(clean);return;}
+  if(!consent?.checked){bubble(clean,"user");input.value="";if(!hasShownFullAiOffNotice){bubble("Full AI is off until you opt in. I'll use DAVIMART built-in help and marketplace search instead.","bot");hasShownFullAiOffNotice=true;}await localAnswer(clean);return;}
   bubble(clean,"user");input.value="";
   const thinking=bubble("DAVIMART AI is thinking…","bot");
   try{

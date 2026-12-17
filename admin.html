@@ -59,6 +59,8 @@ input[type=file]{max-width:100%;margin:14px 0}#previewGrid{display:grid;grid-tem
 @media(max-width:700px){.dm-brand-mark{width:43px;height:43px;flex-basis:43px}.dm-brand-mark svg{width:32px;height:32px}.dm-brand-name{font-size:29px}.dm-brand-word small{font-size:7px;letter-spacing:1.2px}}
 
 .admin-brand{display:flex;align-items:center;gap:11px;text-decoration:none}
+
+.product-admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0}.product-admin-field{display:flex;flex-direction:column;gap:6px;min-width:0}.product-admin-field input,.product-admin-field select,.product-admin-field textarea{width:100%;min-width:0;padding:11px;border:1px solid #dbe2ed;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}.product-admin-field textarea{min-height:88px;resize:vertical}.product-admin-field.full{grid-column:1/-1}.product-admin-check{display:flex;align-items:center;gap:9px;margin:12px 0;font-weight:700}.product-admin-check input{width:18px;height:18px}.product-admin-card{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid #e3e9f2;border-radius:12px;margin:10px 0;background:#fff}.product-admin-card img{width:76px;height:76px;object-fit:cover;border-radius:9px;background:#edf1f7}.product-admin-card small{display:block;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}.product-admin-card strong{overflow-wrap:anywhere}.product-admin-card .actions{margin:0}@media(max-width:520px){.product-admin-card{grid-template-columns:60px minmax(0,1fr)}.product-admin-card img{width:60px;height:60px}.product-admin-card .actions{grid-column:1/-1}}
 </style>
 </head>
 <body><div style="padding:12px 4%;background:#071f50;display:flex;gap:18px;flex-wrap:wrap"><a href="messages.html" style="color:#fff;font-weight:800;text-decoration:none">✉ Open DAVIMART Messages</a><a href="admin-conversations.html" style="color:#ffc400;font-weight:800;text-decoration:none">🔒 All Buyer–Seller Conversations (Admin only)</a></div>
@@ -77,7 +79,7 @@ input[type=file]{max-width:100%;margin:14px 0}#previewGrid{display:grid;grid-tem
 <button type="button" data-panel="notifyPanel">🔔 Notifications</button>
 <button type="button" data-panel="cancellationsPanel">↩️ Order cancellations</button>
 <a href="admin-conversations.html" style="display:block;padding:12px 10px;margin:3px 0;border-radius:9px;background:#edf3ff;color:#0b56c5;text-decoration:none;font-weight:700">🔒 All Conversations</a>
-<button type="button" data-panel="productUploadPanel">🛍️ Add product</button>
+<button type="button" data-panel="productUploadPanel">🛍️ Product management</button>
 <button type="button" id="bannerNav" data-panel="bannerPanel">▧ Homepage banner</button>
 <button type="button" data-panel="flashSalePanel">⚡ Flash sale images</button>
  <button type="button" data-panel="davitechBannerPanel">🟦 DAVITECH banner</button>
@@ -133,20 +135,34 @@ input[type=file]{max-width:100%;margin:14px 0}#previewGrid{display:grid;grid-tem
 <p id="notifyStatus" role="status"></p>
 </section>
 <section class="panel admin-feature" id="productUploadPanel" hidden>
-<h2>Add a product to DAVIMART</h2>
-<p>Products published here appear immediately in the marketplace. Add clear product details and one good photo.</p>
-<form id="adminProductForm">
-<label for="adminProductTitle">Product name</label><input id="adminProductTitle" required maxlength="120" placeholder="e.g. Android smartphone">
-<label for="adminProductDescription">Description</label><textarea id="adminProductDescription" required maxlength="3000" placeholder="Describe the product"></textarea>
-<label for="adminProductPrice">Price (₦)</label><input id="adminProductPrice" type="number" min="0" step="0.01" required placeholder="Price in Naira">
-<label for="adminProductCategory">Category</label><input id="adminProductCategory" required placeholder="e.g. Phones & Accessories">
-<label for="adminProductLocation">Location</label><input id="adminProductLocation" placeholder="e.g. Ikorodu, Lagos">
-<label for="adminProductImage">Product photo (JPG, PNG or WEBP; max 5 MB)</label><input id="adminProductImage" type="file" accept="image/jpeg,image/png,image/webp">
-<div id="adminProductPreview"></div>
-<button class="btn btn-gold" id="adminProductPublish" type="submit">Publish product</button>
-<p id="adminProductStatus" role="status"></p>
-</form>
-</section>
+<h2>DAVIMART product management</h2><p>Add products and manage products created from this admin account. Seller-owned listings are kept separate and are not editable here.</p>
+<div class="actions"><button class="btn btn-gold" id="adminProductNewButton" type="button">＋ Add new product</button><button class="btn btn-light" id="adminProductsRefresh" type="button">Refresh products</button></div>
+<h3 style="margin-top:22px">Your admin-managed products</h3><p id="adminProductsListStatus" role="status">Open this section to load products.</p><div id="adminProductsList"></div>
+<div id="adminProductEditor" class="panel" style="margin-top:20px" hidden><h3 id="adminProductEditorTitle">Add a product to DAVIMART</h3><p>Required fields are marked with *. All other fields are optional. Publishing makes a new product live immediately, but DAVIMART will ask you to confirm the details first.</p>
+<form id="adminProductForm"><div class="product-admin-grid">
+<div class="product-admin-field full"><label for="adminProductTitle">Product name *</label><input id="adminProductTitle" required maxlength="120" placeholder="e.g. 66W USB-C Charging Cable"></div>
+<div class="product-admin-field"><label for="adminProductBrand">Brand (optional)</label><input id="adminProductBrand" maxlength="100" placeholder="e.g. Generic / Unbranded"></div>
+<div class="product-admin-field"><label for="adminProductModel">Model (optional)</label><input id="adminProductModel" maxlength="120" placeholder="Model or product code"></div>
+<div class="product-admin-field"><label for="adminProductCondition">Condition (optional)</label><select id="adminProductCondition"><option value="new">Brand new</option><option value="used">Used</option><option value="refurbished">Refurbished</option></select></div>
+<div class="product-admin-field"><label for="adminProductCategory">Category *</label><input id="adminProductCategory" required maxlength="120" placeholder="e.g. Phones & Tablets"></div>
+<div class="product-admin-field"><label for="adminProductLocation">Location (optional)</label><input id="adminProductLocation" maxlength="120" placeholder="e.g. Ikorodu, Lagos"></div>
+<div class="product-admin-field"><label for="adminProductColour">Colour (optional)</label><input id="adminProductColour" maxlength="80" placeholder="e.g. White"></div>
+<div class="product-admin-field"><label for="adminProductLength">Length / Size (optional)</label><input id="adminProductLength" maxlength="80" placeholder="e.g. 1 metre"></div>
+<div class="product-admin-field"><label for="adminProductMaterial">Material (optional)</label><input id="adminProductMaterial" maxlength="100" placeholder="Material, if known"></div>
+<div class="product-admin-field"><label for="adminProductCompatibility">Compatibility (optional)</label><input id="adminProductCompatibility" maxlength="240" placeholder="Compatible devices or uses"></div>
+<div class="product-admin-field"><label for="adminProductStock">Available quantity *</label><input id="adminProductStock" type="number" min="0" max="9999999" step="1" required value="1"></div>
+<div class="product-admin-field"><label for="adminProductPrice">Regular price (₦) *</label><input id="adminProductPrice" type="number" min="0.01" step="0.01" required placeholder="e.g. 2500"></div>
+<div class="product-admin-field full"><label for="adminProductDescription">Description *</label><textarea id="adminProductDescription" required maxlength="3000" placeholder="Describe the product accurately"></textarea></div>
+<div class="product-admin-field full"><label for="adminProductPackage">What's included / package contents (optional)</label><textarea id="adminProductPackage" maxlength="1000" placeholder="e.g. 1 USB-C cable and 1 free SIM ejector pin"></textarea></div>
+</div>
+<label class="product-admin-check"><input id="adminProductFlashEnabled" type="checkbox"> Enable a scheduled flash sale</label>
+<div id="adminProductFlashFields" class="product-admin-grid" hidden>
+<div class="product-admin-field"><label for="adminProductSalePrice">Flash-sale price (₦) *</label><input id="adminProductSalePrice" type="number" min="0.01" step="0.01" placeholder="e.g. 2000"></div>
+<div class="product-admin-field"><label for="adminProductSaleStart">Sale starts (Nigeria time) *</label><input id="adminProductSaleStart" type="datetime-local"></div>
+<div class="product-admin-field"><label for="adminProductSaleEnd">Sale ends (Nigeria time) *</label><input id="adminProductSaleEnd" type="datetime-local"></div>
+</div>
+<div class="product-admin-field"><label for="adminProductImage">Main product photo (optional · JPG, PNG or WEBP; max 5 MB)</label><input id="adminProductImage" type="file" accept="image/jpeg,image/png,image/webp"></div><div class="product-admin-field"><label for="adminProductExtraImages">Additional product photos (max 8 photos total · max 5 MB each)</label><input id="adminProductExtraImages" type="file" accept="image/jpeg,image/png,image/webp" multiple><small>Upload different angles. Customers can swipe through them on the product page. Maximum 8 photos in total.</small></div><div id="adminProductPreview"></div>
+<div class="actions"><button class="btn btn-gold" id="adminProductPublish" type="submit">Publish product</button><button class="btn btn-light" id="adminProductCancelEdit" type="button">Cancel</button></div><p id="adminProductStatus" role="status" aria-live="polite"></p></form></div></section>
 <section class="panel" id="bannerPanel"><h2>Homepage banner manager</h2><p>Upload several promotional banners together. DAVIMART will display them in a full-size rotating slideshow on the homepage. Supported: JPG, PNG, WEBP, GIF, MP4 or WEBM, maximum 10 MB per file.</p>
 <div class="drop"><b>Select promotional images or videos</b><br><input id="bannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" multiple><div id="previewGrid"></div></div>
 <div class="actions"><button class="btn btn-gold" id="publish">Upload selected banners</button><button class="btn btn-light" id="removeAll">Remove all and restore default artwork</button></div>
@@ -404,6 +420,7 @@ function showAdminPanel(id){
  if(id==="payoutsPanel") loadPayoutManagement();
  if(id==="notifyPanel") loadNotificationRecipients();
  if(id==="cancellationsPanel") loadCancellationRequests();
+ if(id==="productUploadPanel") loadAdminProducts();
  if(id==="flashSalePanel") loadFlashSaleGallery();
  if(id==="davitechBannerPanel") loadDavitechBannerGallery();
  if(id==="logoPanel") loadStoreLogo();
@@ -476,37 +493,64 @@ function makeTable(target,headers,rows){
  const tbody=document.createElement("tbody");
  rows.forEach(row=>tbody.appendChild(row));table.appendChild(tbody);wrap.appendChild(table);host.appendChild(wrap);
 }
-document.getElementById("adminProductImage").onchange=()=>{
- const f=document.getElementById("adminProductImage").files[0];
- const p=document.getElementById("adminProductPreview");p.innerHTML="";
- if(!f)return;
- if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024){document.getElementById("adminProductStatus").textContent="Choose JPG, PNG or WEBP under 5 MB.";document.getElementById("adminProductImage").value="";return;}
- const img=document.createElement("img");img.src=URL.createObjectURL(f);img.style.cssText="max-width:180px;max-height:150px;border-radius:10px;margin:10px 0";p.appendChild(img);
+let editingAdminProductId=null,editingAdminProductImageUrl=null,editingAdminProductDetails={},editingAdminProductGalleryUrls=[];
+function adminProductEl(id){return document.getElementById(id);}
+function toAdminLocalDateTime(value){const date=new Date(value);if(!Number.isFinite(date.getTime()))return "";const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);return local.toISOString().slice(0,16);}
+function resetAdminProductEditor(){editingAdminProductId=null;editingAdminProductImageUrl=null;editingAdminProductDetails={};editingAdminProductGalleryUrls=[];adminProductEl("adminProductForm").reset();adminProductEl("adminProductStock").value="1";adminProductEl("adminProductPreview").innerHTML="";adminProductEl("adminProductStatus").textContent="";adminProductEl("adminProductFlashFields").hidden=true;adminProductEl("adminProductEditorTitle").textContent="Add a product to DAVIMART";adminProductEl("adminProductPublish").textContent="Publish product";adminProductEl("adminProductImage").value="";adminProductEl("adminProductExtraImages").value="";adminProductEl("adminProductEditor").hidden=true;}
+function openAdminProductEditor(item=null){
+ resetAdminProductEditor();editingAdminProductId=item?.id||null;editingAdminProductImageUrl=item?.image_url||null;editingAdminProductDetails=item?.listing_details||{};editingAdminProductGalleryUrls=Array.isArray(editingAdminProductDetails.gallery_urls)?editingAdminProductDetails.gallery_urls.filter(Boolean).slice(0,editingAdminProductImageUrl?7:8):[];adminProductEl("adminProductEditor").hidden=false;adminProductEl("adminProductEditorTitle").textContent=item?"Edit product":"Add a product to DAVIMART";adminProductEl("adminProductPublish").textContent=item?"Save product changes":"Publish product";
+ if(item){const d=item.listing_details||{},values={adminProductTitle:item.title,adminProductBrand:d.brand,adminProductModel:d.model_specs,adminProductCondition:d.condition||"new",adminProductCategory:item.category,adminProductLocation:item.location,adminProductColour:d.colour,adminProductLength:d.length,adminProductMaterial:d.material,adminProductCompatibility:d.compatibility,adminProductStock:d.stock_quantity??0,adminProductPrice:d.original_price||item.price,adminProductDescription:item.description,adminProductPackage:d.package_contents};Object.entries(values).forEach(([id,value])=>{if(value!==undefined&&value!==null)adminProductEl(id).value=String(value);});const hasSale=!!(d.flash_sale_starts_at&&d.flash_sale_ends_at&&Number(d.original_price)>Number(item.price));adminProductEl("adminProductFlashEnabled").checked=hasSale;adminProductEl("adminProductFlashFields").hidden=!hasSale;if(hasSale){adminProductEl("adminProductSalePrice").value=String(item.price);adminProductEl("adminProductSaleStart").value=toAdminLocalDateTime(d.flash_sale_starts_at);adminProductEl("adminProductSaleEnd").value=toAdminLocalDateTime(d.flash_sale_ends_at);}if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="Current main product photo";img.style.cssText="width:110px;height:100px;object-fit:cover;border-radius:10px;margin:6px";adminProductEl("adminProductPreview").appendChild(img);}editingAdminProductGalleryUrls.forEach((url,index)=>{const img=document.createElement("img");img.src=url;img.alt="Current additional product photo "+(index+1);img.style.cssText="width:110px;height:100px;object-fit:cover;border-radius:10px;margin:6px";adminProductEl("adminProductPreview").appendChild(img);});}
+ adminProductEl("adminProductEditor").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function loadAdminProducts(){
+ const host=adminProductEl("adminProductsList"),status=adminProductEl("adminProductsListStatus");status.textContent="Loading admin-managed products…";host.innerHTML="";
+ const {data,error}=await db.from("listings").select("id,title,description,price,category,listing_type,listing_details,location,image_url,status,created_at").eq("seller_id",ADMIN_ID).eq("listing_type","product").order("created_at",{ascending:false}).limit(300);
+ if(error){status.textContent="Could not load products: "+error.message;return;}if(!data?.length){status.textContent="No products have been added from this admin account yet.";return;}
+ status.textContent=data.length+" admin-managed product(s). Seller-owned listings are not shown here.";
+ data.forEach(item=>{const card=document.createElement("article");card.className="product-admin-card";if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title||"Product";card.appendChild(img);}else{const blank=document.createElement("div");blank.style.cssText="width:76px;height:76px;border-radius:9px;background:#edf1f7;display:grid;place-items:center";blank.textContent="No photo";card.appendChild(blank);}const info=document.createElement("div"),name=document.createElement("strong"),meta=document.createElement("small"),stock=document.createElement("small");name.textContent=item.title||"Untitled product";meta.textContent=(item.category||"Uncategorised")+" · ₦"+Number(item.price||0).toLocaleString("en-NG")+" · "+(item.status||"unknown");stock.textContent="Stock: "+(item.listing_details?.stock_quantity??"Not set")+" · "+(item.listing_details?.brand||"Unbranded");info.append(name,meta,stock);const actions=document.createElement("div");actions.className="actions";const edit=document.createElement("button");edit.type="button";edit.className="btn btn-light";edit.textContent="Edit";edit.addEventListener("click",()=>openAdminProductEditor(item));actions.appendChild(edit);card.append(info,actions);host.appendChild(card);});
+}
+adminProductEl("adminProductFlashEnabled").addEventListener("change",()=>{adminProductEl("adminProductFlashFields").hidden=!adminProductEl("adminProductFlashEnabled").checked;});
+adminProductEl("adminProductNewButton").addEventListener("click",()=>openAdminProductEditor());
+adminProductEl("adminProductsRefresh").addEventListener("click",loadAdminProducts);
+adminProductEl("adminProductCancelEdit").addEventListener("click",resetAdminProductEditor);
+adminProductEl("adminProductImage").onchange=()=>{
+  const f=adminProductEl("adminProductImage").files[0],p=adminProductEl("adminProductPreview");p.innerHTML="";
+  if(f&&(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024)){adminProductEl("adminProductStatus").textContent="Choose JPG, PNG or WEBP under 5 MB.";adminProductEl("adminProductImage").value="";return;}
+  const show=(src,alt)=>{const img=document.createElement("img");img.src=src;img.alt=alt;img.style.cssText="width:110px;height:100px;object-fit:cover;border-radius:10px;margin:6px";p.appendChild(img);};
+  if(f)show(URL.createObjectURL(f),"New main product photo preview");else if(editingAdminProductImageUrl)show(editingAdminProductImageUrl,"Current main product photo");
+  editingAdminProductGalleryUrls.forEach((url,index)=>show(url,"Current additional product photo "+(index+1)));
+  Array.from(adminProductEl("adminProductExtraImages").files||[]).forEach((file,index)=>show(URL.createObjectURL(file),"New additional photo "+(index+1)));
 };
-document.getElementById("adminProductForm").onsubmit=async(e)=>{
- e.preventDefault();
- const status=document.getElementById("adminProductStatus"),file=document.getElementById("adminProductImage").files[0];
- const {data:{user}}=await db.auth.getUser();
+adminProductEl("adminProductExtraImages").onchange=()=>{
+  const files=Array.from(adminProductEl("adminProductExtraImages").files||[]),main=adminProductEl("adminProductImage").files[0]||editingAdminProductImageUrl;
+  const total=(main?1:0)+editingAdminProductGalleryUrls.length+files.length;
+  if(total>8){adminProductEl("adminProductStatus").textContent="A product can have a maximum of 8 photos in total.";adminProductEl("adminProductExtraImages").value="";return;}
+  if(files.some(file=>!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){adminProductEl("adminProductStatus").textContent="Each additional photo must be JPG, PNG or WEBP under 5 MB.";adminProductEl("adminProductExtraImages").value="";return;}
+  adminProductEl("adminProductImage").dispatchEvent(new Event("change"));
+  adminProductEl("adminProductStatus").textContent=files.length+" additional photo(s) selected. "+total+" of 8 total photos.";
+};
+adminProductEl("adminProductForm").onsubmit=async e=>{
+ e.preventDefault();const status=adminProductEl("adminProductStatus"),file=adminProductEl("adminProductImage").files[0],{data:{user}}=await db.auth.getUser();
  if(!user||user.id!==ADMIN_ID){status.textContent="Access denied.";return;}
- status.textContent="Publishing product…";
- let imageUrl=null;
- if(file){
-  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){status.textContent="Choose JPG, PNG or WEBP under 5 MB.";return;}
-  const ext=file.name.split(".").pop().toLowerCase(),path=user.id+"/"+crypto.randomUUID()+"."+ext;
-  const up=await db.storage.from(LISTING_BUCKET).upload(path,file,{contentType:file.type,upsert:false});
-  if(up.error){status.textContent="Photo upload failed: "+up.error.message;return;}
-  imageUrl=db.storage.from(LISTING_BUCKET).getPublicUrl(path).data.publicUrl;
- }
- const {error}=await db.from("listings").insert({
-  seller_id:user.id,title:document.getElementById("adminProductTitle").value.trim(),
-  description:document.getElementById("adminProductDescription").value.trim(),
-  price:Number(document.getElementById("adminProductPrice").value),
-  category:document.getElementById("adminProductCategory").value.trim(),
-  listing_type:"product",location:document.getElementById("adminProductLocation").value.trim()||"Nigeria",
-  image_url:imageUrl,status:"approved"
- });
- status.textContent=error?"Could not publish product: "+error.message:"Product published successfully and is now live on DAVIMART.";
- if(!error){document.getElementById("adminProductForm").reset();document.getElementById("adminProductPreview").innerHTML="";}
+ const title=adminProductEl("adminProductTitle").value.trim(),description=adminProductEl("adminProductDescription").value.trim(),regularPrice=Number(adminProductEl("adminProductPrice").value),stock=Number(adminProductEl("adminProductStock").value);
+ if(!title||!description||!adminProductEl("adminProductCategory").value.trim()||!(regularPrice>0)||!Number.isInteger(stock)||stock<0||stock>9999999){status.textContent="Check the required fields, price and whole-number stock quantity.";return;}
+ const saleEnabled=adminProductEl("adminProductFlashEnabled").checked,salePrice=Number(adminProductEl("adminProductSalePrice").value),startValue=adminProductEl("adminProductSaleStart").value,endValue=adminProductEl("adminProductSaleEnd").value;let saleStart=null,saleEnd=null;
+ if(saleEnabled){saleStart=new Date(startValue);saleEnd=new Date(endValue);const duration=saleEnd.getTime()-saleStart.getTime();if(!(salePrice>0&&salePrice<regularPrice)||!startValue||!endValue||!Number.isFinite(saleStart.getTime())||!Number.isFinite(saleEnd.getTime())||saleStart.getTime()<Date.now()-60000||saleEnd.getTime()<=Date.now()||duration<1800000||duration>604800000){status.textContent="A flash sale needs a lower sale price and a future start/end between 30 minutes and 7 days.";return;}}
+ const extraFiles=Array.from(adminProductEl("adminProductExtraImages").files||[]);if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){status.textContent="Choose JPG, PNG or WEBP under 5 MB.";return;}if(extraFiles.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024)){status.textContent="Each additional photo must be JPG, PNG or WEBP under 5 MB.";return;}if((file||editingAdminProductImageUrl?1:0)+editingAdminProductGalleryUrls.length+extraFiles.length>8){status.textContent="A product can have a maximum of 8 photos in total.";return;}
+ const saleSummary=saleEnabled?"\\nFlash-sale price: ₦"+salePrice.toLocaleString("en-NG")+"\\nSale period: "+startValue+" to "+endValue:"";
+ const actionSummary=editingAdminProductId?"Save changes to this admin-managed product?":"Publish this product to the live DAVIMART marketplace now?";
+ const confirmation=actionSummary+"\\n\\nProduct: "+title+"\\nRegular price: ₦"+regularPrice.toLocaleString("en-NG")+"\\n"+(saleEnabled?"Current sale price: ₦"+salePrice.toLocaleString("en-NG"):"Selling price: ₦"+regularPrice.toLocaleString("en-NG"))+"\\nAvailable quantity: "+stock+saleSummary+"\\n\\n"+(file?"A new main photo will be uploaded.":editingAdminProductImageUrl?"The current main photo will be kept.":"No main photo selected.")+"\\nAdditional photos to upload: "+extraFiles.length+"\\nExisting additional photos retained: "+editingAdminProductGalleryUrls.length+"\\n\\nContinue?";
+ if(!confirm(confirmation)){status.textContent="Cancelled. No product changes or photo uploads were made.";return;}
+ status.textContent=editingAdminProductId?"Saving product changes…":"Publishing product…";adminProductEl("adminProductPublish").disabled=true;let imageUrl=editingAdminProductImageUrl;
+  if(file){const ext=file.name.split(".").pop().toLowerCase(),path=user.id+"/"+crypto.randomUUID()+"."+ext,up=await db.storage.from(LISTING_BUCKET).upload(path,file,{contentType:file.type,upsert:false});if(up.error){status.textContent="Main photo upload failed: "+up.error.message;adminProductEl("adminProductPublish").disabled=false;return;}imageUrl=db.storage.from(LISTING_BUCKET).getPublicUrl(path).data.publicUrl;}
+  const galleryUrls=[...editingAdminProductGalleryUrls];for(const extraFile of extraFiles){const ext=extraFile.name.split(".").pop().toLowerCase(),path=user.id+"/"+crypto.randomUUID()+"."+ext,up=await db.storage.from(LISTING_BUCKET).upload(path,extraFile,{contentType:extraFile.type,upsert:false});if(up.error){status.textContent="An additional photo failed to upload: "+up.error.message+" No product record was changed. Please retry.";adminProductEl("adminProductPublish").disabled=false;return;}galleryUrls.push(db.storage.from(LISTING_BUCKET).getPublicUrl(path).data.publicUrl);}
+  const details={...editingAdminProductDetails,gallery_urls:galleryUrls,brand:adminProductEl("adminProductBrand").value.trim()||null,model_specs:adminProductEl("adminProductModel").value.trim()||null,condition:adminProductEl("adminProductCondition").value,colour:adminProductEl("adminProductColour").value.trim()||null,length:adminProductEl("adminProductLength").value.trim()||null,material:adminProductEl("adminProductMaterial").value.trim()||null,compatibility:adminProductEl("adminProductCompatibility").value.trim()||null,package_contents:adminProductEl("adminProductPackage").value.trim()||null,stock_quantity:stock,original_price:saleEnabled?regularPrice:null,discount_percent:saleEnabled?Math.round((regularPrice-salePrice)/regularPrice*100):null,flash_sale_starts_at:saleEnabled?saleStart.toISOString():null,flash_sale_ends_at:saleEnabled?saleEnd.toISOString():null};
+ const payload={title,description,price:saleEnabled?salePrice:regularPrice,category:adminProductEl("adminProductCategory").value.trim(),location:adminProductEl("adminProductLocation").value.trim()||"Nigeria",image_url:imageUrl,listing_details:details};let result;
+ if(editingAdminProductId){result=await db.from("listings").update(payload).eq("id",editingAdminProductId).eq("seller_id",ADMIN_ID).eq("listing_type","product").select("id").maybeSingle();}
+ else{result=await db.from("listings").insert({...payload,seller_id:user.id,listing_type:"product",status:"approved"}).select("id").maybeSingle();}
+ const error=result.error||(!result.data?new Error("No matching admin-managed product was updated. Refresh the list and try again."):null);
+ if(error){status.textContent="Could not "+(editingAdminProductId?"save changes: ":"publish product: ")+error.message;adminProductEl("adminProductPublish").disabled=false;return;}
+ status.textContent=editingAdminProductId?"Product updated. Its listing ID, approval status and order history were preserved.":"Product published successfully and is now live on DAVIMART.";adminProductEl("adminProductPublish").disabled=false;resetAdminProductEditor();await loadAdminProducts();
 };
 async function loadPayoutManagement(){
  const status=document.getElementById("payoutAdminStatus");

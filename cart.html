@@ -36,6 +36,7 @@ main{max-width:1000px;margin:26px auto;padding:0 16px}h1{color:#102b55;margin:0 
 </main>
 <nav class="nav"><a href="index.html"><span>⌂</span>Home</a><a href="shop.html"><span>▦</span>Shop</a><a href="cart.html"><span>🛒</span>Cart</a><a href="account.html"><span>👤</span>Account</a></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/davimart-pricing.js"></script>
 <script>
 const db=window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const KEY="davimart_cart";
@@ -50,11 +51,11 @@ async function render(){
  let stockCheckFailed=false;
  if(items.length){
   try{
-   const result=await Promise.race([db.from("listings").select("id,listing_type,status,listing_details").in("id",items.map(x=>x.id)),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Cart stock check timed out")),8000))]);
+   const result=await Promise.race([db.from("listings").select("id,title,price,image_url,listing_type,status,listing_details").in("id",items.map(x=>x.id)),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Cart stock check timed out")),8000))]);
    if(result.error||!Array.isArray(result.data))throw result.error||new Error("Cart stock check returned no data");
    if(thisRender!==renderVersion)return;
    const byId=new Map(result.data.map(x=>[x.id,x]));
-   items.forEach(item=>{const listing=byId.get(item.id);if(!listing||listing.status!=="approved"||listing.listing_type!=="product"){item.stock_quantity=0;item.unavailable=true;}else{item.stock_quantity=Math.max(0,Math.floor(Number(listing.listing_details?.stock_quantity??1)||0));item.unavailable=false;}item.quantity=Math.min(item.stock_quantity,Math.max(0,Number(item.quantity)||0));});
+   items.forEach(item=>{const listing=byId.get(item.id);if(!listing||listing.status!=="approved"||listing.listing_type!=="product"){item.stock_quantity=0;item.unavailable=true;}else{item.stock_quantity=Math.max(0,Math.floor(Number(listing.listing_details?.stock_quantity??1)||0));item.unavailable=false;const pricing=window.DAVIMARTPricing.get(listing);item.title=listing.title||item.title;item.price=pricing.price;item.original_price=pricing.original;item.flash_sale_active=pricing.flashActive;item.image_url=listing.image_url||item.image_url;}item.quantity=Math.min(item.stock_quantity,Math.max(0,Number(item.quantity)||0));});
    saveCart(items,false);
   }catch(error){if(thisRender!==renderVersion)return;stockCheckFailed=true;console.warn("DAVIMART cart stock check failed:",error);}
  }
@@ -68,7 +69,7 @@ async function render(){
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title||"Product";img.onerror=()=>{const ph=document.createElement("div");ph.className="placeholder";ph.textContent="🛍️";img.replaceWith(ph)};row.appendChild(img)}
   else{const ph=document.createElement("div");ph.className="placeholder";ph.textContent="🛍️";row.appendChild(ph)}
   const details=document.createElement("div");const title=document.createElement("h2");title.textContent=item.title||"Product";
-  const price=document.createElement("p");price.className="price";price.textContent=money(item.price);
+  const price=document.createElement("p");price.className="price";price.textContent=money(item.price)+(item.original_price?" · Was "+money(item.original_price):"");
   const qty=document.createElement("div");qty.className="qty";
   const stock=Math.max(0,Math.floor(Number(item.stock_quantity??1)||0));
   item.quantity=Math.min(stock,Math.max(0,Number(item.quantity)||0));

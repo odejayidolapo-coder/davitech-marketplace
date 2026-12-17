@@ -359,25 +359,49 @@ function openFlashSaleScheduler(item){
  });
 }
 
+function addListingManagementControls(card,item){
+ const box=document.createElement("div");box.className="detail-fields";box.style.width="100%";
+ const heading=document.createElement("h3");heading.textContent=item.listing_type==="product"?"Product stock":item.listing_type==="service"?"Service availability":"Property status";box.appendChild(heading);
+ const fieldLabel=document.createElement("label");
+ const control=document.createElement(item.listing_type==="product"?"input":"select");
+ if(item.listing_type==="product"){
+  fieldLabel.textContent="Available quantity";control.type="number";control.min="0";control.max="9999999";control.step="1";control.value=String(item.listing_details?.stock_quantity??0);
+ }else{
+  fieldLabel.textContent=item.listing_type==="service"?"Current service status":"Current property status";
+  const choices=item.listing_type==="service"?[["available","Available"],["unavailable","Unavailable"],["paused","Temporarily paused"]]:[["available","Available"],["reserved","Reserved"],["sold","Sold"],["rented","Rented"]];
+  choices.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;control.appendChild(option);});
+  control.value=item.listing_details?.availability_status||"available";
+ }
+ const save=document.createElement("button");save.type="button";save.className="btn gold";save.textContent=item.listing_type==="product"?"Save stock":"Update status";
+ const message=document.createElement("p");message.className="status";message.setAttribute("role","status");message.setAttribute("aria-live","polite");
+ save.addEventListener("click",async()=>{
+  const value=String(control.value).trim();
+  if(item.listing_type==="product"&&!/^(0|[1-9][0-9]{0,6})$/.test(value)){message.textContent="Enter a whole-number quantity from 0 to 9,999,999.";return;}
+  save.disabled=true;message.textContent="Saving your update…";
+  try{const {error}=await db.rpc("seller_update_listing_control",{p_listing_id:item.id,p_control_value:value});if(error)throw error;message.textContent="Updated successfully. Your existing listing remains the same.";await loadMyListings();}
+  catch(error){message.textContent=error.message||"Could not save this update. Please try again.";save.disabled=false;}
+ });
+ box.append(fieldLabel,control,save,message);card.appendChild(box);
+}
 async function loadMyListings(){
  $("myListings").textContent="Loading your listings…";
  const {data,error}=await db.from("listings").select("id,title,description,price,category,listing_type,listing_details,location,status,image_url,created_at").eq("seller_id",currentUser.id).order("created_at",{ascending:false});
  if(error){$("myListings").textContent="Could not load listings: "+error.message;return;}
- const rows=data||[];
- $("totalCount").textContent=rows.length;
- $("pendingCount").textContent=rows.filter(x=>x.status==="pending").length;
- $("approvedCount").textContent=rows.filter(x=>x.status==="approved").length;
- $("myListings").innerHTML="";
+ const rows=data||[];$("totalCount").textContent=rows.length;$("pendingCount").textContent=rows.filter(x=>x.status==="pending").length;$("approvedCount").textContent=rows.filter(x=>x.status==="approved").length;$("myListings").innerHTML="";
  if(!rows.length){$("myListings").textContent="You have not submitted any listings yet.";return;}
  rows.forEach(item=>{
   const card=document.createElement("article");card.className="listing";
   if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title;card.appendChild(img);}
-  const info=document.createElement("div");info.className="info";
-  const name=document.createElement("strong");name.textContent=item.title;
-  const detail=document.createElement("p");detail.className="muted";const original=Number(item.listing_details?.original_price||0),sale=Number(item.price||0),discount=original>sale&&sale>0?Math.round((original-sale)/original*100):0;detail.textContent="₦"+sale.toLocaleString("en-NG")+(discount?" · Was ₦"+original.toLocaleString("en-NG")+" · "+discount+"% OFF":"")+" · "+item.category+" · "+item.listing_type;
+  const info=document.createElement("div");info.className="info";const name=document.createElement("strong");name.textContent=item.title;
+  const details=item.listing_details||{},original=Number(details.original_price||0),sale=Number(item.price||0),discount=original>sale&&sale>0?Math.round((original-sale)/original*100):0;
+  const detail=document.createElement("p");detail.className="muted";detail.textContent="₦"+sale.toLocaleString("en-NG")+(discount?" · Was ₦"+original.toLocaleString("en-NG")+" · "+discount+"% OFF":"")+" · "+item.category+" · "+item.listing_type;
   const location=document.createElement("small");location.textContent=item.location||"";
-  const extra=document.createElement("p");extra.className="muted";extra.textContent=item.listing_type==="property"?((item.listing_details?.purpose||"")+" · "+(item.listing_details?.property_type||"")):item.listing_type==="service"?((item.listing_details?.service_mode||"")+" · "+(item.listing_details?.pricing_method||"")):((item.listing_details?.condition||"")+" · Stock: "+(item.listing_details?.stock_quantity??""));
-  info.append(name,detail,location,extra);card.append(info,statusPill(item.status));if(item.status==="approved"&&item.listing_type==="product"&&!/vehicle|automotive|auto parts/i.test(item.category||"")){const schedule=document.createElement("button");schedule.type="button";schedule.className="btn gold";schedule.textContent="Schedule Flash Sale";schedule.addEventListener("click",()=>openFlashSaleScheduler(item));card.appendChild(schedule);} $("myListings").appendChild(card);
+  const extra=document.createElement("p");extra.className="muted";
+  extra.textContent=item.listing_type==="property"?((details.purpose||"")+" · "+(details.property_type||"")+" · Status: "+(details.availability_status||"available")):item.listing_type==="service"?((details.service_mode||"")+" · "+(details.pricing_method||"")+" · "+(details.availability_status||"available")):((details.condition||"")+" · Stock: "+(details.stock_quantity??""));
+  info.append(name,detail,location,extra);card.append(info,statusPill(item.status));
+  if(item.status==="approved")addListingManagementControls(card,item);
+  if(item.status==="approved"&&item.listing_type==="product"&&!/vehicle|automotive|auto parts/i.test(item.category||"")){const schedule=document.createElement("button");schedule.type="button";schedule.className="btn gold";schedule.textContent="Schedule Flash Sale";schedule.addEventListener("click",()=>openFlashSaleScheduler(item));card.appendChild(schedule);}
+  $("myListings").appendChild(card);
  });
 }
 $("refreshListings").onclick=loadMyListings;
