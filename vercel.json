@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "davitech-marketplace-odejayidolapo-coder.vercel.app"
+        }
+      ],
+      "destination": "https://davitech-marketplace.vercel.app/:path*",
+      "permanent": true
+    }
+  ]
+}
