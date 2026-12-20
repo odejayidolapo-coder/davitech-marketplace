@@ -184,6 +184,80 @@ with check (
   )
 );
 
+-- Storage policies protect admin documents and seller listing uploads/deletes.
+drop policy if exists "Applicants and admin can view verification documents" on storage.objects;
+create policy "Applicants and admin can view verification documents"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'seller-verification-docs'
+  and (
+    (storage.foldername(name))[1] = auth.uid()::text
+    or (auth.uid() = '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
+        and public.davimart_has_aal2())
+  )
+);
+
+drop policy if exists "Approved sellers and admin upload listing images" on storage.objects;
+create policy "Approved sellers and admin upload listing images"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'listing-images'
+  and (storage.foldername(name))[1] = auth.uid()::text
+  and public.davimart_has_aal2()
+  and (
+    auth.uid() = '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
+    or exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.seller_status = 'approved'
+    )
+  )
+);
+
+drop policy if exists "DAVIMART owner can delete homepage banner" on storage.objects;
+create policy "DAVIMART owner can delete homepage banner"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'homepage-banners'
+  and auth.uid() = '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
+  and public.davimart_has_aal2()
+);
+
+drop policy if exists "DAVIMART owner can update homepage banner" on storage.objects;
+create policy "DAVIMART owner can update homepage banner"
+on storage.objects for update to authenticated
+using (
+  bucket_id = 'homepage-banners'
+  and auth.uid() = '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
+  and public.davimart_has_aal2()
+)
+with check (
+  bucket_id = 'homepage-banners'
+  and auth.uid() = '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
+  and public.davimart_has_aal2()
+);
+
+drop policy if exists "DAVIMART owner can upload homepage banner" on storage.objects;
+create policy "DAVIMART owner can upload homepage banner"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'homepage-banners'
+  and auth.uid() = '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
+  and public.davimart_has_aal2()
+);
+
+drop policy if exists "Owners and admin delete listing images" on storage.objects;
+create policy "Owners and admin delete listing images"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'listing-images'
+  and (
+    ((storage.foldername(name))[1] = auth.uid()::text
+     and public.davimart_has_aal2())
+    or (auth.uid() = '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
+        and public.davimart_has_aal2())
+  )
+);
+
 -- Add server-side AAL2 checks to every public SECURITY DEFINER PL/pgSQL
 -- function containing the DAVIMART administrator UUID, except the refund
 -- function whose buyer branch intentionally remains available at AAL1.
