@@ -242,7 +242,16 @@ with check (
   )
 );
 
--- Storage policies protect admin documents and seller listing uploads/deletes.
+-- Storage policies protect admin documents and seller listing uploads/deletes.\ndrop policy if exists "Applicants can upload own verification documents" on storage.objects;
+create policy "Applicants can upload own verification documents"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'seller-verification-docs'
+  and (storage.foldername(name))[1] = auth.uid()::text
+  and public.davimart_has_aal2()
+);
+
+
 drop policy if exists "Applicants and admin can view verification documents" on storage.objects;
 create policy "Applicants and admin can view verification documents"
 on storage.objects for select to authenticated
