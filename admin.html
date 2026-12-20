@@ -219,6 +219,12 @@ const checking=document.getElementById("checking"),denied=document.getElementByI
  const {data:{user},error}=await db.auth.getUser();
  checking.classList.add("hidden");
  if(error||!user||user.id!==ADMIN_ID){denied.classList.remove("hidden");return;}
+ const {data:aal,error:aalError}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(aalError||aal.currentLevel!=="aal2"){
+  denied.classList.remove("hidden");
+  location.replace("security.html?required=1&next=%2Fadmin.html");
+  return;
+ }
  dashboard.classList.remove("hidden");
 })();
 const bannerPanel=document.getElementById("bannerPanel");
