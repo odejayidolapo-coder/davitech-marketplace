@@ -495,9 +495,16 @@ $("listingForm").onsubmit=async e=>{
  $("checking").hidden=true;clearTimeout(window.__davimartSellerWatchdog);
  if(error||!user){$("denied").hidden=false;$("deniedText").textContent="Please sign in to your DAVIMART account first.";return;}
  currentUser=user;
- const {data:profile,error:profileError}=await db.from("profiles").select("full_name,seller_status").eq("id",user.id).single();
+ const {data:profile,error:profileError}=await db.from("profiles").select("full_name,seller_status,role").eq("id",user.id).single();
  if(profileError||profile?.seller_status!=="approved"){
   $("denied").hidden=false;$("deniedText").textContent=profile?.seller_status==="pending"?"Your seller application is awaiting admin approval.":"Only approved DAVIMART sellers can access this dashboard.";return;
+ }
+ const {data:aal,error:aalError}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(aalError||aal.currentLevel!=="aal2"){
+  $("denied").hidden=false;
+  $("deniedText").textContent="Seller Centre requires a verified authenticator. Complete the security check, then return here.";
+  location.replace("security.html?required=1&next=%2Fseller-dashboard.html");
+  return;
  }
  $("sellerApp").hidden=false;
  $("sellerWelcome").textContent="Welcome, "+(profile.full_name||user.email)+". Manage your DAVIMART listings here.";
