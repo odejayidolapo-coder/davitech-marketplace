@@ -128,6 +128,18 @@ begin
 end;
 $$;
 
+-- Role-based administrator read policy for seller agreement records.
+drop policy if exists "DAVIMART admins can view all seller agreements" on public.seller_agreements;
+create policy "DAVIMART admins can view all seller agreements"
+on public.seller_agreements for select to authenticated
+using (
+  seller_id = auth.uid()
+  or exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role = 'admin'
+  ) and public.davimart_has_aal2()
+);
+
 -- Conversation participant policies retain buyer/seller access but require AAL2
 -- whenever the administrator account is the participant.
 drop policy if exists "Admin can start seller conversations" on public.davimart_conversations;
