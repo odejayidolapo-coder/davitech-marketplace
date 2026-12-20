@@ -2518,6 +2518,7 @@ let davimartMfaRedirecting = false;
 async function davimartRequireMfa(session) {
   if (!session || davimartMfaRedirecting || location.pathname.endsWith("/security.html") || location.pathname.endsWith("/set-password.html")) return false;
   const next = location.pathname + location.search + location.hash;
+  let mfaRoleRequired = session.user.id === DAVIMART_ADMIN_ID;
 
   try {
     const isAdmin = session.user.id === DAVIMART_ADMIN_ID;
@@ -2528,18 +2529,18 @@ async function davimartRequireMfa(session) {
         .select("role,seller_status")
         .eq("id", session.user.id)
         .maybeSingle();
-      if (profileError) console.warn("Could not read DAVIMART account role for MFA policy:", profileError);
+      if (profileError) throw profileError;
       isSeller = profile?.role === "seller" || profile?.seller_status === "approved" || profile?.seller_status === "pending";
     }
+    mfaRoleRequired = isAdmin || isSeller;
 
     const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
     if (factorsError) throw factorsError;
     const verified = (factors.totp || []).some(f => f.status === "verified");
 
-    // Buyers and sellers may use email/password alone unless they opted into TOTP.
-    // The DAVIMART administrator must enroll before continuing.
+    // Buyers may remain at AAL1. Sellers and administrators must enroll TOTP.
     if (!verified) {
-      if (isAdmin) {
+      if (mfaRoleRequired) {
         davimartMfaRedirecting = true;
         location.replace("security.html?setup=1&required=1&next=" + encodeURIComponent(next));
         return true;
@@ -2547,19 +2548,23 @@ async function davimartRequireMfa(session) {
       return false;
     }
 
-    // Any account that has enabled TOTP must complete its second factor at login.
+    // Any account with TOTP enabled must complete its second factor at login.
     const { data: aal, error: aalError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aalError) throw aalError;
     if (aal.currentLevel === "aal1" && aal.nextLevel === "aal2") {
       davimartMfaRedirecting = true;
-      location.replace("security.html?next=" + encodeURIComponent(next));
+      location.replace("security.html?" + (mfaRoleRequired ? "required=1&" : "") + "next=" + encodeURIComponent(next));
+      return true;
+    }
+    if (mfaRoleRequired && aal.currentLevel !== "aal2") {
+      davimartMfaRedirecting = true;
+      location.replace("security.html?required=1&next=" + encodeURIComponent(next));
       return true;
     }
     return false;
   } catch (e) {
     console.error("DAVIMART authenticator check failed", e);
-    // Do not lock ordinary buyers or sellers out because an optional MFA status check failed.
-    if (session.user.id !== DAVIMART_ADMIN_ID) return false;
+    if (!mfaRoleRequired) return false;
     davimartMfaRedirecting = true;
     location.replace("security.html?required=1&next=" + encodeURIComponent(next));
     return true;

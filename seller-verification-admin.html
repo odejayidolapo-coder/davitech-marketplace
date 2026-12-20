@@ -37,6 +37,8 @@ async function checkAdmin(){
  const {data:{user}}=await db.auth.getUser();
  if(!user){loginPanel.hidden=false;dashboard.hidden=true;return}
  if(user.id!==ADMIN_ID){document.getElementById("loginMessage").textContent="This account is not authorized to access seller verification.";await db.auth.signOut();return}
+ const {data:aal,error:aalError}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(aalError||aal.currentLevel!=="aal2"){location.replace("security.html?required=1&next=%2Fseller-verification-admin.html");return}
  loginPanel.hidden=true;dashboard.hidden=false;await loadApplications();
 }
 async function signedLink(path){
