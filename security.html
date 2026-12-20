@@ -70,7 +70,7 @@ async function refresh(){
  const isAdmin=user.id==="4aa054c0-97c2-45c3-8c3a-9bf87f2c365c";
  const {data:profile,error:profileError}=await auth.from("profiles").select("role,seller_status").eq("id",user.id).maybeSingle();
  if(profileError){status("Could not verify your account type. Refresh and try again.",true);return;}
- mfaRequired=isAdmin||profile?.role==="admin"||profile?.role==="seller"||profile?.seller_status==="approved";
+ mfaRequired=isAdmin||profile?.role==="admin"||profile?.role==="seller"||profile?.seller_status==="approved"||profile?.seller_status==="pending";
  show("authArea");
  const verified=(data.totp||[]).filter(f=>f.status==="verified");
  const pending=(data.totp||[]).filter(f=>f.status!=="verified");
