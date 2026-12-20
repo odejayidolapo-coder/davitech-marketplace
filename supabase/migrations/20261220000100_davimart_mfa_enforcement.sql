@@ -352,7 +352,7 @@ begin
     v_def := regexp_replace(
       v_def,
       E'(?i)\\mBEGIN\\M',
-      E'BEGIN\n  IF NOT public.davimart_has_aal2() THEN\\n    RAISE EXCEPTION ''A verified authenticator is required'' USING ERRCODE = ''42501'';\\n  END IF;\\n',
+      E'BEGIN\n  IF NOT public.davimart_has_aal2() THEN\n    RAISE EXCEPTION ''A verified authenticator is required'' USING ERRCODE = ''42501'';\n  END IF;\n',
       'i'
     );
     execute v_def;
@@ -385,7 +385,7 @@ begin
     v_def := regexp_replace(
       v_def,
       E'(?i)\\mBEGIN\\M',
-      E'BEGIN\n  IF NOT public.davimart_has_aal2() THEN\\n    RAISE EXCEPTION ''A verified authenticator is required'' USING ERRCODE = ''42501'';\\n  END IF;\\n',
+      E'BEGIN\n  IF NOT public.davimart_has_aal2() THEN\n    RAISE EXCEPTION ''A verified authenticator is required'' USING ERRCODE = ''42501'';\n  END IF;\n',
       'i'
     );
     execute v_def;
