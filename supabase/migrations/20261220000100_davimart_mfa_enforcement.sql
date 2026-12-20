@@ -28,12 +28,13 @@ begin
   for p in
     select * from pg_policies
     where schemaname = 'public'
+      and policyname not in ('Anyone can read published DAVIMART knowledge', 'Buyers and admins can view safe refund status')
       and (coalesce(qual, '') || ' ' || coalesce(with_check, ''))
           ilike '%4aa054c0-97c2-45c3-8c3a-9bf87f2c365c%'
   loop
-    select string_agg(quote_ident(r), ', ')
+    select string_agg(quote_ident(role_name), ', ')
       into v_roles
-    from unnest(p.roles) as r;
+    from unnest(p.roles) as x(role_name);
 
     v_qual := case when p.qual is null then null
       else '(' || p.qual || ') and public.davimart_has_aal2()' end;
@@ -53,6 +54,29 @@ begin
   end loop;
 end;
 $$;
+
+-- Preserve buyer/public access on mixed public-or-admin policies while
+-- requiring AAL2 only for the administrator-only branch.
+drop policy if exists "Anyone can read published DAVIMART knowledge" on public.davimart_public_knowledge;
+create policy "Anyone can read published DAVIMART knowledge"
+on public.davimart_public_knowledge for select to authenticated, anon
+using (
+  is_published = true
+  or (auth.uid() = '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
+      and public.davimart_has_aal2())
+);
+
+drop policy if exists "Buyers and admins can view safe refund status" on public.order_refunds;
+create policy "Buyers and admins can view safe refund status"
+on public.order_refunds for select to authenticated
+using (
+  exists (
+    select 1 from public.orders o
+    where o.id = order_refunds.order_id and o.buyer_id = auth.uid()
+  )
+  or (auth.uid() = '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
+      and public.davimart_has_aal2())
+);
 
 -- Seller-owned private and write policies. Buyer-facing policies are not changed.
 do $$
