@@ -20,9 +20,9 @@
 <div id="authArea" class="hidden">
 <div id="enrollArea" class="hidden">
 <h2>Authenticator protection</h2>
-<p id="enrollIntro">Authenticator protection is optional for buyers. Sellers are encouraged to enable it to protect their marketplace account. Once enabled, a code will be required when signing in.</p>
+<p id="enrollIntro">Buyers may use DAVIMART without an authenticator. Seller and administrator accounts must enable and verify an authenticator before accessing protected areas.</p>
 <button class="btn gold" id="startEnrollBtn">Set up authenticator</button>
-<button class="btn" id="optionalContinueBtn" type="button">Continue without authenticator</button>
+<button class="btn hidden" id="optionalContinueBtn" type="button">Continue without authenticator</button>
 <div id="enrollDetails" class="hidden">
 <p>Open your authenticator app, choose add account, then scan this QR code. If scanning isn't possible, enter the setup key manually.</p>
 <img id="qr" alt="Authenticator setup QR code">
@@ -55,7 +55,7 @@
 <script>
 const auth = window.supabase.createClient("https://vaghptbqfjvfhjdhpxrz.supabase.co","sb_publishable_jhln20nV5QABwMl39RKv3w_wGy5x72p");
 const $=id=>document.getElementById(id);
-let factorId="",challengeId="";
+let factorId="",challengeId="",mfaRequired=false;
 function status(message,error=false){$("status").textContent=message;$("status").classList.toggle("error",error);}
 function show(id){$(id).classList.remove("hidden");}
 function hide(id){$(id).classList.add("hidden");}
@@ -65,8 +65,13 @@ $("backToHome").addEventListener("click",async(event)=>{event.preventDefault();$
 async function refresh(){
  const {data:{session}}=await auth.auth.getSession();
  if(!session){status("Please sign in to DAVIMART first.");return;}
+ const {data:{user},error:userError}=await auth.auth.getUser();
+ if(userError||!user){status("Your sign-in session could not be verified. Please sign in again.",true);return;}
+ const isAdmin=user.id==="4aa054c0-97c2-45c3-8c3a-9bf87f2c365c";
+ const {data:profile,error:profileError}=await auth.from("profiles").select("role,seller_status").eq("id",user.id).maybeSingle();
+ if(profileError){status("Could not verify your account type. Refresh and try again.",true);return;}
+ mfaRequired=isAdmin||profile?.role==="admin"||profile?.role==="seller"||profile?.seller_status==="approved";
  show("authArea");
- const {data,error}=await auth.auth.mfa.listFactors();if(error){status(error.message,true);return;}
  const verified=(data.totp||[]).filter(f=>f.status==="verified");
  const pending=(data.totp||[]).filter(f=>f.status!=="verified");
  const {data:aal,error:aalError}=await auth.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -75,21 +80,19 @@ async function refresh(){
    status("Your account needs authenticator verification.");
    try{await startChallenge(verified[0].id);}catch(e){status(e.message,true);}
  }else if(verified.length){
-   status("Authenticator is active.");
+   status(mfaRequired ? "Authenticator is active. Your protected access is verified." : "Authenticator is active.");
    onlyArea("manageArea");
-   const {data:{user}}=await auth.auth.getUser();
-   $("disableMfaBtn").classList.toggle("hidden", user?.id === "4aa054c0-97c2-45c3-8c3a-9bf87f2c365c");
+   $("disableMfaBtn").classList.toggle("hidden", mfaRequired);
  }else if(pending.length){
    factorId=pending[0].id;status("Unfinished authenticator setup found.");onlyArea("pendingArea");
  }else{
-   const required=new URLSearchParams(location.search).get("required")==="1";
-   status(required ? "Authenticator verification is required for the DAVIMART administrator account." : "No authenticator is enabled. You can continue using email and password, or add extra protection.");
+   status(mfaRequired ? "A verified authenticator is required for seller and administrator accounts." : "No authenticator is enabled. Buyers may continue without one.");
    onlyArea("enrollArea");
-   $("enrollIntro").textContent=required
-     ? "For account security, the DAVIMART administrator must enable an authenticator before continuing."
-     : "Authenticator protection is optional for buyers. Sellers are strongly encouraged to enable it. If you turn it on, DAVIMART will ask for a code after password sign-in.";
+   $("enrollIntro").textContent=mfaRequired
+     ? "This seller or administrator account must enable an authenticator before entering protected DAVIMART areas. There is no skip option."
+     : "Authenticator protection is optional for buyers. If enabled, DAVIMART will ask for a code when required.";
    hide("enrollDetails");
-   $("optionalContinueBtn").classList.toggle("hidden", required);
+   $("optionalContinueBtn").classList.toggle("hidden", mfaRequired);
    $("startEnrollBtn").classList.remove("hidden");
    $("qr").removeAttribute("src");$("secret").textContent="";
  }
@@ -110,7 +113,7 @@ $("verifyBtn").onclick=async()=>{
  }catch(e){status(e.message||"Invalid code. Try the latest code.",true);}
 };
 $("testBtn").onclick=async()=>{try{status("Preparing verification…");await startChallenge((await auth.auth.mfa.listFactors()).data.totp.find(f=>f.status==="verified").id);status("Enter your authenticator code.");}catch(e){status(e.message,true);}};
-$("disableMfaBtn").onclick=async()=>{if(!confirm("Turn off authenticator protection for this account?"))return;try{status("Turning off authenticator…");const {data,error}=await auth.auth.mfa.listFactors();if(error)throw error;for(const factor of (data.totp||[]).filter(f=>f.status==="verified")){const result=await auth.auth.mfa.unenroll({factorId:factor.id});if(result.error)throw result.error;}status("Authenticator protection is now off. You can sign in with your email and password.");onlyArea("enrollArea");$("enrollIntro").textContent="Authenticator protection is optional for buyers. Sellers are strongly encouraged to enable it. If you turn it on, DAVIMART will ask for a code after password sign-in.";$("optionalContinueBtn").classList.remove("hidden");}catch(e){status(e.message||"Could not turn off authenticator.",true);}};
+$("disableMfaBtn").onclick=async()=>{if(!confirm("Turn off authenticator protection for this account?"))return;try{status("Turning off authenticator…");const {data,error}=await auth.auth.mfa.listFactors();if(error)throw error;for(const factor of (data.totp||[]).filter(f=>f.status==="verified")){const result=await auth.auth.mfa.unenroll({factorId:factor.id});if(result.error)throw result.error;}status("Authenticator protection is now off for your buyer account.");onlyArea("enrollArea");$("enrollIntro").textContent="Authenticator protection is optional for buyers.";$("optionalContinueBtn").classList.remove("hidden");}catch(e){status(e.message||"Could not turn off authenticator.",true);}};
 $("removePendingBtn").onclick=async()=>{try{status("Clearing the unfinished setup…");const {data,error}=await auth.auth.mfa.listFactors();if(error)throw error;for(const factor of (data.totp||[]).filter(f=>f.status!=="verified")){const result=await auth.auth.mfa.unenroll({factorId:factor.id});if(result.error)throw result.error;}factorId="";onlyArea("enrollArea");$("qr").removeAttribute("src");$("qr").classList.add("hidden");$("secret").textContent="";$("secret").classList.add("hidden");await beginEnrollment();}catch(e){status(e.message||"Could not restart setup.",true);}};
 async function beginEnrollment(){
  try{status("Creating authenticator setup…");const {data,error}=await auth.auth.mfa.enroll({factorType:"totp",friendlyName:"DAVIMART Authenticator "+Date.now()});if(error)throw error;
@@ -118,7 +121,7 @@ async function beginEnrollment(){
  catch(e){status(e.message||"Could not start authenticator setup.",true);}
 }
 $("startEnrollBtn").onclick=async()=>{show("enrollDetails");$("startEnrollBtn").disabled=true;await beginEnrollment();$("startEnrollBtn").disabled=false;};
-$("optionalContinueBtn").onclick=()=>{const next=new URLSearchParams(location.search).get("next");location.replace(next&&next.startsWith("/")&&!next.startsWith("//")?next:"index.html");};
+$("optionalContinueBtn").onclick=()=>{if(mfaRequired){status("Authenticator setup is required for this account.",true);return;}const next=new URLSearchParams(location.search).get("next");location.replace(next&&next.startsWith("/")&&!next.startsWith("//")?next:"index.html");};
 (async()=>{await refresh();})();
 </script>
 
