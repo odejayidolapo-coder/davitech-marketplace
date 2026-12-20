@@ -71,6 +71,8 @@ async function refresh(){
  const {data:profile,error:profileError}=await auth.from("profiles").select("role,seller_status").eq("id",user.id).maybeSingle();
  if(profileError){status("Could not verify your account type. Refresh and try again.",true);return;}
  mfaRequired=isAdmin||profile?.role==="admin"||profile?.role==="seller"||profile?.seller_status==="approved"||profile?.seller_status==="pending";
+ const {data,error}=await auth.auth.mfa.listFactors();
+ if(error){status(error.message,true);return;}
  show("authArea");
  const verified=(data.totp||[]).filter(f=>f.status==="verified");
  const pending=(data.totp||[]).filter(f=>f.status!=="verified");
