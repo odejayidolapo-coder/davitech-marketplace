@@ -342,7 +342,7 @@ begin
     where n.nspname = 'public'
       and l.lanname = 'plpgsql'
       and p.prosecdef
-      and p.proname <> 'prepare_order_refund'
+      and p.proname not in ('prepare_order_refund', 'apply_paystack_refund_event')
       and pg_get_functiondef(p.oid) ilike '%4aa054c0-97c2-45c3-8c3a-9bf87f2c365c%'
   loop
     v_def := pg_get_functiondef(f.oid);
