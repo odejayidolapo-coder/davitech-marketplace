@@ -2563,10 +2563,12 @@ async function davimartRequireMfa(session) {
     }
     return false;
   } catch (e) {
-    console.error("DAVIMART authenticator check failed", e);
-    if (!mfaRoleRequired) return false;
+    // Never allow a role/profile or MFA lookup failure to bypass the security gate.
+    // The security page re-checks the account and lets ordinary buyers continue
+    // without TOTP when their buyer role is confirmed.
+    console.error("DAVIMART authenticator check failed; sending account to security check", e);
     davimartMfaRedirecting = true;
-    location.replace("security.html?required=1&next=" + encodeURIComponent(next));
+    location.replace("security.html?required=1&check=failed&next=" + encodeURIComponent(next));
     return true;
   }
 }
