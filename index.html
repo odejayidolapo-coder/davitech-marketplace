@@ -2789,7 +2789,7 @@ window.showMessage = function(type) {
     const { error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: window.location.origin + redirectPath,
+        redirectTo: "https://davitech-marketplace.vercel.app" + redirectPath,
         queryParams: { prompt: "select_account" }
       }
     });
