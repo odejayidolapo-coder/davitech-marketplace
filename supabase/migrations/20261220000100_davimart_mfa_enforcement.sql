@@ -178,11 +178,13 @@ drop policy if exists "DAVIMART admins can view all seller agreements" on public
 create policy "DAVIMART admins can view all seller agreements"
 on public.seller_agreements for select to authenticated
 using (
-  seller_id = auth.uid()
-  or exists (
-    select 1 from public.profiles p
-    where p.id = auth.uid() and p.role = 'admin'
-  ) and public.davimart_has_aal2()
+  (seller_id = auth.uid() and public.davimart_has_aal2())
+  or (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.role = 'admin'
+    ) and public.davimart_has_aal2()
+  )
 );
 
 -- Conversation participant policies retain buyer/seller access but require AAL2
@@ -236,13 +238,14 @@ with check (
     where c.id = davimart_messages.conversation_id
       and (
         auth.uid() = c.buyer_id
-        or auth.uid() = c.seller_id
+        or (auth.uid() = c.seller_id and public.davimart_has_aal2())
         or (auth.uid() = c.admin_id and public.davimart_has_aal2())
       )
   )
 );
 
--- Storage policies protect admin documents and seller listing uploads/deletes.\ndrop policy if exists "Applicants can upload own verification documents" on storage.objects;
+-- Storage policies protect admin documents and seller listing uploads/deletes.
+drop policy if exists "Applicants can upload own verification documents" on storage.objects;
 create policy "Applicants can upload own verification documents"
 on storage.objects for insert to authenticated
 with check (
@@ -375,7 +378,8 @@ begin
         'seller_order_feed',
         'seller_update_listing_control',
         'seller_update_order_item',
-        'schedule_listing_flash_sale'
+        'schedule_listing_flash_sale',
+        'apply_to_become_seller'
       )
   loop
     v_def := pg_get_functiondef(f.oid);
