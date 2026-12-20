@@ -2533,8 +2533,6 @@ async function davimartRequireMfa(session) {
       isSeller = profile?.role === "seller" || profile?.seller_status === "approved" || profile?.seller_status === "pending";
     }
     mfaRoleRequired = isAdmin || isSeller;
-    if (!isAdmin) {
-    }
 
     const { data: factors, error: factorsError } = await db.auth.mfa.listFactors();
     if (factorsError) throw factorsError;
