@@ -28,7 +28,7 @@ begin
   for p in
     select * from pg_policies
     where schemaname = 'public'
-      and policyname not in ('Anyone can read published DAVIMART knowledge', 'Buyers and admins can view safe refund status')
+      and policyname not in ('Anyone can read published DAVIMART knowledge', 'Buyers and admins can view safe refund status', 'Users can read their own notifications', 'Users can update their own notifications')
       and (coalesce(qual, '') || ' ' || coalesce(with_check, ''))
           ilike '%4aa054c0-97c2-45c3-8c3a-9bf87f2c365c%'
   loop
@@ -103,12 +103,14 @@ begin
         'Sellers can view their own storefront',
         'Approved sellers can accept current agreement',
         'Sellers can view their own agreement acceptances',
-        'Sellers can view own agreement acceptances'
+        'Sellers can view own agreement acceptances',
+        'Applicants can submit their own verification',
+        'Applicants can view their own verification'
       )
   loop
-    select string_agg(quote_ident(r), ', ')
+    select string_agg(quote_ident(role_name), ', ')
       into v_roles
-    from unnest(p.roles) as r;
+    from unnest(p.roles) as x(role_name);
 
     v_qual := case when p.qual is null then null
       else '(' || p.qual || ') and public.davimart_has_aal2()' end;
@@ -128,6 +130,48 @@ begin
   end loop;
 end;
 $$;
+
+-- Seller notification records can include order/customer details. Buyer access stays unchanged.
+drop policy if exists "Users can read their own notifications" on public.notifications;
+create policy "Users can read their own notifications"
+on public.notifications for select to authenticated
+using (
+  user_id = auth.uid()
+  and (
+    not exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid()
+        and (p.role = 'seller' or p.seller_status in ('pending','approved'))
+    )
+    or public.davimart_has_aal2()
+  )
+);
+
+drop policy if exists "Users can update their own notifications" on public.notifications;
+create policy "Users can update their own notifications"
+on public.notifications for update to authenticated
+using (
+  user_id = auth.uid()
+  and (
+    not exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid()
+        and (p.role = 'seller' or p.seller_status in ('pending','approved'))
+    )
+    or public.davimart_has_aal2()
+  )
+)
+with check (
+  user_id = auth.uid()
+  and (
+    not exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid()
+        and (p.role = 'seller' or p.seller_status in ('pending','approved'))
+    )
+    or public.davimart_has_aal2()
+  )
+);
 
 -- Role-based administrator read policy for seller agreement records.
 drop policy if exists "DAVIMART admins can view all seller agreements" on public.seller_agreements;
@@ -205,7 +249,8 @@ on storage.objects for select to authenticated
 using (
   bucket_id = 'seller-verification-docs'
   and (
-    (storage.foldername(name))[1] = auth.uid()::text
+    ((storage.foldername(name))[1] = auth.uid()::text
+     and public.davimart_has_aal2())
     or (auth.uid() = '4aa054c0-97c2-45c3-8c3a-9bf87f2c365c'::uuid
         and public.davimart_has_aal2())
   )
