@@ -378,8 +378,7 @@ begin
         'seller_order_feed',
         'seller_update_listing_control',
         'seller_update_order_item',
-        'schedule_listing_flash_sale',
-        'apply_to_become_seller'
+        'schedule_listing_flash_sale'
       )
   loop
     v_def := pg_get_functiondef(f.oid);
