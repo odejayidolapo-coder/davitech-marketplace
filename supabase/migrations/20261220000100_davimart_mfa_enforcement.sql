@@ -102,7 +102,8 @@ begin
         'Approved sellers can update their storefront',
         'Sellers can view their own storefront',
         'Approved sellers can accept current agreement',
-        'Sellers can view their own agreement acceptances'
+        'Sellers can view their own agreement acceptances',
+        'Sellers can view own agreement acceptances'
       )
   loop
     select string_agg(quote_ident(r), ', ')
@@ -161,7 +162,8 @@ drop policy if exists "Participants can view DAVIMART conversations" on public.d
 create policy "Participants can view DAVIMART conversations"
 on public.davimart_conversations for select to authenticated
 using (
-  (auth.uid() = buyer_id or auth.uid() = seller_id
+  (auth.uid() = buyer_id
+   or (auth.uid() = seller_id and public.davimart_has_aal2())
    or (auth.uid() = admin_id and public.davimart_has_aal2()))
 );
 
@@ -174,7 +176,7 @@ using (
     where c.id = davimart_messages.conversation_id
       and (
         auth.uid() = c.buyer_id
-        or auth.uid() = c.seller_id
+        or (auth.uid() = c.seller_id and public.davimart_has_aal2())
         or (auth.uid() = c.admin_id and public.davimart_has_aal2())
       )
   )
